@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Middleware\PreventStudentsMiddleware;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
