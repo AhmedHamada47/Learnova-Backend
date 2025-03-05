@@ -7,6 +7,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\ValidationException;
+use Stancl\Tenancy\Middleware\CheckTenantForMaintenanceMode;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
 use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -27,9 +28,9 @@ return Application::configure(basePath: dirname(__DIR__))
                     ->group(base_path('routes/api.php'));
             endforeach;
             //web routes for tenant
-            Route::middleware(['web','throttle:60,1'])->group(base_path('routes/tenant.php'));
+            Route::middleware(['web','throttle:60,1',CheckTenantForMaintenanceMode::class])->group(base_path('routes/tenant.php'));
             //api routes for tenant
-            Route::middleware(['throttle:60,1',InitializeTenancyByDomain::class,PreventAccessFromCentralDomains::class,'api'])->group(function (){
+            Route::middleware(['throttle:60,1',InitializeTenancyByDomain::class,PreventAccessFromCentralDomains::class,'api',CheckTenantForMaintenanceMode::class])->group(function (){
 
             });
 

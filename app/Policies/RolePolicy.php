@@ -2,9 +2,8 @@
 
 namespace App\Policies;
 
-use App\Models\User;
+use App\Models\Tenant\Users\User;
 use Illuminate\Auth\Access\HandlesAuthorization;
-use Spatie\Permission\Models\Role;
 
 class RolePolicy
 {

@@ -2,7 +2,6 @@
 
 namespace Database\Seeders\tenant;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Role;
 
@@ -57,7 +56,7 @@ class PermissionsSeeder extends Seeder
         }
 
         //assign roles to main user
-        $user = \App\Models\User::first(1);
+        $user = \App\Models\Tenant\Users\User::first(1);
         $user->assignRole('super-admin');
     }
 }
