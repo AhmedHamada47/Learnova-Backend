@@ -46,5 +46,42 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
+        $exceptions->render(function (AuthenticationException $e, $request) {
+            if ($request->expectsJson()) {
+                return json_response(success: false, message: __('messages.unauthenticated'), code: 401);
+            }
+            return redirect()->guest(route('login'));
+        });
 
+        $exceptions->render(function (AuthorizationException|AccessDeniedHttpException $e, $request) {
+            if ($request->expectsJson()) {
+                return json_response(success: false, message: __('messages.unauthorized'), code: 403);
+            }
+            return redirect()->back()->with('error', __('messages.unauthorized'));
+        });
+
+        $exceptions->render(function (ValidationException $e, $request) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $e->getMessage(),
+                    'errors' => $e->errors(),
+                ], 422);
+            }
+            return redirect()->back()->withErrors($e->errors())->withInput();
+        });
+
+        $exceptions->render(function (\Illuminate\Database\Eloquent\ModelNotFoundException $e, $request) {
+            if ($request->expectsJson()) {
+                return json_response(success: false, message: __('messages.item_not_found'), code: 404);
+            }
+            return response()->view('errors.404', [], 404);
+        });
+
+        $exceptions->render(function (\Exception $e, $request) {
+            if ($request->expectsJson()) {
+                return json_response(success: false, message: $e->getMessage(), code: 500);
+            }
+            return response()->view('errors.500', ['message' => $e->getMessage()], 500);
+        });
     })->create();
