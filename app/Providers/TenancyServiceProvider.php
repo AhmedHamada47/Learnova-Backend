@@ -111,18 +111,16 @@ class TenancyServiceProvider extends ServiceProvider
             Events\TenancyEnded::class => [
                 Listeners\RevertToCentralContext::class,
                 function (Events\TenancyEnded $event) {
-                       //TODO: Add cache invalidation for tenant
-//                    $permissionRegistrar = app(\Spatie\Permission\PermissionRegistrar::class);
-//                    $permissionRegistrar->cacheKey = 'spatie.permission.cache';
+                    $permissionRegistrar = app(\Spatie\Permission\PermissionRegistrar::class);
+                    $permissionRegistrar->cacheKey = 'spatie.permission.cache';
                 }
             ],
 
             Events\BootstrappingTenancy::class => [],
             Events\TenancyBootstrapped::class => [
                 function (Events\TenancyBootstrapped $event) {
-                    //TODO: Add cache invalidation for tenant
-//                    $permissionRegistrar = app(\Spatie\Permission\PermissionRegistrar::class);
-//                    $permissionRegistrar->cacheKey = 'spatie.permission.cache.tenant.' . $event->tenancy->tenant->getTenantKey();
+                    $permissionRegistrar = app(\Spatie\Permission\PermissionRegistrar::class);
+                    $permissionRegistrar->cacheKey = 'spatie.permission.cache.tenant.' . $event->tenancy->tenant->getTenantKey();
                 }
             ],
             Events\RevertingToCentralContext::class => [],
