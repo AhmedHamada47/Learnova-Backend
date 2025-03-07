@@ -43,6 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->use([
             \App\Http\Middleware\CorsMiddleware::class,
             \App\Http\Middleware\SetLocale::class,
+            \Rakutentech\LaravelRequestDocs\LaravelRequestDocsMiddleware::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
