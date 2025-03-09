@@ -147,39 +147,39 @@ return [
                 'guard_name' => 'web',
             ],
         ],
-        "educational-materials"=>[
+        "educational-courses"=>[
             [
-                'name' => 'educational-materials.view',
+                'name' => 'educational-courses.view',
                 'guard_name' => 'web',
             ],
             [
-                'name' => 'educational-materials.create',
+                'name' => 'educational-courses.create',
                 'guard_name' => 'web',
             ],
             [
-                'name' => 'educational-materials.update',
+                'name' => 'educational-courses.update',
                 'guard_name' => 'web',
             ],
             [
-                'name' => 'educational-materials.delete',
+                'name' => 'educational-courses.delete',
                 'guard_name' => 'web',
             ],
         ],
-        "materials-parts"=>[
+        "courses-ideas"=>[
             [
-                'name' => 'materials-parts.view',
+                'name' => 'courses-ideas.view',
                 'guard_name' => 'web',
             ],
             [
-                'name' => 'materials-parts.create',
+                'name' => 'courses-ideas.create',
                 'guard_name' => 'web',
             ],
             [
-                'name' => 'materials-parts.update',
+                'name' => 'courses-ideas.update',
                 'guard_name' => 'web',
             ],
             [
-                'name' => 'materials-parts.delete',
+                'name' => 'courses-ideas.delete',
                 'guard_name' => 'web',
             ],
         ],
@@ -357,14 +357,14 @@ return [
                 'educational-departments.create',
                 'educational-departments.update',
                 'educational-departments.delete',
-                'educational-materials.view',
-                'educational-materials.create',
-                'educational-materials.update',
-                'educational-materials.delete',
-                'materials-parts.view',
-                'materials-parts.create',
-                'materials-parts.update',
-                'materials-parts.delete',
+                'educational-courses.view',
+                'educational-courses.create',
+                'educational-courses.update',
+                'educational-courses.delete',
+                'courses-ideas.view',
+                'courses-ideas.create',
+                'courses-ideas.update',
+                'courses-ideas.delete',
                 'lessons.view',
                 'lessons.create',
                 'lessons.update',
