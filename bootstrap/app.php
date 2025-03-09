@@ -51,7 +51,7 @@ return Application::configure(basePath: dirname(__DIR__))
             if ($request->expectsJson()) {
                 return json_response(success: false, message: __('messages.unauthenticated'), code: 401);
             }
-            return redirect()->guest(route('login'));
+//            return redirect()->guest(route('login'));
         });
 
         $exceptions->render(function (AuthorizationException|AccessDeniedHttpException $e, $request) {
@@ -76,13 +76,13 @@ return Application::configure(basePath: dirname(__DIR__))
             if ($request->expectsJson()) {
                 return json_response(success: false, message: __('messages.item_not_found'), code: 404);
             }
-            return response()->view('errors.404', [], 404);
+//            return response()->view('errors.404', [], 404);
         });
 
         $exceptions->render(function (\Exception $e, $request) {
             if ($request->expectsJson()) {
                 return json_response(success: false, message: $e->getMessage(), code: 500);
             }
-            return response()->view('errors.500', ['message' => $e->getMessage()], 500);
+//            return response()->view('errors.500', ['message' => $e->getMessage()], 500);
         });
     })->create();

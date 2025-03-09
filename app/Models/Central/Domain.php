@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Models;
+namespace App\Models\Central;
 
 use Stancl\Tenancy\Database\Models\Domain as TenancyDomain;
 use Illuminate\Database\Eloquent\Casts\Attribute;
