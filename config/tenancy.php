@@ -6,10 +6,10 @@ use Stancl\Tenancy\Database\Models\Domain;
 use Stancl\Tenancy\Database\Models\Tenant;
 
 return [
-    'tenant_model' => Tenant::class,
-    'id_generator' => Stancl\Tenancy\UUIDGenerator::class,
+    'tenant_model' => \App\Models\Central\Tenant::class,
+    'id_generator' =>null,
 
-    'domain_model' => Domain::class,
+    'domain_model' => \App\Models\Domain::class,
 
     /**
      * The list of domains hosting your central app.
@@ -19,6 +19,7 @@ return [
     'central_domains' => [
         '127.0.0.1',
         'localhost',
+        env('APP_URL', 'localhost'),
     ],
 
     /**
@@ -52,7 +53,7 @@ return [
          * prefix + tenant_id + suffix.
          */
         'prefix' => 'tenant',
-        'suffix' => '',
+        'suffix' => '_'.str_replace(' ', '_', env('APP_NAME', 'ess')),
 
         /**
          * TenantDatabaseManagers are classes that handle the creation & deletion of tenant databases.
