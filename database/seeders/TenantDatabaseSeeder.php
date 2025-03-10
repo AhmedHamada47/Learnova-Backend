@@ -6,12 +6,12 @@ use Illuminate\Database\Seeder;
 
 class TenantDatabaseSeeder extends Seeder
 {
-    /**
-     * Seed the tenant's database.
-     */
-    public function run(): void
+    public function run()
     {
-
+        $this->call([
+            // Other seeders...
+            Tenant\EducationSeeder::class,
+        ]);
     }
 }
 
