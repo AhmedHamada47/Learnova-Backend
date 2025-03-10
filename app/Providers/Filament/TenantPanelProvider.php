@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Http\Middleware\DebugTenantCsrf;
 use App\Http\Middleware\ShareTenantCsrfToken;
 use App\Models\Tenant\Users\User;
 use Filament\Http\Middleware\Authenticate;
@@ -40,7 +41,8 @@ class TenantPanelProvider extends PanelProvider
                 Widgets\AccountWidget::class,
             ])
             ->middleware([
-                ShareTenantCsrfToken::class,
+                InitializeTenancyByDomain::class,
+                PreventAccessFromCentralDomains::class,
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
@@ -50,14 +52,12 @@ class TenantPanelProvider extends PanelProvider
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
-                InitializeTenancyByDomain::class,
-                PreventAccessFromCentralDomains::class,
             ])
             ->authMiddleware([
                 Authenticate::class,
             ])
             ->authGuard('web')
-            ->brandName(fn() => tenant()->exists ? config('app.name') : 'Tenant Admin')
+            ->brandName(fn() => tenant()?->exists ? config('app.name') : 'Tenant Admin')
             ->databaseNotifications()
             ->spa();
     }
