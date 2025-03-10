@@ -15,7 +15,7 @@ class PermissionsSeeder extends Seeder
         /*////////////////////////////////////////
          * /////Wildcard Permission structure////
          * /////////////////////////////////////
-         *  [name] => [module],[action],[id],
+         *  [name] => [module],[action]
          *  [guard_name] => web
          * */
 
@@ -56,7 +56,7 @@ class PermissionsSeeder extends Seeder
         }
 
         //assign roles to main user
-        $user = \App\Models\Tenant\Users\User::first(1);
+        $user = \App\Models\Tenant\Users\User::find(1);
         $user->assignRole('super-admin');
     }
 }

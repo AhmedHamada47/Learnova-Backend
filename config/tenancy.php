@@ -9,7 +9,7 @@ return [
     'tenant_model' => \App\Models\Central\Tenant::class,
     'id_generator' =>null,
 
-    'domain_model' => \App\Models\Domain::class,
+    'domain_model' => App\Models\Central\Domain::class,
 
     /**
      * The list of domains hosting your central app.
@@ -136,7 +136,7 @@ return [
          * disable asset() helper tenancy and explicitly use tenant_asset() calls in places
          * where you want to use tenant-specific assets (product images, avatars, etc).
          */
-        'asset_helper_tenancy' => true,
+        'asset_helper_tenancy' => false,
     ],
 
     /**
@@ -151,7 +151,8 @@ return [
     'redis' => [
         'prefix_base' => 'tenant', // Each key in Redis will be prepended by this prefix_base, followed by the tenant id.
         'prefixed_connections' => [ // Redis connections whose keys are prefixed, to separate one tenant's keys from another.
-            // 'default',
+//            'default',
+//            'cache',
         ],
     ],
 
