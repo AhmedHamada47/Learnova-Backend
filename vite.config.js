@@ -1,13 +1,22 @@
 import { defineConfig } from 'vite';
 import laravel from 'laravel-vite-plugin';
-import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 'resources/js/app.js'],
+            input: [
+                'resources/css/app.css',
+                'resources/js/app.js',
+                'resources/css/filament/central/theme.css',
+                'resources/css/filament/tenant/theme.css',
+            ],
             refresh: true,
         }),
-        tailwindcss(),
     ],
+    build: {
+        // Use relative paths for assets
+        assetsDir: 'assets',
+    },
+    // Make sure assets are served from the correct base path
+    base: '/',
 });
