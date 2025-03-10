@@ -53,6 +53,9 @@ class CentralPanelProvider extends PanelProvider
             ])
             ->authGuard('central')
             ->brandName('Central Administration')
+            ->breadcrumbs(true)
+            ->maxContentWidth('full')
+            ->sidebarCollapsibleOnDesktop()
             ->databaseNotifications();
     }
 }

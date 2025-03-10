@@ -59,6 +59,9 @@ class TenantPanelProvider extends PanelProvider
             ->authGuard('web')
             ->brandName(fn() => tenant()?->exists ? config('app.name') : 'Tenant Admin')
             ->databaseNotifications()
+            ->breadcrumbs(true)
+            ->maxContentWidth('full')
+            ->sidebarCollapsibleOnDesktop()
             ->spa();
     }
 }
