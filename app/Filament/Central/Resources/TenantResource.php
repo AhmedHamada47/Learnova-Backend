@@ -9,7 +9,6 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Illuminate\Support\Str;
 
 class TenantResource extends Resource
 {
@@ -20,11 +19,26 @@ class TenantResource extends Resource
     protected static ?string $navigationGroup = 'Administration';
     protected static ?int $navigationSort = 1;
 
+    public static function getNavigationLabel(): string
+    {
+        return __('messages.tenants');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('messages.tenant');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('messages.tenants');
+    }
+
     public static function form(Form $form): Form
     {
         return $form
             ->schema([
-                Forms\Components\Section::make('Tenant Information')
+                Forms\Components\Section::make(__('messages.tenant_info'))
                     ->schema([
                         Forms\Components\TextInput::make('id')
                             ->disabled()
@@ -32,10 +46,11 @@ class TenantResource extends Resource
                             ->visible(fn ($record) => $record !== null),
                         Forms\Components\TextInput::make('name')
                             ->required()
-                            ->maxLength(255),
+                            ->maxLength(255)
+                            ->label(__('messages.name')),
                     ])->columns(2),
-                
-                Forms\Components\Section::make('Domains')
+
+                Forms\Components\Section::make(__('messages.domains'))
                     ->schema([
                         Forms\Components\Repeater::make('domains')
                             ->relationship()
@@ -43,14 +58,16 @@ class TenantResource extends Resource
                                 Forms\Components\TextInput::make('domain')
                                     ->required()
                                     ->unique(ignoreRecord: true)
-                                    ->maxLength(255),
+                                    ->maxLength(255)
+                                    ->label(__('messages.domain')),
                                 Forms\Components\Select::make('type')
                                     ->options([
-                                        'frontend' => 'Frontend',
-                                        'backend' => 'Backend',
+                                        'frontend' => __('messages.frontend'),
+                                        'backend' => __('messages.backend'),
                                     ])
                                     ->default('frontend')
-                                    ->required(),
+                                    ->required()
+                                    ->label(__('messages.type')),
                             ])
                             ->columns(2),
                     ]),
@@ -63,21 +80,29 @@ class TenantResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('id')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->label('ID'),
+                Tables\Columns\TextColumn::make('name')
+                    ->searchable()
+                    ->sortable()
+                    ->label(__('messages.name')),
                 Tables\Columns\TextColumn::make('domains.domain')
                     ->listWithLineBreaks()
-                    ->searchable(),
+                    ->searchable()
+                    ->label(__('messages.domains')),
                 Tables\Columns\TextColumn::make('created_at')
                     ->dateTime()
-                    ->sortable(),
+                    ->sortable()
+                    ->label(__('messages.created_at')),
             ])
             ->filters([
                 //
             ])
             ->actions([
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
+                Tables\Actions\EditAction::make()->label(__('messages.edit')),
+                Tables\Actions\DeleteAction::make()->label(__('messages.delete')),
                 Tables\Actions\Action::make('visit')
+                    ->label(__('messages.visit'))
                     ->icon('heroicon-o-arrow-top-right-on-square')
                     ->url(fn (Tenant $record) => 'http://' . $record->domains->first()?->domain ?? '')
                     ->openUrlInNewTab()
@@ -85,7 +110,7 @@ class TenantResource extends Resource
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+                    Tables\Actions\DeleteBulkAction::make()->label(__('messages.delete_selected')),
                 ]),
             ]);
     }

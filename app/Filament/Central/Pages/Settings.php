@@ -11,29 +11,37 @@ use Filament\Pages\SettingsPage;
 class Settings extends SettingsPage
 {
     protected static ?string $navigationIcon = 'heroicon-o-cog-6-tooth';
-    protected static ?string $navigationLabel = 'Settings';
-    protected static ?string $title = 'Settings';
     protected static ?string $navigationGroup = 'System';
     protected static ?int $navigationSort = 100;
 
     protected static string $settings = CentralSettings::class;
 
+    public static function getNavigationLabel(): string
+    {
+        return __('messages.settings');
+    }
+
+    public function getTitle(): string
+    {
+        return __('messages.settings');
+    }
+
     public function form(Form $form): Form
     {
         return $form
             ->schema([
-                Section::make('System Settings')
+                Section::make(__('messages.system_settings'))
                     ->schema([
                         TextInput::make('platform_name')
-                            ->label('Platform Name')
+                            ->label(__('messages.platform_name'))
                             ->required()
-                            ->helperText('The name of the central administration platform'),
+                            ->helperText(__('messages.platform_name_help')),
 
                         TextInput::make('admin_email')
-                            ->label('Admin Email')
+                            ->label(__('messages.admin_email'))
                             ->email()
                             ->required()
-                            ->helperText('System administrator email for notifications'),
+                            ->helperText(__('messages.admin_email_help')),
                     ])
                     ->columns(2),
             ]);
