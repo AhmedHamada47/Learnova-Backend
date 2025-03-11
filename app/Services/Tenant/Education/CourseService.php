@@ -14,7 +14,7 @@ class CourseService
      * @param int $teacherId
      * @return array
      */
-    public function getTeacherCurrentCoursesIDs(int $teacherId): array
+    public static function getTeacherCurrentCoursesIDs(int $teacherId): array
     {
         // Get the active semester
         $activeSemester = EducationSemester::where('active', true)->first();
@@ -36,7 +36,7 @@ class CourseService
      * @param int $teacherId
      * @return \Illuminate\Database\Eloquent\Collection
      */
-    public function getTeacherCurrentCourses(int $teacherId)
+    public static function getTeacherCurrentCourses(int $teacherId)
     {
         // Get the active semester
         $activeSemester = EducationSemester::where('active', true)->first();

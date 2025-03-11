@@ -324,7 +324,7 @@ return [
         "super-admin" => [
             'guard_name' => 'web',
             'permissions' => [
-                'roles-view',
+                'roles.view',
                 'roles.create',
                 'roles.update',
                 'roles.delete',
