@@ -3,7 +3,7 @@ return [
     "permissions"=> [
         "roles"=>[
             [
-                'name' => 'roles-view',
+                'name' => 'roles.view',
                 'guard_name' => 'web',
             ],
             [

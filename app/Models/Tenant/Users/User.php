@@ -6,12 +6,14 @@ namespace App\Models\Tenant\Users;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\Permission\Traits\HasRoles;
 
-class User extends Authenticatable
+class User extends Authenticatable implements HasMedia
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasFactory, Notifiable,HasRoles;
+    use HasFactory, Notifiable,HasRoles,InteractsWithMedia;
 
     /**
      * The attributes that are mass assignable.
@@ -45,5 +47,34 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    public function getAvatarAttribute(): string
+    {
+        // Check if the media relationship is already loaded
+        if ($this->relationLoaded('media') && $this->media->isNotEmpty()) {
+            $avatarMedia = $this->media->where('collection_name', 'avatars')->first();
+            return $avatarMedia ? $avatarMedia->getUrl() : global_asset('images/avatar.png');
+        }
+
+        // Fallback to the existing method if the media relationship is not loaded
+        if ($this->hasMedia('avatars')) {
+            return $this->getFirstMediaUrl('avatars');
+        }
+
+        // Return default avatar from public folder
+        return global_asset('images/avatar.png');
+    }
+    public function registerMediaCollections(): void
+    {
+        $disk = app('tenant.filesystem.disk');
+
+        $this->addMediaCollection('default')
+            ->useDisk($disk);
+
+        $this->addMediaCollection('avatars')
+            ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/webp'])
+            ->singleFile()
+            ->useDisk($disk);
     }
 }
