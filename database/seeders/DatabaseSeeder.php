@@ -1,6 +1,6 @@
 <?php
 
-namespace Database\Seeders;
+namespace database\seeders;
 
 use App\Models\Tenant\Users\User;
 use Illuminate\Database\Seeder;

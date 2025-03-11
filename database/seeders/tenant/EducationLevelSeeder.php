@@ -1,6 +1,6 @@
 <?php
 
-namespace Database\Seeders\tenant;
+namespace database\seeders\tenant;
 
 use App\Models\Tenant\Education\EducationCategory;
 use App\Models\Tenant\Education\EducationLevel;
