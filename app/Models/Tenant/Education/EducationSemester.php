@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Models\Tenant\Education;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class EducationSemester extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'name',
+        'start_date',
+        'end_date',
+        'active',
+        'user_id',
+    ];
+
+    /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = [
+        'start_date' => 'date',
+        'end_date' => 'date',
+        'active' => 'boolean',
+    ];
+
+    /**
+     * Get the user who created this semester.
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(\App\Models\Tenant\Users\User::class);
+    }
+
+    /**
+     * Get the course ideas that were explained in this semester.
+     */
+    public function courseIdeas(): HasMany
+    {
+        return $this->hasMany(CourseIdea::class, 'explained_in_semester_id');
+    }
+}
