@@ -10,7 +10,7 @@ class TenantDatabaseSeeder extends Seeder
     {
         $this->call([
             // Other seeders...
-            Tenant\EducationSeeder::class,
+            tenant\EducationSeeder::class,
         ]);
     }
 }

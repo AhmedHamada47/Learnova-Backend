@@ -29,7 +29,7 @@ class EducationDepartmentSeeder extends Seeder
 
         foreach ($categories as $category) {
             $departments = $departmentsByCategory[$category->name] ?? ['General'];
-            
+
             foreach ($departments as $index => $department) {
                 EducationDepartment::create([
                     'name' => $department,
