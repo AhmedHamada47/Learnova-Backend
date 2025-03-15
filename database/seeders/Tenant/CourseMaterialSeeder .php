@@ -1,6 +1,6 @@
 <?php
 
-namespace Database\Seeders\tenant;
+namespace Database\Seeders\Tenant;
 
 use App\Models\Tenant\Education\Course;
 use App\Models\Tenant\Education\CourseMaterial;
@@ -13,15 +13,15 @@ class CourseMaterialSeeder extends Seeder
     {
         $courses = Course::all();
         $users = User::all();
-        
+
         if ($courses->isEmpty()) {
             return;
         }
-        
+
         if ($users->isEmpty()) {
             $users = User::factory(3)->create();
         }
-        
+
         foreach ($courses as $course) {
             // Create YouTube materials
             for ($i = 0; $i < rand(1, 3); $i++) {
@@ -37,7 +37,7 @@ class CourseMaterialSeeder extends Seeder
                     'course_id' => $course->id,
                 ]);
             }
-            
+
             // Create PDF materials
             for ($i = 0; $i < rand(1, 5); $i++) {
                 CourseMaterial::create([
@@ -52,7 +52,7 @@ class CourseMaterialSeeder extends Seeder
                     'course_id' => $course->id,
                 ]);
             }
-            
+
             // Create text materials
             for ($i = 0; $i < rand(1, 3); $i++) {
                 CourseMaterial::create([

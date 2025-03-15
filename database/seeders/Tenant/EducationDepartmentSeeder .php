@@ -1,6 +1,6 @@
 <?php
 
-namespace Database\Seeders\tenant;
+namespace Database\Seeders\Tenant;
 
 use App\Models\Tenant\Education\EducationCategory;
 use App\Models\Tenant\Education\EducationDepartment;
@@ -29,7 +29,7 @@ class EducationDepartmentSeeder extends Seeder
 
         foreach ($categories as $category) {
             $departments = $departmentsByCategory[$category->name] ?? ['General'];
-            
+
             foreach ($departments as $index => $department) {
                 EducationDepartment::create([
                     'name' => $department,

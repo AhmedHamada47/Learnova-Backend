@@ -1,6 +1,6 @@
 <?php
 
-namespace Database\Seeders\tenant;
+namespace Database\Seeders\Tenant;
 
 use App\Models\Tenant\Education\EducationSemester;
 use App\Models\Tenant\Users\User;
@@ -12,14 +12,14 @@ class EducationSemesterSeeder extends Seeder
     public function run()
     {
         $users = User::all();
-        
+
         if ($users->isEmpty()) {
             $users = User::factory(1)->create();
         }
-        
+
         $currentYear = Carbon::now()->year;
         $lastYear = $currentYear - 1;
-        
+
         // Create last year's semesters
         EducationSemester::create([
             'name' => "Spring $lastYear",
@@ -28,7 +28,7 @@ class EducationSemesterSeeder extends Seeder
             'active' => false,
             'user_id' => $users->random()->id,
         ]);
-        
+
         EducationSemester::create([
             'name' => "Fall $lastYear",
             'start_date' => Carbon::create($lastYear, 8, 15),
@@ -36,7 +36,7 @@ class EducationSemesterSeeder extends Seeder
             'active' => false,
             'user_id' => $users->random()->id,
         ]);
-        
+
         // Create current year's semesters
         EducationSemester::create([
             'name' => "Spring $currentYear",
@@ -48,7 +48,7 @@ class EducationSemesterSeeder extends Seeder
             ),
             'user_id' => $users->random()->id,
         ]);
-        
+
         EducationSemester::create([
             'name' => "Fall $currentYear",
             'start_date' => Carbon::create($currentYear, 8, 15),
