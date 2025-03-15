@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\Tenant\Education\Course;
 use App\Models\Tenant\Users\User;
+use App\Services\Tenant\Education\CourseService;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
 class OnlineExamPolicy
@@ -24,7 +25,7 @@ class OnlineExamPolicy
     public function view(User $user,Course $course): bool
     {
         $hasPermission = $user->hasPermissionTo('online-exams.view');
-        $teachingId = CourseService::getTeacherCurrentCourseIDs($user->id);
+        $teachingId = CourseService::getTeacherCurrentCoursesIDs($user->id);
         return $hasPermission && in_array($course->id, $teachingId);
     }
 
@@ -42,7 +43,7 @@ class OnlineExamPolicy
     public function update(User $user,Course $course): bool
     {
         $hasPermission = $user->hasPermissionTo('online-exams.update');
-        $teachingId = CourseService::getTeacherCurrentCourseIDs($user->id);
+        $teachingId = CourseService::getTeacherCurrentCoursesIDs($user->id);
         return $hasPermission && in_array($course->id, $teachingId);
 
     }
@@ -53,7 +54,7 @@ class OnlineExamPolicy
     public function delete(User $user,Course $course): bool
     {
         $hasPermission = $user->hasPermissionTo('online-exams.delete');
-        $teachingId = CourseService::getTeacherCurrentCourseIDs($user->id);
+        $teachingId = CourseService::getTeacherCurrentCoursesIDs($user->id);
         return $hasPermission && in_array($course->id, $teachingId);
 
     }
