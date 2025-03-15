@@ -7,4 +7,5 @@ return [
     App\Providers\Filament\CentralPanelProvider::class,
     App\Providers\Filament\TenantPanelProvider::class,
     App\Providers\TenantFilesystemServiceProvider::class,
+    App\Providers\EventServiceProvider::class,
 ];

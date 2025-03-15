@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Services\Tenant\CDC\CdcConnectorService;
 use BezhanSalleh\FilamentLanguageSwitch\LanguageSwitch;
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -12,7 +14,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Register CDC Connector Service
+        $this->app->singleton(CdcConnectorService::class, function ($app) {
+            return new CdcConnectorService();
+        });
     }
 
     /**
@@ -24,5 +29,30 @@ class AppServiceProvider extends ServiceProvider
             $switch
                 ->locales(['ar','en']); // also accepts a closure
         });
+
+        if ($this->app->runningInConsole() &&
+            env('AUTO_REGISTER_CDC', true) &&
+            !$this->app->runningUnitTests() &&
+            $this->app['config']->get('database.connections.central')) {
+
+            // Don't run during composer scripts
+            if (!in_array('--no-scripts', $_SERVER['argv'] ?? [])) {
+                $this->app->booted(function () {
+                    // Use a try/catch to avoid failing the entire build if this fails
+                    try {
+                        // Only attempt if we can connect to the database
+                        if ($this->app->make('db')->connection('central')->getDatabaseName()) {
+                            $this->app->make(Kernel::class)
+                                ->call('cdc:connectors', ['action' => 'create', '--tenant' => 'all']);
+                        }
+                    } catch (\Exception $e) {
+                        // Log the error but don't fail the build
+                        $this->app->make('log')->warning(
+                            "Auto CDC connector registration skipped: " . $e->getMessage()
+                        );
+                    }
+                });
+            }
+        }
     }
 }
