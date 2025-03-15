@@ -1,6 +1,6 @@
 <?php
 
-use Database\Seeders\Tenant\PermissionsSeeder;
+use Database\Seeders\tenant\PermissionsSeeder;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\App;

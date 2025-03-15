@@ -1,6 +1,6 @@
 <?php
 
-namespace Database\Seeders\Tenant\Examination;
+namespace Database\Seeders\tenant\Examination;
 
 use App\Models\Tenant\Examination\OfflineExam;
 use App\Models\Tenant\Examination\OfflineExamModel;

@@ -1,10 +1,10 @@
 <?php
 
-namespace Database\Seeders\Tenant\Exams;
+namespace Database\Seeders\tenant\Examination;
 
 use App\Models\Tenant\Education\EducationSemester;
-use App\Models\Tenant\Exams\OnlineExam;
-use App\Models\Tenant\Exams\OnlinePassedExam;
+use App\Models\Tenant\Examination\OnlineExam;
+use App\Models\Tenant\Examination\OnlinePassedExam;
 use App\Models\Tenant\Users\User;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
