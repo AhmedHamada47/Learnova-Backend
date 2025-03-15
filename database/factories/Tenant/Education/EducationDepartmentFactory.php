@@ -1,6 +1,6 @@
 <?php
 
-namespace database\factories\Tenant;
+namespace Database\Factories\Tenant\Education;
 
 use App\Models\Tenant\Education\EducationCategory;
 use App\Models\Tenant\Education\EducationDepartment;

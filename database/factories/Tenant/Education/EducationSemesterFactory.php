@@ -1,6 +1,6 @@
 <?php
 
-namespace database\factories\Tenant;
+namespace Database\Factories\Tenant\Education;
 
 use App\Models\Tenant\Education\EducationSemester;
 use App\Models\Tenant\Users\User;
@@ -14,7 +14,7 @@ class EducationSemesterFactory extends Factory
     {
         $startDate = $this->faker->dateTimeBetween('-2 years', '+1 month');
         $endDate = $this->faker->dateTimeBetween($startDate, (clone $startDate)->modify('+6 months'));
-        
+
         return [
             'name' => $this->faker->randomElement(['Fall', 'Spring', 'Summer']) . ' ' . $startDate->format('Y'),
             'start_date' => $startDate,
@@ -23,7 +23,7 @@ class EducationSemesterFactory extends Factory
             'user_id' => User::factory(),
         ];
     }
-    
+
     public function active()
     {
         return $this->state(function (array $attributes) {
@@ -32,7 +32,7 @@ class EducationSemesterFactory extends Factory
             ];
         });
     }
-    
+
     public function inactive()
     {
         return $this->state(function (array $attributes) {

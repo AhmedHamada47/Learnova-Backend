@@ -32,11 +32,7 @@
     },
     "autoload": {
     "psr-4": {
-        "App\\": "app/",
-        "Database\\Factories\\": "database/factories/",
-        "Database\\Seeders\\": "database/seeders/",
-        "Database\\Factories\\Tenant\\": "database/factories/Tenant/",
-        "Database\\Seeders\\Tenant\\": "database/seeders/tenant/"
+        "App\\": "app/"
     }
 },
     "autoload-dev": {

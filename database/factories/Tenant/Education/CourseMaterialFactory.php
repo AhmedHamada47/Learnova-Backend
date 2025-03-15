@@ -1,6 +1,6 @@
 <?php
 
-namespace database\factories\Tenant;
+namespace Database\Factories\Tenant\Education;
 
 use App\Models\Tenant\Education\Course;
 use App\Models\Tenant\Education\CourseMaterial;
@@ -14,7 +14,7 @@ class CourseMaterialFactory extends Factory
     public function definition()
     {
         $types = ['youtube', 'pdf', 'text'];
-        
+
         return [
             'name' => $this->faker->sentence(4),
             'type' => $this->faker->randomElement($types),
@@ -28,7 +28,7 @@ class CourseMaterialFactory extends Factory
             'course_id' => Course::factory(),
         ];
     }
-    
+
     public function youtube()
     {
         return $this->state(function (array $attributes) {
@@ -40,7 +40,7 @@ class CourseMaterialFactory extends Factory
             ];
         });
     }
-    
+
     public function pdf()
     {
         return $this->state(function (array $attributes) {
@@ -52,7 +52,7 @@ class CourseMaterialFactory extends Factory
             ];
         });
     }
-    
+
     public function text()
     {
         return $this->state(function (array $attributes) {

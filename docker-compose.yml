@@ -32,7 +32,7 @@ services:
             - REDIS_PORT=6379
 
     postgres:
-        image: postgres:14
+        image: debezium/postgres:14
         container_name: gp-ess-postgres
         restart: unless-stopped
         ports:
@@ -45,6 +45,7 @@ services:
             - postgres-data:/var/lib/postgresql/data
         networks:
             - gp-ess-network
+        command: postgres -c wal_level=logical -c max_wal_senders=10 -c max_replication_slots=10
 
     redis:
         image: redis:alpine
@@ -55,6 +56,56 @@ services:
             - "6379:6379"
         volumes:
             - redis-data:/data
+        networks:
+            - gp-ess-network
+
+    zookeeper:
+        image: confluentinc/cp-zookeeper:7.3.2
+        container_name: gp-ess-zookeeper
+        ports:
+            - "2181:2181"
+        environment:
+            ZOOKEEPER_CLIENT_PORT: 2181
+            ZOOKEEPER_TICK_TIME: 2000
+        networks:
+            - gp-ess-network
+
+    kafka:
+        image: confluentinc/cp-kafka:7.3.2
+        container_name: gp-ess-kafka
+        depends_on:
+            - zookeeper
+        ports:
+            - "9092:9092"
+            - "29092:29092"
+        environment:
+            KAFKA_BROKER_ID: 1
+            KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+            KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
+            KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+            KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+            KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+        networks:
+            - gp-ess-network
+
+    debezium:
+        image: debezium/connect:2.3
+        container_name: gp-ess-debezium
+        depends_on:
+            - kafka
+            - postgres
+        ports:
+            - "8083:8083"
+        environment:
+            GROUP_ID: 1
+            CONFIG_STORAGE_TOPIC: connect_configs
+            OFFSET_STORAGE_TOPIC: connect_offsets
+            STATUS_STORAGE_TOPIC: connect_statuses
+            BOOTSTRAP_SERVERS: kafka:9092
+            KEY_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+            VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+            KEY_CONVERTER_SCHEMAS_ENABLE: "false"
+            VALUE_CONVERTER_SCHEMAS_ENABLE: "false"
         networks:
             - gp-ess-network
 

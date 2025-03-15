@@ -1,6 +1,6 @@
 <?php
 
-namespace database\factories\Tenant;
+namespace Database\Factories\Tenant\Education;
 
 use App\Models\Tenant\Education\Course;
 use App\Models\Tenant\Education\CourseIdea;
@@ -26,7 +26,7 @@ class CourseIdeaFactory extends Factory
             'course_id' => Course::factory(),
         ];
     }
-    
+
     public function notYetExplained()
     {
         return $this->state(function (array $attributes) {
