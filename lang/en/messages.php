@@ -30,6 +30,13 @@ return[
     'administration' => 'Administration',
     'system' => 'System',
 
+    // Examination
+    'exam-category' => 'Exam Category',
+    'exam-categories' => 'Exam Categories',
+    'online-exams' => 'Online Exams',
+    'offline-exams' => 'Offline Exams',
+    'examination' => 'Examination',
+
     // Tenants
     'tenants' => 'Tenants',
     'tenant' => 'Tenant',
