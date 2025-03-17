@@ -55,6 +55,13 @@ return[
     'remember_me' => 'تذكرني',
     'forgot_password' => 'نسيت كلمة المرور؟',
 
+    // Examination
+    'exam-category' => 'فئة الاختبار',
+    'exam-categories' => 'فئات الاختبارات',
+    'online-exams' => 'الاختبارات عبر الإنترنت',
+    'offline-exams' => 'الاختبارات الورقية',
+    'examination' => 'الاختبارات',
+
     // Settings
     'general_settings' => 'الإعدادات العامة',
     'files_settings' => 'إعدادات الملفات',
