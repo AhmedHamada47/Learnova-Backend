@@ -2,8 +2,11 @@
 
 namespace App\Policies;
 
+use App\Models\Tenant\Education\EducationCategory;
 use App\Models\Tenant\Users\User;
 use App\Models\Tenant\Education\Course;
+use App\Services\Tenant\Education\CourseService;
+use Illuminate\Auth\Access\HandlesAuthorization;
 
 class CourseIdeaPolicy
 {
@@ -15,7 +18,7 @@ class CourseIdeaPolicy
     public function viewAny(User $user): bool
     {
         return $user->hasPermissionTo('courses-ideas.view');
-        
+
 
     }
 
