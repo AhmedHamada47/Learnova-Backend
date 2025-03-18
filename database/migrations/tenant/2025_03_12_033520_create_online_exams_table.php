@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('online_exams', function (Blueprint $table) {
-            $table->uuid();
+            $table->uuid('id')->primary();
             $table->string('name');
             $table->text('description')->nullable();
             $table->integer('allowed_chances');

@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('random_questions_groups', function (Blueprint $table) {
-            $table->uuid();
+            $table->uuid('id')->primary();
             $table->integer('question_count');
             $table->integer('hardness_level');
             $table->float('question_mark');

@@ -20,21 +20,16 @@ return new class extends Migration
             $table->integer('duration_in_seconds')->nullable();
             $table->integer('number_of_pages')->nullable();
             $table->string('external_url')->nullable();
-            $table->uuid('material_id')->nullable();
             $table->uuid('user_id');
             $table->uuid('course_id');
             $table->timestamps();
-            
-            $table->foreign('material_id')
-                  ->references('id')
-                  ->on('course_materials')
-                  ->onDelete('set null');
-                  
+
+
             $table->foreign('user_id')
                   ->references('id')
                   ->on('users')
                   ->onDelete('cascade');
-                  
+
             $table->foreign('course_id')
                   ->references('id')
                   ->on('courses')

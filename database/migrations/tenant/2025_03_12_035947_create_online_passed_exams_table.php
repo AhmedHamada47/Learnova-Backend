@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('online_passed_exams', function (Blueprint $table) {
-            $table->uuid();
+            $table->uuid('id')->primary();
             $table->integer('current_student_chance');
             $table->integer('student_total_chance');
             $table->float('student_percentage');
@@ -20,7 +20,7 @@ return new class extends Migration
             $table->boolean('is_answers_available');
             $table->foreignUuid('user_id')->constrained('users')->cascadeOnUpdate()->cascadeOnDelete();
             $table->foreignUuid('online_exam_id')->constrained('online_exams')->cascadeOnUpdate()->cascadeOnDelete();
-            $table->foreignUuid('semester_id')->constrained('semesters')->cascadeOnUpdate()->cascadeOnDelete();
+            $table->foreignUuid('semester_id')->constrained('education_semesters')->cascadeOnUpdate()->cascadeOnDelete();
             $table->timestamp('start_at')->nullable();
             $table->timestamp('end_at')->nullable();
             $table->timestamps();

@@ -56,7 +56,7 @@ class PermissionsSeeder extends Seeder
         }
 
         //assign roles to main user
-        $user = \App\Models\Tenant\Users\User::find(1);
+        $user = \App\Models\Tenant\Users\User::first();
         $user->assignRole('super-admin');
     }
 }

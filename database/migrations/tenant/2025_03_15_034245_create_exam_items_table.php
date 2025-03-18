@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('exam_items', function (Blueprint $table) {
-            $table->uuid();
+            $table->uuid('id')->primary();
             $table->integer('order')->default(0);
             $table->uuidMorphs('examable');
             $table->uuidMorphs('linkable');
