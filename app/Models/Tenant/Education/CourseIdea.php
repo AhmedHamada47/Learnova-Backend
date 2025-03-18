@@ -5,12 +5,19 @@ namespace App\Models\Tenant\Education;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class CourseIdea extends Model
 {
     use HasFactory;
 
+    // UUID configuration
+    protected $keyType = 'string';
+    public $incrementing = false;
+
     protected $fillable = [
+        'id',
         'name',
         'order',
         'material_id',
@@ -20,6 +27,24 @@ class CourseIdea extends Model
         'explained_in_semester_id',
         'course_id',
     ];
+
+    protected $casts = [
+        'explained_at' => 'datetime',
+    ];
+
+    /**
+     * Boot function to handle UUID generation
+     */
+    protected static function boot()
+    {
+        parent::boot();
+        
+        static::creating(function ($model) {
+            if (!$model->id) {
+                $model->id = (string) Str::uuid();
+            }
+        });
+    }
 
     /**
      * Get the course that owns the idea.
@@ -58,6 +83,22 @@ class CourseIdea extends Model
      */
     public function semester(): BelongsTo
     {
-        return $this->belongsTo(\App\Models\Tenant\Education\Semester::class, 'explained_in_semester_id');
+        return $this->belongsTo(EducationSemester::class, 'explained_in_semester_id');
+    }
+
+    /**
+     * Get the random question groups that include this idea.
+     */
+    public function randomQuestionGroups(): HasMany
+    {
+        return $this->hasMany(RandomQuestionsGroup::class, 'course_idea_id');
+    }
+
+    /**
+     * Get the questions for this course idea.
+     */
+    public function questions(): HasMany
+    {
+        return $this->hasMany(Question::class, 'course_idea_id');
     }
 }

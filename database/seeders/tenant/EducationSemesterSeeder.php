@@ -11,53 +11,61 @@ class EducationSemesterSeeder extends Seeder
 {
     public function run()
     {
-        $users = User::all();
-
+        $users = User::where('user_type', 'admin')->get();
+        
         if ($users->isEmpty()) {
             $users = User::factory(1)->create();
         }
-
+        
         $currentYear = Carbon::now()->year;
         $lastYear = $currentYear - 1;
-
-        // Create last year's semesters
-        EducationSemester::create([
-            'name' => "Spring $lastYear",
-            'start_date' => Carbon::create($lastYear, 1, 15),
-            'end_date' => Carbon::create($lastYear, 6, 15),
-            'active' => false,
-            'user_id' => $users->random()->id,
-        ]);
-
-        EducationSemester::create([
-            'name' => "Fall $lastYear",
-            'start_date' => Carbon::create($lastYear, 8, 15),
-            'end_date' => Carbon::create($lastYear, 12, 31),
-            'active' => false,
-            'user_id' => $users->random()->id,
-        ]);
-
+        
+        // Create last year's semesters (both inactive)
+        EducationSemester::factory()
+            ->inactive()
+            ->createdBy($users->random())
+            ->create([
+                'name' => "Spring $lastYear",
+                'start_date' => Carbon::create($lastYear, 1, 15),
+                'end_date' => Carbon::create($lastYear, 6, 15),
+            ]);
+        
+        EducationSemester::factory()
+            ->inactive()
+            ->createdBy($users->random())
+            ->create([
+                'name' => "Fall $lastYear",
+                'start_date' => Carbon::create($lastYear, 8, 15),
+                'end_date' => Carbon::create($lastYear, 12, 31),
+            ]);
+        
         // Create current year's semesters
-        EducationSemester::create([
-            'name' => "Spring $currentYear",
-            'start_date' => Carbon::create($currentYear, 1, 15),
-            'end_date' => Carbon::create($currentYear, 6, 15),
-            'active' => Carbon::now()->between(
-                Carbon::create($currentYear, 1, 15),
-                Carbon::create($currentYear, 6, 15)
-            ),
-            'user_id' => $users->random()->id,
-        ]);
-
-        EducationSemester::create([
-            'name' => "Fall $currentYear",
-            'start_date' => Carbon::create($currentYear, 8, 15),
-            'end_date' => Carbon::create($currentYear, 12, 31),
-            'active' => Carbon::now()->between(
-                Carbon::create($currentYear, 8, 15),
-                Carbon::create($currentYear, 12, 31)
-            ),
-            'user_id' => $users->random()->id,
-        ]);
+        // Spring semester - active if current date is within its range
+        $springStart = Carbon::create($currentYear, 1, 15);
+        $springEnd = Carbon::create($currentYear, 6, 15);
+        $isSpringActive = Carbon::now()->between($springStart, $springEnd);
+        
+        EducationSemester::factory()
+            ->state(['active' => $isSpringActive])
+            ->createdBy($users->random())
+            ->create([
+                'name' => "Spring $currentYear",
+                'start_date' => $springStart,
+                'end_date' => $springEnd,
+            ]);
+        
+        // Fall semester - active if current date is within its range
+        $fallStart = Carbon::create($currentYear, 8, 15);
+        $fallEnd = Carbon::create($currentYear, 12, 31);
+        $isFallActive = Carbon::now()->between($fallStart, $fallEnd);
+        
+        EducationSemester::factory()
+            ->state(['active' => $isFallActive])
+            ->createdBy($users->random())
+            ->create([
+                'name' => "Fall $currentYear",
+                'start_date' => $fallStart,
+                'end_date' => $fallEnd,
+            ]);
     }
 }

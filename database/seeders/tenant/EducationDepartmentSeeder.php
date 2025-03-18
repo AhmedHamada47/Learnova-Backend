@@ -12,7 +12,7 @@ class EducationDepartmentSeeder extends Seeder
     public function run()
     {
         $categories = EducationCategory::all();
-        $users = User::all();
+        $users = User::whereIn('user_type', ['admin', 'teacher'])->get();
 
         if ($users->isEmpty()) {
             $users = User::factory(5)->create();
@@ -29,15 +29,16 @@ class EducationDepartmentSeeder extends Seeder
 
         foreach ($categories as $category) {
             $departments = $departmentsByCategory[$category->name] ?? ['General'];
-
+            
             foreach ($departments as $index => $department) {
-                EducationDepartment::create([
-                    'name' => $department,
-                    'educational_category_id' => $category->id,
-                    'code' => substr($department, 0, 3),
-                    'color' => '#' . dechex(rand(0x000000, 0xFFFFFF)),
-                    'moderator_id' => $users->random()->id,
-                ]);
+                EducationDepartment::factory()
+                    ->forCategory($category)
+                    ->withModerator($users->random())
+                    ->create([
+                        'name' => $department,
+                        'code' => substr($department, 0, 3),
+                        'color' => '#' . dechex(rand(0x000000, 0xFFFFFF)),
+                    ]);
             }
         }
     }

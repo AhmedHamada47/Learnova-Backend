@@ -12,12 +12,17 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('education_levels', function (Blueprint $table) {
-            $table->id();
+            $table->uuid('id')->primary();
             $table->string('name');
             $table->string('code');
             $table->string('color');
-            $table->foreignId('educational_category_id')->constrained('education_categories')->onDelete('cascade');
+            $table->uuid('educational_category_id');
             $table->timestamps();
+            
+            $table->foreign('educational_category_id')
+                  ->references('id')
+                  ->on('education_categories')
+                  ->onDelete('cascade');
         });
     }
 

@@ -12,16 +12,41 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('course_ideas', function (Blueprint $table) {
-            $table->id();
+            $table->uuid('id')->primary();
             $table->string('name');
             $table->integer('order');
-            $table->foreignId('material_id')->constrained('course_materials')->onDelete('cascade');
-            $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
+            $table->uuid('material_id');
+            $table->uuid('user_id');
             $table->timestamp('explained_at')->nullable();
-            $table->foreignId('explained_by')->nullable()->constrained('users')->onDelete('set null');
-            $table->foreignId('explained_in_semester_id')->nullable()->constrained('education_semesters')->onDelete('set null');
-            $table->foreignId('course_id')->constrained('courses')->onDelete('cascade');
+            $table->uuid('explained_by')->nullable();
+            $table->uuid('explained_in_semester_id')->nullable();
+            $table->uuid('course_id');
             $table->timestamps();
+            
+            $table->foreign('material_id')
+                  ->references('id')
+                  ->on('course_materials')
+                  ->onDelete('cascade');
+                  
+            $table->foreign('user_id')
+                  ->references('id')
+                  ->on('users')
+                  ->onDelete('cascade');
+                  
+            $table->foreign('explained_by')
+                  ->references('id')
+                  ->on('users')
+                  ->onDelete('set null');
+                  
+            $table->foreign('explained_in_semester_id')
+                  ->references('id')
+                  ->on('education_semesters')
+                  ->onDelete('set null');
+                  
+            $table->foreign('course_id')
+                  ->references('id')
+                  ->on('courses')
+                  ->onDelete('cascade');
         });
     }
 

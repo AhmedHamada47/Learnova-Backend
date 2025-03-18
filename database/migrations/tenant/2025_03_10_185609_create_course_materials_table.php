@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('course_materials', function (Blueprint $table) {
-            $table->id();
+            $table->uuid('id')->primary();
             $table->string('name');
             $table->string('type'); // youtube, pdf, text
             $table->text('description')->nullable();
@@ -20,10 +20,25 @@ return new class extends Migration
             $table->integer('duration_in_seconds')->nullable();
             $table->integer('number_of_pages')->nullable();
             $table->string('external_url')->nullable();
-            $table->foreignId('material_id')->nullable()->constrained('course_materials')->onDelete('set null');
-            $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
-            $table->foreignId('course_id')->constrained('courses')->onDelete('cascade');
+            $table->uuid('material_id')->nullable();
+            $table->uuid('user_id');
+            $table->uuid('course_id');
             $table->timestamps();
+            
+            $table->foreign('material_id')
+                  ->references('id')
+                  ->on('course_materials')
+                  ->onDelete('set null');
+                  
+            $table->foreign('user_id')
+                  ->references('id')
+                  ->on('users')
+                  ->onDelete('cascade');
+                  
+            $table->foreign('course_id')
+                  ->references('id')
+                  ->on('courses')
+                  ->onDelete('cascade');
         });
     }
 

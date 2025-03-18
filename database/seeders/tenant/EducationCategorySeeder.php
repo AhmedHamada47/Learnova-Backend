@@ -19,7 +19,7 @@ class EducationCategorySeeder extends Seeder
         ];
 
         foreach ($categories as $category) {
-            EducationCategory::create([
+            EducationCategory::factory()->create([
                 'name' => $category,
             ]);
         }

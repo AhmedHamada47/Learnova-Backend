@@ -32,12 +32,13 @@ class EducationLevelSeeder extends Seeder
             ];
 
             foreach ($levels as $level) {
-                EducationLevel::create([
-                    'name' => $level['name'],
-                    'code' => $level['code'],
-                    'color' => $level['color'],
-                    'educational_category_id' => $category->id,
-                ]);
+                EducationLevel::factory()
+                    ->forCategory($category)
+                    ->create([
+                        'name' => $level['name'],
+                        'code' => $level['code'],
+                        'color' => $level['color'],
+                    ]);
             }
         }
     }

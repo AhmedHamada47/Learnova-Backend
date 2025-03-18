@@ -12,10 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('education_categories', function (Blueprint $table) {
-            $table->id();
-            $table->timestamps();
+            $table->uuid('id')->primary();
             $table->string('name');
-
+            $table->timestamps();
         });
     }
 
