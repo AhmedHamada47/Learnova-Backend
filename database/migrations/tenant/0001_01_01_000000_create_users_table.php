@@ -16,6 +16,8 @@ return new class extends Migration
             $table->id();
             $table->string('name');
             $table->string('email')->unique();
+            $table->string('phone')->nullable()->unique()->after('email');
+            $table->timestamp('phone_verified_at')->nullable()->after('email_verified_at');
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
             $table->rememberToken();
