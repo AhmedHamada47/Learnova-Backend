@@ -61,4 +61,9 @@ class OfflineExam extends Model
     {
         return $this->hasMany(OfflineExamModel::class);
     }
+
+    public function examItems(): MorphMany
+    {
+        return $this->morphMany(ExamItem::class, 'examable');
+    }
 }
