@@ -1,0 +1,39 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::create('question', function (Blueprint $table) {
+            $table->uuid();
+            $table->string('name');
+            $table->enum('hardness', ['1', '2', '3']);
+            $table->foreignUuId('course_idea_id')->constrained('course_ideas')->onDelete('cascade');
+            $table->text('explanation_text')->nullable();
+            $table->foreignUuId('user_id')->constrained('users');
+            $table->text('text');
+            $table->string('type');
+            $table->json('extra_info')->nullable();
+            $table->timestamps();
+            // Indexes for better performance
+            $table->index('course_idea_id');
+            $table->index('type');
+            $table->index('hardness');
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::dropIfExists('question');
+    }
+};
