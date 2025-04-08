@@ -1,0 +1,236 @@
+erDiagram
+    USER ||--o{ TEACHER_COURSE : teaches
+    USER ||--o{ EDUCATION_SEMESTER : creates
+    USER ||--o{ EDUCATION_DEPARTMENT : moderates
+    
+    BRANCH ||--o{ CLASSROOM : has
+    
+    EDUCATION_CATEGORY ||--o{ EDUCATION_LEVEL : has
+    EDUCATION_CATEGORY ||--o{ EDUCATION_DEPARTMENT : has
+    
+    EDUCATION_LEVEL ||--o{ COURSE : has
+    EDUCATION_DEPARTMENT ||--o{ COURSE : has
+    
+    COURSE ||--o{ COURSE_MATERIAL : contains
+    COURSE ||--o{ COURSE_IDEA : has
+    COURSE ||--o{ ONLINE_EXAM : has
+    COURSE ||--o{ OFFLINE_EXAM : has
+    COURSE ||--o{ TEACHER_COURSE : assigned_to
+    
+    COURSE_MATERIAL ||--o{ COURSE_MATERIAL : has_child
+    COURSE_MATERIAL ||--o{ COURSE_IDEA : used_in
+    
+    COURSE_IDEA ||--o{ QUESTION : has
+    COURSE_IDEA ||--o{ RANDOM_QUESTIONS_GROUP : used_for
+    
+    EDUCATION_SEMESTER ||--o{ COURSE_IDEA : explains_in
+    EDUCATION_SEMESTER ||--o{ TEACHER_COURSE : active_in
+    EDUCATION_SEMESTER ||--o{ ONLINE_PASSED_EXAM : taken_in
+    
+    QUESTION ||--o{ CHOICE : has
+    QUESTION ||--o{ STATIC_QUESTION : as_static
+    QUESTION ||--o{ OFFLINE_EXAM_MODELS_QUESTION : used_in
+    
+    EXAM_CATEGORY ||--o{ ONLINE_EXAM : categorizes
+    EXAM_CATEGORY ||--o{ OFFLINE_EXAM : categorizes
+    
+    ONLINE_EXAM ||--o{ ONLINE_PASSED_EXAM : attempted
+    ONLINE_EXAM ||--o{ EXAM_ITEM : contains
+    
+    OFFLINE_EXAM ||--o{ OFFLINE_EXAM_MODEL : has
+    OFFLINE_EXAM_MODEL ||--o{ OFFLINE_EXAM_MODELS_QUESTION : has
+    OFFLINE_EXAM_MODEL ||--o{ OFFLINE_EXAM_STUDENT_ANSWER : answered_by
+    
+    EXAM_ITEM }|--|| STATIC_QUESTION : links_to
+    EXAM_ITEM }|--|| RANDOM_QUESTIONS_GROUP : links_to
+    
+    PERMISSION ||--o{ ROLE_HAS_PERMISSION : granted_to
+    PERMISSION ||--o{ MODEL_HAS_PERMISSION : given_to
+    
+    ROLE ||--o{ ROLE_HAS_PERMISSION : has
+    ROLE ||--o{ MODEL_HAS_ROLE : assigned_to
+    
+    USER {
+        uuid id PK
+        string name
+        string email
+        string phone
+    }
+    
+    BRANCH {
+        uuid id PK
+        string name
+        text address
+    }
+    
+    CLASSROOM {
+        uuid id PK
+        string name
+        uuid branch_id FK
+    }
+    
+    EDUCATION_CATEGORY {
+        uuid id PK
+        string name
+    }
+    
+    EDUCATION_LEVEL {
+        uuid id PK
+        string name
+        string code
+        uuid educational_category_id FK
+    }
+    
+    EDUCATION_DEPARTMENT {
+        uuid id PK
+        string name
+        string code
+        uuid educational_category_id FK
+        uuid moderator_id FK
+    }
+    
+    EDUCATION_SEMESTER {
+        uuid id PK
+        string name
+        date start_date
+        date end_date
+        boolean active
+    }
+    
+    COURSE {
+        uuid id PK
+        string name
+        string code
+        uuid educational_level_id FK
+        uuid educational_department_id FK
+    }
+    
+    COURSE_MATERIAL {
+        uuid id PK
+        string name
+        string type
+        uuid course_id FK
+    }
+    
+    COURSE_IDEA {
+        uuid id PK
+        string name
+        integer order
+        uuid material_id FK
+        uuid course_id FK
+    }
+    
+    TEACHER_COURSE {
+        uuid id PK
+        uuid user_id FK
+        uuid course_id FK
+        uuid semester_id FK
+    }
+    
+    QUESTION {
+        uuid id PK
+        string name
+        enum hardness
+        uuid course_idea_id FK
+    }
+    
+    CHOICE {
+        uuid id PK
+        uuid question_id FK
+        string text
+        boolean is_correct
+    }
+    
+    EXAM_CATEGORY {
+        uuid id PK
+        string name
+    }
+    
+    ONLINE_EXAM {
+        uuid id PK
+        string name
+        uuid course_id FK
+        uuid exam_category_id FK
+    }
+    
+    ONLINE_PASSED_EXAM {
+        uuid id PK
+        uuid user_id FK
+        uuid online_exam_id FK
+        uuid semester_id FK
+    }
+    
+    OFFLINE_EXAM {
+        uuid id PK
+        string name
+        uuid course_id FK
+        uuid exam_category_id FK
+    }
+    
+    OFFLINE_EXAM_MODEL {
+        uuid id PK
+        string model_code
+        uuid offline_exam_id FK
+    }
+    
+    OFFLINE_EXAM_MODELS_QUESTION {
+        uuid id PK
+        uuid offline_exam_models_id FK
+        uuid question_id FK
+    }
+    
+    OFFLINE_EXAM_STUDENT_ANSWER {
+        uuid id PK
+        uuid user_id FK
+        uuid offline_exam_model_id FK
+    }
+    
+    STATIC_QUESTION {
+        uuid id PK
+        uuid question_id FK
+        integer question_mark
+    }
+    
+    RANDOM_QUESTIONS_GROUP {
+        uuid id PK
+        integer question_count
+        uuid course_idea_id FK
+    }
+    
+    EXAM_ITEM {
+        uuid id PK
+        integer order
+        string examable_type
+        uuid examable_id
+        string linkable_type
+        uuid linkable_id
+    }
+    
+    PERMISSION {
+        bigint id PK
+        string name
+        string guard_name
+    }
+    
+    ROLE {
+        bigint id PK
+        string name
+        string guard_name
+    }
+    
+    MODEL_HAS_PERMISSION {
+        bigint permission_id FK
+        string model_type
+        bigint model_id
+    }
+    
+    MODEL_HAS_ROLE {
+        bigint role_id FK
+        string model_type
+        bigint model_id
+    }
+    
+    ROLE_HAS_PERMISSION {
+        bigint permission_id FK
+        bigint role_id FK
+    }
