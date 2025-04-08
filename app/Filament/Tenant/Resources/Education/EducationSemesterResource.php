@@ -2,7 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\Education;
 
-use App\Filament\Tenant\Resources\EducationSemesterResource\Pages;
+use App\Filament\Tenant\Resources\Education\EducationSemesterResource\Pages;
 use App\Models\Tenant\Education\EducationSemester;
 use App\Models\Tenant\Users\User;
 use Filament\Forms;

@@ -2,7 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\Education\CourseIdeaResource\Pages;
 
-use App\Filament\Tenant\Resources\CourseIdeaResource;
+use App\Filament\Tenant\Resources\Education\CourseIdeaResource;
 use Filament\Resources\Pages\CreateRecord;
 
 class CreateCourseIdea extends CreateRecord

@@ -2,8 +2,8 @@
 
 namespace App\Filament\Tenant\Resources\Education;
 
-use App\Filament\Tenant\Resources\CourseResource\Pages;
-use App\Filament\Tenant\Resources\CourseResource\RelationManagers;
+use App\Filament\Tenant\Resources\Education\CourseResource\Pages;
+use App\Filament\Tenant\Resources\Education\CourseResource\RelationManagers;
 use App\Models\Tenant\Education\Course;
 use App\Models\Tenant\Education\EducationLevel;
 use App\Models\Tenant\Education\EducationDepartment;
@@ -140,8 +140,8 @@ class CourseResource extends Resource
     public static function getRelations(): array
     {
         return [
-            RelationManagers\MaterialsRelationManager::class,
-            RelationManagers\IdeasRelationManager::class,
+            \App\Filament\Tenant\Resources\Education\CourseResource\RelationManagers\MaterialsRelationManager::class,
+            \App\Filament\Tenant\Resources\Education\CourseResource\RelationManagers\IdeasRelationManager::class,
         ];
     }
 

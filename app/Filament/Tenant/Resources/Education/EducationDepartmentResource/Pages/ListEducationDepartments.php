@@ -2,7 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\Education\EducationDepartmentResource\Pages;
 
-use App\Filament\Tenant\Resources\EducationDepartmentResource;
+use App\Filament\Tenant\Resources\Education\EducationDepartmentResource;
 use Filament\Actions;
 use Filament\Resources\Pages\ListRecords;
 

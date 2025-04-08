@@ -2,7 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\Education\TeacherCourseResource\Pages;
 
-use App\Filament\Tenant\Resources\TeacherCourseResource;
+use App\Filament\Tenant\Resources\Education\TeacherCourseResource;
 use Filament\Actions;
 use Filament\Resources\Pages\EditRecord;
 
