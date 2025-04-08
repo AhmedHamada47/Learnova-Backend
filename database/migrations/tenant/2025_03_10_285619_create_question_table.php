@@ -11,8 +11,8 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('question', function (Blueprint $table) {
-            $table->uuid();
+        Schema::create('questions', function (Blueprint $table) {
+            $table->uuid('id')->primary();
             $table->string('name');
             $table->enum('hardness', ['1', '2', '3']);
             $table->foreignUuId('course_idea_id')->constrained('course_ideas')->onDelete('cascade');
