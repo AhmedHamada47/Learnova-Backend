@@ -14,10 +14,6 @@ class CourseMaterial extends Model implements HasMedia
 {
     use HasFactory, InteractsWithMedia;
 
-    // UUID configuration
-    protected $keyType = 'string';
-    public $incrementing = false;
-
     protected $fillable = [
         'id',
         'name',
@@ -31,19 +27,50 @@ class CourseMaterial extends Model implements HasMedia
         'user_id',
         'course_id',
     ];
-
-    /**
-     * Boot function to handle UUID generation
-     */
-    protected static function boot()
+    public function getDocumentAttribute(): string|null
     {
-        parent::boot();
-        
-        static::creating(function ($model) {
-            if (!$model->id) {
-                $model->id = (string) Str::uuid();
-            }
-        });
+        // Check if the media relationship is already loaded
+        if ($this->relationLoaded('media') && $this->media->isNotEmpty()) {
+            $docMedia = $this->media->where('collection_name', 'documents')->first();
+            return $docMedia ? $docMedia->getUrl() : null;
+        }
+
+        // Fallback to the existing method if the media relationship is not loaded
+        if ($this->hasMedia('documents')) {
+            return $this->getFirstMediaUrl('documents');
+        }
+
+        return null;
+    }
+    public function getAudioAttribute(): string|null
+    {
+        // Check if the media relationship is already loaded
+        if ($this->relationLoaded('media') && $this->media->isNotEmpty()) {
+            $audioMedia = $this->media->where('collection_name', 'Audios')->first();
+            return $audioMedia ? $audioMedia->getUrl() : null;
+        }
+
+        // Fallback to the existing method if the media relationship is not loaded
+        if ($this->hasMedia('Audios')) {
+            return $this->getFirstMediaUrl('Audios');
+        }
+
+        return null;
+    }
+    public function getImageAttribute(): string|null
+    {
+        // Check if the media relationship is already loaded
+        if ($this->relationLoaded('media') && $this->media->isNotEmpty()) {
+            $imageMedia = $this->media->where('collection_name', 'images')->first();
+            return $imageMedia ? $imageMedia->getUrl() : null;
+        }
+
+        // Fallback to the existing method if the media relationship is not loaded
+        if ($this->hasMedia('images')) {
+            return $this->getFirstMediaUrl('images');
+        }
+
+        return null;
     }
 
     /**
@@ -91,6 +118,24 @@ class CourseMaterial extends Model implements HasMedia
      */
     public function registerMediaCollections(): void
     {
-        $this->addMediaCollection('pdf');
+        $disk = app('tenant.filesystem.disk');
+
+        $this->addMediaCollection('default')
+            ->useDisk($disk);
+
+        $this->addMediaCollection('documents')
+            ->acceptsMimeTypes(['application/pdf'])
+            ->singleFile()
+            ->useDisk($disk);
+
+        $this->addMediaCollection('images')
+            ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/jpg', 'image/webp'])
+            ->singleFile()
+            ->useDisk($disk);
+
+        $this->addMediaCollection('Audios')
+            ->acceptsMimeTypes(['audio/x-wav', 'audio/mpeg', 'audio/ogg', 'audio/wav', 'audio/mpeg3', 'audio/mp3'])
+            ->singleFile()
+            ->useDisk($disk);
     }
 }

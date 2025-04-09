@@ -8,10 +8,6 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 class StaticQuestion extends Model
 {
-    protected $primaryKey = 'uuid';
-    public $incrementing = false;
-    protected $keyType = 'string';
-
     protected $fillable = [
         'question_id',
         'question_mark',

@@ -12,7 +12,7 @@ class TeacherCourse extends Model
     use HasFactory;
 
     protected $fillable = [
-        'user_id',  // teacher ID
+        'user_id',
         'course_id',
         'semester_id',
     ];

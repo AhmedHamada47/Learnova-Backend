@@ -8,10 +8,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class OfflineExamModel extends Model
 {
-    protected $primaryKey = 'uuid';
-    public $incrementing = false;
-    protected $keyType = 'string';
-
     protected $fillable = [
         'model_code',
         'offline_exam_id',

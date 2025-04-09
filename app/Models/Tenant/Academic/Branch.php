@@ -3,11 +3,10 @@
 namespace App\Models\Tenant\Academic;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
 
 class Branch extends Model
 {
-    use HasFactory, HasUuids;
+    use HasFactory;
 
     /**
      * The table associated with the model.

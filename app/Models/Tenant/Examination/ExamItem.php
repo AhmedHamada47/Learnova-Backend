@@ -7,9 +7,6 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 class ExamItem extends Model
 {
-    protected $primaryKey = 'uuid';
-    public $incrementing = false;
-    protected $keyType = 'string';
 
     public $timestamps = false;
 

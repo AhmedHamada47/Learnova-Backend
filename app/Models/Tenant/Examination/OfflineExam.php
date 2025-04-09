@@ -12,10 +12,6 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 class OfflineExam extends Model
 {
-    protected $primaryKey = 'uuid';
-    public $incrementing = false;
-    protected $keyType = 'string';
-
     protected $fillable = [
         'name',
         'description',

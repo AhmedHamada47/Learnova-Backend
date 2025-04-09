@@ -2,6 +2,8 @@
 
 namespace App\Models\Tenant\Education;
 
+use App\Models\Tenant\Examination\OfflineExam;
+use App\Models\Tenant\Examination\OnlineExam;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,10 +14,6 @@ class EducationDepartment extends Model
 {
     use HasFactory;
 
-    // UUID configuration
-    protected $keyType = 'string';
-    public $incrementing = false;
-
     protected $fillable = [
         'id',
         'name',
@@ -24,20 +22,6 @@ class EducationDepartment extends Model
         'color',
         'moderator_id',
     ];
-
-    /**
-     * Boot function to handle UUID generation
-     */
-    protected static function boot()
-    {
-        parent::boot();
-        
-        static::creating(function ($model) {
-            if (!$model->id) {
-                $model->id = (string) Str::uuid();
-            }
-        });
-    }
 
     /**
      * Get the category that owns the department.
