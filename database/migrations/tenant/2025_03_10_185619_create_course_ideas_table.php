@@ -15,18 +15,12 @@ return new class extends Migration
             $table->id();
             $table->string('name');
             $table->integer('order');
-            $table->unsignedBigInteger('material_id');
             $table->unsignedBigInteger('user_id');
             $table->timestamp('explained_at')->nullable();
             $table->unsignedBigInteger('explained_by')->nullable();
             $table->unsignedBigInteger('explained_in_semester_id')->nullable();
             $table->unsignedBigInteger('course_id');
             $table->timestamps();
-
-            $table->foreign('material_id')
-                  ->references('id')
-                  ->on('course_materials')
-                  ->onDelete('cascade');
 
             $table->foreign('user_id')
                   ->references('id')

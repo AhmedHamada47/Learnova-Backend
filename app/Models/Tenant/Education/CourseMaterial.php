@@ -17,13 +17,13 @@ class CourseMaterial extends Model implements HasMedia
     protected $fillable = [
         'id',
         'name',
-        'type',
+        'type', //PDF, Audio, Image, YYoutubeVideo, Text
         'description',
         'text',
         'duration_in_seconds',
         'number_of_pages',
         'external_url',
-        'material_id',
+        'course_idea_id',
         'user_id',
         'course_id',
     ];
@@ -88,31 +88,10 @@ class CourseMaterial extends Model implements HasMedia
     {
         return $this->belongsTo(\App\Models\Tenant\Users\User::class);
     }
-
-    /**
-     * Get the parent material if this is a child material
-     */
-    public function parentMaterial(): BelongsTo
+    public function courseIdea(): BelongsTo
     {
-        return $this->belongsTo(CourseMaterial::class, 'material_id');
+        return $this->belongsTo(CourseIdea::class);
     }
-
-    /**
-     * Get child materials linked to this material
-     */
-    public function childMaterials(): HasMany
-    {
-        return $this->hasMany(CourseMaterial::class, 'material_id');
-    }
-
-    /**
-     * Get course ideas that use this material
-     */
-    public function ideas(): HasMany
-    {
-        return $this->hasMany(CourseIdea::class, 'material_id');
-    }
-
     /**
      * Register media collections for the model.
      */

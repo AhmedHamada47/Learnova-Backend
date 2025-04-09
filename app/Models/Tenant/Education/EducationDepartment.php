@@ -44,22 +44,6 @@ class EducationDepartment extends Model
      */
     public function courses(): HasMany
     {
-        return $this->hasMany(Course::class, 'educational_department_id');
-    }
-
-    /**
-     * Get the online exams associated with this department.
-     */
-    public function onlineExams(): HasMany
-    {
-        return $this->hasMany(OnlineExam::class, 'educational_department_id');
-    }
-
-    /**
-     * Get the offline exams associated with this department.
-     */
-    public function offlineExams(): HasMany
-    {
-        return $this->hasMany(OfflineExam::class, 'educational_department_id');
+        return $this->hasMany(Course::class);
     }
 }

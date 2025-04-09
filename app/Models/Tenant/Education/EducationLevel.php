@@ -39,19 +39,4 @@ class EducationLevel extends Model
         return $this->hasMany(Course::class, 'educational_level_id');
     }
 
-    /**
-     * Get the online exams for this educational level.
-     */
-    public function onlineExams(): HasMany
-    {
-        return $this->hasMany(OnlineExam::class, 'educational_level_id');
-    }
-
-    /**
-     * Get the offline exams for this educational level.
-     */
-    public function offlineExams(): HasMany
-    {
-        return $this->hasMany(OfflineExam::class, 'educational_level_id');
-    }
 }

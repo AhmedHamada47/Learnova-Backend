@@ -29,6 +29,7 @@ return new class extends Migration
             $table->string('external_url')->nullable();
             $table->unsignedBigInteger('user_id');
             $table->unsignedBigInteger('course_id');
+            $table->foreignId('course_idea_id')->nullable()->constrained('course_ideas')->nullOnDelete();
             $table->timestamps();
 
 

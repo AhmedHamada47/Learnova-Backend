@@ -3,7 +3,7 @@
 namespace App\Models\Tenant\Education;
 
 use App\Models\Tenant\Examination\Question;
-use App\Models\Tenant\Examination\RandomQuestionsGroup;
+use App\Models\Tenant\Users\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,7 +16,6 @@ class CourseIdea extends Model
     protected $fillable = [
         'name',
         'order',
-        'material_id',
         'user_id',
         'explained_at',
         'explained_by',
@@ -35,17 +34,12 @@ class CourseIdea extends Model
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(\App\Models\Tenant\Users\User::class);
-    }
-
-    public function material(): BelongsTo
-    {
-        return $this->belongsTo(CourseMaterial::class, 'material_id');
+        return $this->belongsTo(User::class);
     }
 
     public function explainedBy(): BelongsTo
     {
-        return $this->belongsTo(\App\Models\Tenant\Users\User::class, 'explained_by');
+        return $this->belongsTo(User::class, 'explained_by');
     }
 
     public function semester(): BelongsTo
@@ -53,13 +47,8 @@ class CourseIdea extends Model
         return $this->belongsTo(EducationSemester::class, 'explained_in_semester_id');
     }
 
-    public function randomQuestionGroups(): HasMany
-    {
-        return $this->hasMany(RandomQuestionsGroup::class, 'course_idea_id');
-    }
-
     public function questions(): HasMany
     {
-        return $this->hasMany(Question::class, 'course_idea_id');
+        return $this->hasMany(Question::class);
     }
 }

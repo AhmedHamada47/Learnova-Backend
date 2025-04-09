@@ -23,7 +23,7 @@ class EducationCategory extends Model
      */
     public function departments(): HasMany
     {
-        return $this->hasMany(EducationDepartment::class, 'educational_category_id');
+        return $this->hasMany(EducationDepartment::class);
     }
 
     /**
@@ -31,22 +31,6 @@ class EducationCategory extends Model
      */
     public function levels(): HasMany
     {
-        return $this->hasMany(EducationLevel::class, 'educational_category_id');
-    }
-
-    /**
-     * Get the online exams that belong to this category.
-     */
-    public function onlineExams(): HasMany
-    {
-        return $this->hasMany(OnlineExam::class, 'educational_category_id');
-    }
-
-    /**
-     * Get the offline exams that belong to this category.
-     */
-    public function offlineExams(): HasMany
-    {
-        return $this->hasMany(OfflineExam::class, 'educational_category_id');
+        return $this->hasMany(EducationLevel::class);
     }
 }
