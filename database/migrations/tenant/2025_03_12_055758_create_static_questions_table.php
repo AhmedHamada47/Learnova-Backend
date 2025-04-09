@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('static_questions', function (Blueprint $table) {
             $table->id();
             $table->foreignId('question_id')->constrained('questions')->cascadeOnUpdate()->cascadeOnDelete();
-            $table->integer('question_mark');
+            $table->float('question_mark');
             $table->timestamps();
         });
     }

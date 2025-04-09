@@ -26,6 +26,7 @@ class User extends Authenticatable implements HasMedia
         'phone',
         'password',
         'type',
+        'extra_info',
     ];
 
     /**

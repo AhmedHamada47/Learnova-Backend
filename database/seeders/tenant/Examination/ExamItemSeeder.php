@@ -3,113 +3,92 @@
 namespace Database\Seeders\tenant\Examination;
 
 use App\Models\Tenant\Examination\ExamItem;
+use App\Models\Tenant\Examination\OfflineExam;
 use App\Models\Tenant\Examination\OnlineExam;
 use App\Models\Tenant\Examination\RandomQuestionsGroup;
 use App\Models\Tenant\Examination\StaticQuestion;
 use Illuminate\Database\Seeder;
-use Ramsey\Uuid\Uuid;
 
 class ExamItemSeeder extends Seeder
 {
+    /**
+     * Run the database seeds.
+     */
     public function run(): void
     {
-        // This seeder can be used to add additional exam items if needed
-        // Most exam items should already be created by the OnlineExamSeeder
-
-        // Check if we have any exams without items
-        $exams = OnlineExam::doesntHave('examItems')->get();
-
-        if ($exams->isEmpty()) {
-            $this->command->info('All online exams already have items. No additional items needed.');
-            return;
-        }
-
-        $this->command->info("Found {$exams->count()} exams without items. Adding items now...");
-
+        // Get all exams, questions, and question groups
+        $onlineExams = OnlineExam::all();
+        $offlineExams = OfflineExam::all();
         $staticQuestions = StaticQuestion::all();
-
-        if ($staticQuestions->isEmpty()) {
-            $this->command->info('No static questions found. Run the StaticQuestionSeeder first.');
+        $randomQuestionGroups = RandomQuestionsGroup::all();
+        
+        if ($onlineExams->isEmpty() && $offlineExams->isEmpty()) {
+            $this->command->error('Please run OnlineExamSeeder and OfflineExamSeeder first');
             return;
         }
-
-        foreach ($exams as $exam) {
-            $questionCount = $exam->question_number;
-
-            // If the exam is set to use random questions, create question groups
-            if ($exam->random_questions) {
-                $this->addRandomQuestionGroups($exam, $questionCount);
-            } else {
-                // Otherwise, add static questions
-                $this->addStaticQuestions($exam, $questionCount, $staticQuestions);
+        
+        if ($staticQuestions->isEmpty() && $randomQuestionGroups->isEmpty()) {
+            $this->command->error('Please run StaticQuestionSeeder and RandomQuestionsGroupSeeder first');
+            return;
+        }
+        
+        // Create exam items for online exams
+        foreach ($onlineExams as $exam) {
+            // Determine how many items to add (10-20)
+            $itemCount = min(rand(10, 20), $staticQuestions->count() + $randomQuestionGroups->count());
+            
+            // Determine how many static questions vs random groups
+            $staticQuestionRatio = 0.7; // 70% static questions, 30% random groups
+            $staticQuestionCount = min(round($itemCount * $staticQuestionRatio), $staticQuestions->count());
+            $randomGroupCount = min($itemCount - $staticQuestionCount, $randomQuestionGroups->count());
+            
+            // Select random static questions and random groups
+            $selectedStaticQuestions = $staticQuestions->random($staticQuestionCount);
+            $selectedRandomGroups = $randomQuestionGroups->random($randomGroupCount);
+            
+            // Create exam items for static questions
+            $order = 1;
+            foreach ($selectedStaticQuestions as $staticQuestion) {
+                ExamItem::create([
+                    'order' => $order++,
+                    'examable_type' => get_class($exam),
+                    'examable_id' => $exam->id,
+                    'linkable_type' => get_class($staticQuestion),
+                    'linkable_id' => $staticQuestion->id,
+                ]);
+            }
+            
+            // Create exam items for random question groups
+            foreach ($selectedRandomGroups as $randomGroup) {
+                ExamItem::create([
+                    'order' => $order++,
+                    'examable_type' => get_class($exam),
+                    'examable_id' => $exam->id,
+                    'linkable_type' => get_class($randomGroup),
+                    'linkable_id' => $randomGroup->id,
+                ]);
             }
         }
-
-        $this->command->info('Exam items seeded successfully.');
-    }
-
-    /**
-     * Add random question groups to an exam
-     */
-    private function addRandomQuestionGroups(OnlineExam $exam, int $totalQuestions): void
-    {
-        $remainingQuestions = $totalQuestions;
-        $order = 1;
-
-        // Find any existing CourseIdeas to link to
-        $courseIdeas = $exam->course->ideas;
-
-        if ($courseIdeas->isEmpty()) {
-            $this->command->info("No course ideas found for course {$exam->course->name}. Skipping random question groups.");
-            // Fall back to static questions
-            $this->addStaticQuestions($exam, $totalQuestions, StaticQuestion::all());
-            return;
-        }
-
-        while ($remainingQuestions > 0) {
-            $groupSize = min(rand(3, 10), $remainingQuestions);
-            $remainingQuestions -= $groupSize;
-
-            // Create a random question group
-            $randomGroup = RandomQuestionsGroup::create([
-                'uuid' => Uuid::uuid4()->toString(),
-                'question_count' => $groupSize,
-                'hardness_level' => rand(1, 5),
-                'question_mark' => rand(1, 5),
-                'course_idea_id' => $courseIdeas->random()->uuid,
-            ]);
-
-            // Link the group to the exam
-            ExamItem::create([
-                'uuid' => Uuid::uuid4()->toString(),
-                'order' => $order++,
-                'examable_type' => OnlineExam::class,
-                'examable_id' => $exam->uuid,
-                'linkable_type' => RandomQuestionsGroup::class,
-                'linkable_id' => $randomGroup->uuid,
-            ]);
-        }
-    }
-
-    /**
-     * Add static questions to an exam
-     */
-    private function addStaticQuestions(OnlineExam $exam, int $questionCount, $staticQuestions): void
-    {
-        // If we don't have enough static questions, use what we have
-        $count = min($questionCount, $staticQuestions->count());
-        $selectedQuestions = $staticQuestions->random($count);
-
-        foreach ($selectedQuestions as $index => $question) {
-            // Link the question to the exam
-            ExamItem::create([
-                'uuid' => Uuid::uuid4()->toString(),
-                'order' => $index + 1,
-                'examable_type' => OnlineExam::class,
-                'examable_id' => $exam->uuid,
-                'linkable_type' => StaticQuestion::class,
-                'linkable_id' => $question->uuid,
-            ]);
+        
+        // Create exam items for offline exams
+        foreach ($offlineExams as $exam) {
+            // Determine how many items to add (10-15)
+            $itemCount = min(rand(10, 15), $staticQuestions->count());
+            
+            // For offline exams, use primarily static questions
+            $selectedStaticQuestions = $staticQuestions->random($itemCount);
+            
+            // Create exam items for static questions
+            $order = 1;
+            foreach ($selectedStaticQuestions as $staticQuestion) {
+                ExamItem::create([
+                    'order' => $order++,
+                    'examable_type' => get_class($exam),
+                    'examable_id' => $exam->id,
+                    'linkable_type' => get_class($staticQuestion),
+                    'linkable_id' => $staticQuestion->id,
+                ]);
+            }
         }
     }
 }

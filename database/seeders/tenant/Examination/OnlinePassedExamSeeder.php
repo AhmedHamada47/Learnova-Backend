@@ -2,94 +2,98 @@
 
 namespace Database\Seeders\tenant\Examination;
 
+use App\Enums\UserType;
 use App\Models\Tenant\Education\EducationSemester;
 use App\Models\Tenant\Examination\OnlineExam;
 use App\Models\Tenant\Examination\OnlinePassedExam;
 use App\Models\Tenant\Users\User;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
-use Ramsey\Uuid\Uuid;
 
 class OnlinePassedExamSeeder extends Seeder
 {
+    /**
+     * Run the database seeds.
+     */
     public function run(): void
     {
-        // Get required relations
-        $users = User::all();
-        $pastExams = OnlineExam::where('end_at', '<', Carbon::now())
-            ->where('is_published', true)
-            ->get();
-        $currentExams = OnlineExam::where('start_at', '<=', Carbon::now())
-            ->where('end_at', '>=', Carbon::now())
-            ->where('is_published', true)
-            ->get();
-        $semesters = EducationSemester::all();
-
-        if ($users->isEmpty() || $pastExams->isEmpty() || $semesters->isEmpty()) {
-            $this->command->info('No users, past exams, or semesters found. Make sure to seed those first.');
+        // Get published online exams
+        $onlineExams = OnlineExam::where('is_published', true)->get();
+        
+        // Get students
+        $students = User::where('type', UserType::STUDENT->value)->get();
+        
+        // Get active semester
+        $activeSemester = EducationSemester::where('active', true)->first();
+        
+        // If no active semester, get the first semester
+        if (!$activeSemester) {
+            $activeSemester = EducationSemester::first();
+        }
+        
+        if ($onlineExams->isEmpty() || $students->isEmpty() || !$activeSemester) {
+            $this->command->error('Please ensure OnlineExamSeeder, UsersSeeder, and EducationSemesterSeeder are run first');
             return;
         }
-
-        // Create passed exams for past exams
-        $this->command->info('Creating passed exams for completed exams...');
-        foreach ($pastExams as $exam) {
-            $this->createPassedExamsForExam($exam, $users, $semesters, true);
-        }
-
-        // Create some in-progress exams for current exams
-        if ($currentExams->isNotEmpty()) {
-            $this->command->info('Creating some in-progress exams...');
-            foreach ($currentExams as $exam) {
-                $this->createPassedExamsForExam($exam, $users, $semesters, false);
+        
+        // For each published exam, create student attempts
+        foreach ($onlineExams as $exam) {
+            // Skip exams that haven't started yet
+            if ($exam->start_at && $exam->start_at->isFuture()) {
+                continue;
             }
-        }
-
-        $this->command->info('Online passed exams seeded successfully.');
-    }
-
-    /**
-     * Create passed exams for a specific exam
-     */
-    private function createPassedExamsForExam(OnlineExam $exam, $users, $semesters, bool $completed): void
-    {
-        // Determine how many students took this exam
-        $studentCount = rand(5, min(30, $users->count()));
-        $selectedStudents = $users->random($studentCount);
-        $activeSemester = $semesters->firstWhere('active', true) ?? $semesters->random();
-
-        foreach ($selectedStudents as $student) {
-            // Determine student performance
-            $studentPercentage = $completed
-                ? rand(30, 100)
-                : null;
-
-            $chance = rand(1, $exam->allowed_chances);
-
-            $startAt = clone $exam->start_at;
-            $startAt->addDays(rand(0, max(1, $exam->end_at->diffInDays($exam->start_at) - 1)));
-
-            $endAt = null;
-            if ($completed) {
-                $durationInSeconds = min(
-                    $exam->duration_in_seconds,
-                    $exam->end_at->diffInSeconds($startAt)
+            
+            // Determine how many students attempted this exam (30-80%)
+            $attemptCount = rand(30, 80) * $students->count() / 100;
+            
+            // Select random students
+            $selectedStudents = $students->random(min($attemptCount, $students->count()));
+            
+            foreach ($selectedStudents as $student) {
+                // Determine if the student has finished the exam
+                $isFinished = (bool)rand(0, 1);
+                
+                // Set exam start time (between exam start_at and now)
+                $startAt = $exam->start_at 
+                    ? Carbon::parse($exam->start_at)->addHours(rand(0, 48)) 
+                    : Carbon::now()->subDays(rand(1, 7));
+                
+                // If exam is finished, set end time
+                $endAt = null;
+                if ($isFinished) {
+                    // End time is start time + some portion of the allowed duration
+                    $durationRatio = rand(60, 100) / 100; // 60% to 100% of allowed time
+                    $usedSeconds = $exam->duration_in_seconds * $durationRatio;
+                    $endAt = $startAt->copy()->addSeconds($usedSeconds);
+                }
+                
+                // Determine student's performance
+                $studentPercentage = $isFinished ? rand(30, 100) : 0;
+                
+                // Determine if the student has exceeded allowed chances
+                $totalChances = $exam->allowed_chances;
+                $currentChance = rand(1, $totalChances);
+                
+                // Determine if answers are available to the student
+                $isAnswersAvailable = $isFinished && (
+                    ($exam->show_student_answers_after_finish || $exam->show_correct_answers_after_finish) || 
+                    ($studentPercentage >= $exam->min_percentage)
                 );
-                $endAt = (clone $startAt)->addSeconds($durationInSeconds);
+                
+                // Create the passed exam record
+                OnlinePassedExam::create([
+                    'current_student_chance' => $currentChance,
+                    'student_total_chance' => $totalChances,
+                    'student_percentage' => $studentPercentage,
+                    'is_finished' => $isFinished,
+                    'is_answers_available' => $isAnswersAvailable,
+                    'user_id' => $student->id,
+                    'online_exam_id' => $exam->id,
+                    'semester_id' => $activeSemester->id,
+                    'start_at' => $startAt,
+                    'end_at' => $endAt,
+                ]);
             }
-
-            OnlinePassedExam::create([
-                'uuid' => Uuid::uuid4()->toString(),
-                'current_student_chance' => $chance,
-                'student_total_chance' => $exam->allowed_chances,
-                'student_percentage' => $studentPercentage,
-                'is_finished' => $completed,
-                'is_answers_available' => $completed && $exam->show_student_answers_after_finish,
-                'user_id' => $student->uuid,
-                'online_exam_id' => $exam->uuid,
-                'semester_id' => $activeSemester->uuid,
-                'start_at' => $startAt,
-                'end_at' => $endAt,
-            ]);
         }
     }
 }

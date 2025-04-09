@@ -15,44 +15,35 @@ class RandomQuestionsGroupSeeder extends Seeder
     {
         // Get all course ideas
         $courseIdeas = CourseIdea::all();
-
+        
         if ($courseIdeas->isEmpty()) {
-            $this->command->info('No course ideas found. Please run CourseIdeaSeeder first.');
+            $this->command->error('Please run CourseIdeaSeeder first');
             return;
         }
-
-        $this->command->info('Creating random question groups...');
-
-        // Create random question groups for each course idea
+        
+        // Create random question groups for course ideas
         foreach ($courseIdeas as $courseIdea) {
-            // Create easy questions group
-            RandomQuestionsGroup::factory()
-                ->easyQuestions()
-                ->create([
-                    'course_idea_id' => $courseIdea->id,
-                    'question_count' => rand(3, 5),
-                    'question_mark' => 1.0,
+            // Create 1-3 random question groups per idea
+            $groupCount = rand(1, 3);
+            
+            for ($i = 0; $i < $groupCount; $i++) {
+                // Determine question count (3-10 questions)
+                $questionCount = rand(3, 10);
+                
+                // Determine hardness level (1-3)
+                $hardnessLevel = rand(1, 3);
+                
+                // Determine question mark (0.5-3.0 points)
+                $questionMark = rand(5, 30) / 10;
+                
+                // Create the random questions group
+                RandomQuestionsGroup::create([
+                    'question_count' => $questionCount,
+                    'hardness_level' => $hardnessLevel,
+                    'question_mark' => $questionMark,
+                    'course_idea_id' => $courseIdea->id
                 ]);
-
-            // Create medium questions group
-            RandomQuestionsGroup::factory()
-                ->mediumQuestions()
-                ->create([
-                    'course_idea_id' => $courseIdea->id,
-                    'question_count' => rand(2, 4),
-                    'question_mark' => 2.0,
-                ]);
-
-            // Create hard questions group
-            RandomQuestionsGroup::factory()
-                ->hardQuestions()
-                ->create([
-                    'course_idea_id' => $courseIdea->id,
-                    'question_count' => rand(1, 3),
-                    'question_mark' => 3.0,
-                ]);
+            }
         }
-
-        $this->command->info('Random question groups created successfully.');
     }
 }

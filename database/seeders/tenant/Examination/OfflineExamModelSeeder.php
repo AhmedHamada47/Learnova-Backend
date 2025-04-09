@@ -15,27 +15,37 @@ class OfflineExamModelSeeder extends Seeder
     {
         // Get all offline exams
         $offlineExams = OfflineExam::all();
-
+        
         if ($offlineExams->isEmpty()) {
-            $this->command->info('No offline exams found. Please create offline exams first.');
+            $this->command->error('Please run OfflineExamSeeder first');
             return;
         }
-
-        $this->command->info('Creating offline exam models...');
-
-        // Create models for each offline exam
+        
+        // Arabic model codes
+        $arabicModelCodes = [
+            'أ', 'ب', 'ج', 'د', 'هـ',
+            'النموذج الأول', 'النموذج الثاني', 'النموذج الثالث',
+            '1', '2', '3', '4'
+        ];
+        
+        // Create 2-4 models for each offline exam
         foreach ($offlineExams as $exam) {
-            // Create between 2-4 models per exam (A, B, C, D)
             $modelCount = rand(2, 4);
-
+            
+            // Shuffle the model codes
+            shuffle($arabicModelCodes);
+            
+            // Create models with unique codes
             for ($i = 0; $i < $modelCount; $i++) {
-                OfflineExamModel::factory()->create([
+                // Use Arabic letters or model names
+                $modelCode = $arabicModelCodes[$i];
+                
+                // Create the model
+                OfflineExamModel::create([
+                    'model_code' => $modelCode,
                     'offline_exam_id' => $exam->id,
-                    'model_code' => chr(65 + $i), // A, B, C, D
                 ]);
             }
         }
-
-        $this->command->info('Created ' . OfflineExamModel::count() . ' offline exam models successfully.');
     }
 }

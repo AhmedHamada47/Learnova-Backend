@@ -22,6 +22,7 @@ return new class extends Migration
             $table->timestamp('phone_verified_at')->nullable()->after('email_verified_at');
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+            $table->json('extra_info')->nullable();
             $table->rememberToken();
             $table->timestamps();
         });

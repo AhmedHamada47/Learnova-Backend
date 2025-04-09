@@ -2,10 +2,12 @@
 
 namespace Database\Seeders\tenant\Examination;
 
+use App\Enums\UserType;
+use App\Models\Tenant\Examination\OfflineExam;
 use App\Models\Tenant\Examination\OfflineExamModel;
-use App\Models\Tenant\Examination\OfflineExamModelsQuestion;
 use App\Models\Tenant\Examination\OfflineExamStudentAnswer;
 use App\Models\Tenant\Users\User;
+use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 
 class OfflineExamStudentAnswerSeeder extends Seeder
@@ -15,75 +17,80 @@ class OfflineExamStudentAnswerSeeder extends Seeder
      */
     public function run(): void
     {
-        // Get all exam models
-        $examModels = OfflineExamModel::whereHas('offlineExam', function ($query) {
-            $query->where('status', 'finished'); // Only create answers for finished exams
-        })->get();
-
-        if ($examModels->isEmpty()) {
-            $this->command->info('No finished offline exam models found.');
+        // Get all offline exam models
+        $offlineExamModels = OfflineExamModel::with(['offlineExam', 'questions'])->get();
+        
+        // Get students
+        $students = User::where('type', UserType::STUDENT->value)->get();
+        
+        if ($offlineExamModels->isEmpty() || $students->isEmpty()) {
+            $this->command->error('Please run OfflineExamModelSeeder, OfflineExamModelsQuestionSeeder and UsersSeeder first');
             return;
         }
-
-        // Get all students
-        $students = User::role('student')->get();
-
-        if ($students->isEmpty()) {
-            $this->command->info('No students found. Creating sample students...');
-            $students = User::factory()->count(10)->create();
-        }
-
-        $this->command->info('Creating student answers for offline exams...');
-
-        // For each exam model, assign students and create answers
-        foreach ($examModels as $model) {
-            // Determine how many students will get this model
-            $studentCount = rand(1, min(5, count($students)));
-            $selectedStudents = $students->random($studentCount);
-
-            // Get questions for this model
-            $modelQuestions = OfflineExamModelsQuestion::where('offline_exam_models_id', $model->id)->get();
-
-            if ($modelQuestions->isEmpty()) {
+        
+        foreach ($offlineExamModels as $model) {
+            // Get the related offline exam
+            $offlineExam = $model->offlineExam;
+            
+            if (!$offlineExam) {
                 continue;
             }
-
-            // For each selected student, create answers
+            
+            // Skip exams that are in the future
+            if ($offlineExam->examine_at && Carbon::parse($offlineExam->examine_at)->isFuture()) {
+                continue;
+            }
+            
+            // Get model questions and their max marks
+            $questions = $model->questions;
+            $totalPossibleMarks = $questions->sum('max_mark');
+            
+            if ($questions->isEmpty() || $totalPossibleMarks == 0) {
+                continue;
+            }
+            
+            // Determine number of students who took this exam model (30-60% of students)
+            $studentCount = rand(30, 60) * $students->count() / 100;
+            
+            // Select random students
+            $selectedStudents = $students->random(min($studentCount, $students->count()));
+            
             foreach ($selectedStudents as $student) {
-                // For each question, create a student answer
-                foreach ($modelQuestions as $modelQuestion) {
-                    // Randomly determine if this will be a good, average, or poor answer
-                    $answerQuality = rand(1, 10);
-
-                    if ($answerQuality >= 8) {
-                        // Good answer (80-100% of max marks)
-                        $mark = round($modelQuestion->max_mark * (rand(80, 100) / 100), 1);
-                        OfflineExamStudentAnswer::factory()->create([
-                            'user_id' => $student->id,
-                            'offline_exam_model_id' => $model->id,
-                            'student_awarded_mark' => $mark,
-                        ]);
-                    } elseif ($answerQuality >= 4) {
-                        // Average answer (40-79% of max marks)
-                        $mark = round($modelQuestion->max_mark * (rand(40, 79) / 100), 1);
-                        OfflineExamStudentAnswer::factory()->create([
-                            'user_id' => $student->id,
-                            'offline_exam_model_id' => $model->id,
-                            'student_awarded_mark' => $mark,
-                        ]);
-                    } else {
-                        // Poor answer (0-39% of max marks)
-                        $mark = round($modelQuestion->max_mark * (rand(0, 39) / 100), 1);
-                        OfflineExamStudentAnswer::factory()->failed()->create([
-                            'user_id' => $student->id,
-                            'offline_exam_model_id' => $model->id,
-                            'student_awarded_mark' => $mark,
-                        ]);
-                    }
-                }
+                // Generate a normal distribution for student performance
+                // Mean around 70% with standard deviation of 15%
+                $performanceRatio = $this->normalRandom(0.7, 0.15);
+                
+                // Keep performance between 30% and 100%
+                $performanceRatio = max(0.3, min(1.0, $performanceRatio));
+                
+                // Calculate student's total mark
+                $studentAwardedMark = round($totalPossibleMarks * $performanceRatio);
+                
+                // Create the student answer record
+                OfflineExamStudentAnswer::create([
+                    'student_awarded_mark' => $studentAwardedMark,
+                    'user_id' => $student->id,
+                    'offline_exam_model_id' => $model->id,
+                ]);
             }
         }
-
-        $this->command->info('Student answers created successfully.');
+    }
+    
+    /**
+     * Generate a normally distributed random number
+     * 
+     * @param float $mean Mean of the distribution
+     * @param float $std Standard deviation
+     * @return float A random value from the normal distribution
+     */
+    private function normalRandom(float $mean = 0.0, float $std = 1.0): float
+    {
+        // Box-Muller transform to generate normal distribution
+        $u1 = rand() / getrandmax();
+        $u2 = rand() / getrandmax();
+        
+        $z0 = sqrt(-2.0 * log($u1)) * cos(2.0 * M_PI * $u2);
+        
+        return $z0 * $std + $mean;
     }
 }

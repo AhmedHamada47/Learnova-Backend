@@ -14,8 +14,8 @@ return new class extends Migration
         Schema::create('exam_items', function (Blueprint $table) {
             $table->id();
             $table->integer('order')->default(0);
-            $table->uuidMorphs('examable');
-            $table->uuidMorphs('linkable');
+            $table->Morphs('examable');
+            $table->Morphs('linkable');
         });
     }
 

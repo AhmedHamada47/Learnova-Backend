@@ -1,25 +1,28 @@
 <?php
 
-namespace database\seeders\tenant;
+namespace Database\Seeders\Tenant;
 
 use App\Models\Tenant\Education\EducationCategory;
 use Illuminate\Database\Seeder;
 
 class EducationCategorySeeder extends Seeder
 {
-    public function run()
+    /**
+     * Run the database seeds.
+     */
+    public function run(): void
     {
         $categories = [
-            'Science',
-            'Engineering',
-            'Arts and Humanities',
-            'Business',
-            'Medicine',
-            'Law',
+            'التعليم الأساسي',
+            'التعليم الثانوي',
+            'التعليم الجامعي',
+            'الدراسات العليا',
+            'التعليم الفني',
+            'التعليم الديني',
         ];
 
         foreach ($categories as $category) {
-            EducationCategory::factory()->create([
+            EducationCategory::create([
                 'name' => $category,
             ]);
         }
