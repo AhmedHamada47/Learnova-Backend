@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\CourseMaterialType;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -12,16 +13,22 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('course_materials', function (Blueprint $table) {
-            $table->uuid('id')->primary();
+            $table->id();
             $table->string('name');
-            $table->string('type'); // youtube, pdf, text
+            $table->enum('type', [
+                CourseMaterialType::YoutubeVideo->value,
+                CourseMaterialType::Pdf->value,
+                CourseMaterialType::Audio->value,
+                CourseMaterialType::Text->value,
+                CourseMaterialType::Image->value,
+            ]);
             $table->text('description')->nullable();
             $table->longText('text')->nullable();
             $table->integer('duration_in_seconds')->nullable();
             $table->integer('number_of_pages')->nullable();
             $table->string('external_url')->nullable();
-            $table->uuid('user_id');
-            $table->uuid('course_id');
+            $table->unsignedBigInteger('user_id');
+            $table->unsignedBigInteger('course_id');
             $table->timestamps();
 
 

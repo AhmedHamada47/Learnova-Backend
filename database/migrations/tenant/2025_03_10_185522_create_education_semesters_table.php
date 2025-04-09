@@ -12,18 +12,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('education_semesters', function (Blueprint $table) {
-            $table->uuid('id')->primary();
+            $table->id();
             $table->string('name');
             $table->date('start_date');
             $table->date('end_date');
             $table->boolean('active')->default(false);
-            $table->uuid('user_id');
+            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->timestamps();
-            
-            $table->foreign('user_id')
-                  ->references('id')
-                  ->on('users')
-                  ->onDelete('cascade');
         });
     }
 

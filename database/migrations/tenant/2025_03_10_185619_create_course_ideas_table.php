@@ -12,37 +12,37 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('course_ideas', function (Blueprint $table) {
-            $table->uuid('id')->primary();
+            $table->id();
             $table->string('name');
             $table->integer('order');
-            $table->uuid('material_id');
-            $table->uuid('user_id');
+            $table->unsignedBigInteger('material_id');
+            $table->unsignedBigInteger('user_id');
             $table->timestamp('explained_at')->nullable();
-            $table->uuid('explained_by')->nullable();
-            $table->uuid('explained_in_semester_id')->nullable();
-            $table->uuid('course_id');
+            $table->unsignedBigInteger('explained_by')->nullable();
+            $table->unsignedBigInteger('explained_in_semester_id')->nullable();
+            $table->unsignedBigInteger('course_id');
             $table->timestamps();
-            
+
             $table->foreign('material_id')
                   ->references('id')
                   ->on('course_materials')
                   ->onDelete('cascade');
-                  
+
             $table->foreign('user_id')
                   ->references('id')
                   ->on('users')
                   ->onDelete('cascade');
-                  
+
             $table->foreign('explained_by')
                   ->references('id')
                   ->on('users')
                   ->onDelete('set null');
-                  
+
             $table->foreign('explained_in_semester_id')
                   ->references('id')
                   ->on('education_semesters')
                   ->onDelete('set null');
-                  
+
             $table->foreign('course_id')
                   ->references('id')
                   ->on('courses')

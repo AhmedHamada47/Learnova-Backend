@@ -12,11 +12,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('random_questions_groups', function (Blueprint $table) {
-            $table->uuid('id')->primary();
+            $table->id();
             $table->integer('question_count');
             $table->integer('hardness_level');
             $table->float('question_mark');
-            $table->foreignUuid('course_idea_id')->constrained('course_ideas')->cascadeOnUpdate()->cascadeOnDelete();
+            $table->foreignId('course_idea_id')->constrained('course_ideas')->cascadeOnUpdate()->cascadeOnDelete();
             $table->timestamps();
         });
     }

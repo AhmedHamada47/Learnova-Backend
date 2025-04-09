@@ -11,13 +11,10 @@ return new class extends Migration {
     public function up(): void
     {
         Schema::create('classrooms', function (Blueprint $table) {
-            $table->uuid('id')->primary();
+            $table->id();
             $table->string('name');
-            $table->uuid('branch_id');
+            $table->foreignId('branch_id')->constrained('branches')->cascadeOnDelete();
             $table->timestamps();
-
-            // Foreign key constraint
-            $table->foreign('branch_id')->references('id')->on('branches')->onDelete('cascade');
         });
     }
 

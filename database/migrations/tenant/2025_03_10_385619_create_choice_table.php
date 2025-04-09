@@ -11,8 +11,8 @@ return new class extends Migration {
     public function up(): void
     {
         Schema::create('choices', function (Blueprint $table) {
-            $table->uuid('id')->primary(); // Uses UUID as primary key
-            $table->uuid('question_id'); // Foreign key to questions table
+            $table->id(); // Uses UUID as primary key
+            $table->unsignedBigInteger('question_id'); // Foreign key to questions table
             $table->string('text');
             $table->boolean('is_correct')->default(false);
             $table->integer('order');

@@ -12,15 +12,15 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('offline_exams', function (Blueprint $table) {
-            $table->uuid('id')->primary();
+            $table->id();
             $table->string('name');
             $table->text('description')->nullable();
             $table->integer('total_marks');
-            $table->foreignUuid('education_level_id')->constrained('education_levels')->cascadeOnUpdate()->nullOnDelete();
-            $table->foreignUuid('exam_category_id')->constrained('exam_categories')->cascadeOnUpdate()->nullOnDelete();
-            $table->foreignUuid('course_id')->constrained('courses')->cascadeOnUpdate()->nullOnDelete();
-            $table->foreignUuid('creator_id')->constrained('users')->cascadeOnUpdate()->nullOnDelete();
-            $table->foreignUuid('instructor_id')->constrained('users')->cascadeOnUpdate()->nullOnDelete();
+            $table->foreignId('education_level_id')->constrained('education_levels')->cascadeOnUpdate()->nullOnDelete();
+            $table->foreignId('exam_category_id')->constrained('exam_categories')->cascadeOnUpdate()->nullOnDelete();
+            $table->foreignId('course_id')->constrained('courses')->cascadeOnUpdate()->nullOnDelete();
+            $table->foreignId('creator_id')->constrained('users')->cascadeOnUpdate()->nullOnDelete();
+            $table->foreignId('instructor_id')->constrained('users')->cascadeOnUpdate()->nullOnDelete();
             $table->timestamp('examine_at');
             $table->timestamps();
         });

@@ -9,10 +9,10 @@ return new class extends Migration
     public function up()
     {
         Schema::create('teacher_courses', function (Blueprint $table) {
-            $table->uuid('id')->primary();
-            $table->foreignUuid('user_id')->constrained('users')->onDelete('cascade');
-            $table->foreignUuid('course_id')->constrained('courses')->onDelete('cascade');
-            $table->foreignUuid('semester_id')->constrained('education_semesters')->onDelete('cascade');
+            $table->id();
+            $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
+            $table->foreignId('course_id')->constrained('courses')->onDelete('cascade');
+            $table->foreignId('semester_id')->constrained('education_semesters')->onDelete('cascade');
             $table->timestamps();
 
             // A teacher can only be assigned to a course once per semester

@@ -12,11 +12,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('offline_exam_models_questions', function (Blueprint $table) {
-            $table->uuid('id')->primary();
-            $table->foreignUuid('offline_exam_models_id')->constrained('offline_exam_models');
+            $table->id();
+            $table->foreignId('offline_exam_models_id')->constrained('offline_exam_models');
             $table->integer('max_mark');
-            $table->foreignUuid('creator_id')->nullable()->constrained('users')->cascadeOnUpdate()->nullOnDelete();
-            $table->foreignUuid('question_id')->constrained('questions')->cascadeOnUpdate()->cascadeOnDelete();
+            $table->foreignId('creator_id')->nullable()->constrained('users')->cascadeOnUpdate()->nullOnDelete();
+            $table->foreignId('question_id')->constrained('questions')->cascadeOnUpdate()->cascadeOnDelete();
 
 
             $table->timestamps();

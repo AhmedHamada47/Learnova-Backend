@@ -12,8 +12,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('static_questions', function (Blueprint $table) {
-            $table->uuid('id')->primary();
-            $table->foreignUuid('question_id')->constrained('questions')->cascadeOnUpdate()->cascadeOnDelete();
+            $table->id();
+            $table->foreignId('question_id')->constrained('questions')->cascadeOnUpdate()->cascadeOnDelete();
             $table->integer('question_mark');
             $table->timestamps();
         });

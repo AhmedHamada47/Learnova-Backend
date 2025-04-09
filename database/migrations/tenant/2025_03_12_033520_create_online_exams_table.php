@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('online_exams', function (Blueprint $table) {
-            $table->uuid('id')->primary();
+            $table->id();
             $table->string('name');
             $table->text('description')->nullable();
             $table->integer('allowed_chances');
@@ -25,10 +25,10 @@ return new class extends Migration
             $table->boolean('show_explanation');
             $table->integer('question_number');
             $table->boolean('random_questions');
-            $table->foreignUuid('education_level_id')->constrained('education_levels')->cascadeOnUpdate();
-            $table->foreignUuid('exam_category_id')->constrained('exam_categories')->cascadeOnUpdate();
-            $table->foreignUuid('course_id')->constrained('courses')->cascadeOnUpdate();
-            $table->foreignUuid('user_id')->constrained('users')->cascadeOnUpdate();
+            $table->foreignId('education_level_id')->constrained('education_levels')->cascadeOnUpdate();
+            $table->foreignId('exam_category_id')->constrained('exam_categories')->cascadeOnUpdate();
+            $table->foreignId('course_id')->constrained('courses')->cascadeOnUpdate();
+            $table->foreignId('user_id')->constrained('users')->cascadeOnUpdate();
             $table->timestamp('start_at')->nullable();
             $table->timestamp('end_at')->nullable();
             $table->timestamps();
