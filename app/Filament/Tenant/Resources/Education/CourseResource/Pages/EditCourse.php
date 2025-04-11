@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Filament\Tenant\Resources\Education\CourseResource\Pages;
+namespace App\Filament\Resources\Education\CourseResource\Pages;
 
-use App\Filament\Tenant\Resources\Education\CourseResource;
+use App\Filament\Resources\Education\CourseResource;
 use Filament\Actions;
 use Filament\Resources\Pages\EditRecord;
 
@@ -13,6 +13,7 @@ class EditCourse extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            Actions\ViewAction::make(),
             Actions\DeleteAction::make(),
         ];
     }

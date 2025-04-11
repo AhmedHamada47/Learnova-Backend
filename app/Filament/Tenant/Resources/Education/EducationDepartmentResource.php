@@ -1,8 +1,9 @@
 <?php
 
-namespace App\Filament\Tenant\Resources\Education;
+namespace App\Filament\Resources\Education;
 
-use App\Filament\Tenant\Resources\Education\EducationDepartmentResource\Pages;
+use App\Filament\Resources\Education\EducationDepartmentResource\Pages;
+use App\Filament\Resources\Education\EducationDepartmentResource\RelationManagers;
 use App\Models\Tenant\Education\EducationDepartment;
 use App\Models\Tenant\Education\EducationCategory;
 use App\Models\Tenant\Users\User;
@@ -11,51 +12,40 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Illuminate\Support\Str;
+use Illuminate\Database\Eloquent\Builder;
 
 class EducationDepartmentResource extends Resource
 {
     protected static ?string $model = EducationDepartment::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-building-office-2';
-    protected static ?string $navigationGroup = 'Education';
-    protected static ?int $navigationSort = 30;
+    protected static ?string $navigationIcon = 'heroicon-o-building-library';
 
-    public static function getModelLabel(): string
-    {
-        return __('Department');
-    }
-
-    public static function getPluralModelLabel(): string
-    {
-        return __('Departments');
-    }
+    protected static ?string $navigationGroup = 'Education Management';
+    
+    protected static ?string $recordTitleAttribute = 'name';
 
     public static function form(Form $form): Form
     {
         return $form
             ->schema([
-                Forms\Components\Hidden::make('id')
-                    ->default(fn() => Str::uuid()->toString())
-                    ->dehydrated(fn ($state, $record) => $record === null),
                 Forms\Components\Select::make('educational_category_id')
                     ->label('Category')
-                    ->options(EducationCategory::all()->pluck('name', 'id'))
-                    ->searchable()
-                    ->required(),
+                    ->options(EducationCategory::pluck('name', 'id'))
+                    ->required()
+                    ->searchable(),
                 Forms\Components\TextInput::make('name')
                     ->required()
                     ->maxLength(255),
                 Forms\Components\TextInput::make('code')
                     ->required()
-                    ->maxLength(20),
+                    ->maxLength(255),
                 Forms\Components\ColorPicker::make('color')
                     ->required(),
                 Forms\Components\Select::make('moderator_id')
                     ->label('Moderator')
-                    ->options(User::all()->pluck('name', 'id'))
-                    ->searchable()
-                    ->required(),
+                    ->options(User::where('type', 'moderator')->pluck('name', 'id'))
+                    ->required()
+                    ->searchable(),
             ]);
     }
 
@@ -64,23 +54,16 @@ class EducationDepartmentResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('name')
-                    ->searchable()
-                    ->sortable(),
+                    ->searchable(),
                 Tables\Columns\TextColumn::make('code')
-                    ->searchable()
-                    ->sortable(),
+                    ->searchable(),
                 Tables\Columns\ColorColumn::make('color'),
                 Tables\Columns\TextColumn::make('category.name')
                     ->label('Category')
-                    ->searchable()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('moderator.name')
                     ->label('Moderator')
-                    ->searchable()
                     ->sortable(),
-                Tables\Columns\TextColumn::make('courses_count')
-                    ->counts('courses')
-                    ->label('Courses'),
                 Tables\Columns\TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()
@@ -93,29 +76,23 @@ class EducationDepartmentResource extends Resource
             ->filters([
                 Tables\Filters\SelectFilter::make('educational_category_id')
                     ->label('Category')
-                    ->options(EducationCategory::all()->pluck('name', 'id')),
-                Tables\Filters\SelectFilter::make('moderator_id')
-                    ->label('Moderator')
-                    ->options(User::all()->pluck('name', 'id')),
+                    ->options(EducationCategory::pluck('name', 'id')),
             ])
             ->actions([
+                Tables\Actions\ViewAction::make(),
                 Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
-            ])
-            ->emptyStateActions([
-                Tables\Actions\CreateAction::make(),
             ]);
     }
 
     public static function getRelations(): array
     {
         return [
-            //
+            RelationManagers\CoursesRelationManager::class,
         ];
     }
 
@@ -124,6 +101,7 @@ class EducationDepartmentResource extends Resource
         return [
             'index' => Pages\ListEducationDepartments::route('/'),
             'create' => Pages\CreateEducationDepartment::route('/create'),
+            'view' => Pages\ViewEducationDepartment::route('/{record}'),
             'edit' => Pages\EditEducationDepartment::route('/{record}/edit'),
         ];
     }

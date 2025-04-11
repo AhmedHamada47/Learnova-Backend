@@ -1,8 +1,9 @@
 <?php
 
-namespace App\Filament\Tenant\Resources\Education;
+namespace App\Filament\Resources\Education;
 
-use App\Filament\Tenant\Resources\Education\EducationSemesterResource\Pages;
+use App\Filament\Resources\Education\EducationSemesterResource\Pages;
+use App\Filament\Resources\Education\EducationSemesterResource\RelationManagers;
 use App\Models\Tenant\Education\EducationSemester;
 use App\Models\Tenant\Users\User;
 use Filament\Forms;
@@ -10,33 +11,22 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Illuminate\Support\Str;
+use Illuminate\Database\Eloquent\Builder;
 
 class EducationSemesterResource extends Resource
 {
     protected static ?string $model = EducationSemester::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-calendar';
-    protected static ?string $navigationGroup = 'Education';
-    protected static ?int $navigationSort = 40;
 
-    public static function getModelLabel(): string
-    {
-        return __('Semester');
-    }
-
-    public static function getPluralModelLabel(): string
-    {
-        return __('Semesters');
-    }
+    protected static ?string $navigationGroup = 'Education Management';
+    
+    protected static ?string $recordTitleAttribute = 'name';
 
     public static function form(Form $form): Form
     {
         return $form
             ->schema([
-                Forms\Components\Hidden::make('id')
-                    ->default(fn() => Str::uuid()->toString())
-                    ->dehydrated(fn ($state, $record) => $record === null),
                 Forms\Components\TextInput::make('name')
                     ->required()
                     ->maxLength(255),
@@ -44,14 +34,14 @@ class EducationSemesterResource extends Resource
                     ->required(),
                 Forms\Components\DatePicker::make('end_date')
                     ->required()
-                    ->after('start_date'),
+                    ->afterOrEqual('start_date'),
                 Forms\Components\Toggle::make('active')
-                    ->required(),
+                    ->default(false),
                 Forms\Components\Select::make('user_id')
                     ->label('Created By')
-                    ->options(User::all()->pluck('name', 'id'))
-                    ->searchable()
-                    ->required(),
+                    ->options(User::pluck('name', 'id'))
+                    ->required()
+                    ->searchable(),
             ]);
     }
 
@@ -60,8 +50,7 @@ class EducationSemesterResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('name')
-                    ->searchable()
-                    ->sortable(),
+                    ->searchable(),
                 Tables\Columns\TextColumn::make('start_date')
                     ->date()
                     ->sortable(),
@@ -73,11 +62,7 @@ class EducationSemesterResource extends Resource
                     ->sortable(),
                 Tables\Columns\TextColumn::make('user.name')
                     ->label('Created By')
-                    ->searchable()
                     ->sortable(),
-                Tables\Columns\TextColumn::make('courseIdeas_count')
-                    ->counts('courseIdeas')
-                    ->label('Course Ideas'),
                 Tables\Columns\TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()
@@ -88,29 +73,41 @@ class EducationSemesterResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                Tables\Filters\SelectFilter::make('user_id')
-                    ->label('Created By')
-                    ->options(User::all()->pluck('name', 'id')),
-                Tables\Filters\TernaryFilter::make('active'),
+                Tables\Filters\SelectFilter::make('active')
+                    ->options([
+                        true => 'Active',
+                        false => 'Inactive',
+                    ]),
             ])
             ->actions([
+                Tables\Actions\ViewAction::make(),
                 Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
+                Tables\Actions\Action::make('toggleActive')
+                    ->label(fn (EducationSemester $record): string => $record->active ? 'Deactivate' : 'Activate')
+                    ->icon(fn (EducationSemester $record): string => $record->active ? 'heroicon-o-x-circle' : 'heroicon-o-check-circle')
+                    ->color(fn (EducationSemester $record): string => $record->active ? 'danger' : 'success')
+                    ->requiresConfirmation()
+                    ->action(function (EducationSemester $record): void {
+                        // If activating this semester, deactivate all other semesters first
+                        if (!$record->active) {
+                            EducationSemester::where('active', true)->update(['active' => false]);
+                        }
+                        
+                        $record->active = !$record->active;
+                        $record->save();
+                    }),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
-            ])
-            ->emptyStateActions([
-                Tables\Actions\CreateAction::make(),
             ]);
     }
 
     public static function getRelations(): array
     {
         return [
-            //
+            RelationManagers\CourseIdeasRelationManager::class,
         ];
     }
 
@@ -119,6 +116,7 @@ class EducationSemesterResource extends Resource
         return [
             'index' => Pages\ListEducationSemesters::route('/'),
             'create' => Pages\CreateEducationSemester::route('/create'),
+            'view' => Pages\ViewEducationSemester::route('/{record}'),
             'edit' => Pages\EditEducationSemester::route('/{record}/edit'),
         ];
     }
