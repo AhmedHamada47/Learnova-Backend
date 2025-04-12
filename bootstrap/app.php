@@ -45,6 +45,7 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\SetLocale::class,
             \Rakutentech\LaravelRequestDocs\LaravelRequestDocsMiddleware::class,
         ]);
+        $middleware->group('universal', []);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         $exceptions->render(function (AuthenticationException $e, $request) {

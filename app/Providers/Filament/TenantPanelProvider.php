@@ -41,8 +41,7 @@ class TenantPanelProvider extends PanelProvider
                 Widgets\AccountWidget::class,
             ])
             ->middleware([
-                InitializeTenancyByDomain::class,
-                PreventAccessFromCentralDomains::class,
+
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
@@ -53,6 +52,14 @@ class TenantPanelProvider extends PanelProvider
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
             ])
+            ->middleware(
+                [
+                    InitializeTenancyByDomain::class,
+                    PreventAccessFromCentralDomains::class,
+                    'universal',
+                ],
+                isPersistent: true,
+            )
             ->authMiddleware([
                 Authenticate::class,
             ])
