@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Filament\Tenant\Resources\Education;
+namespace App\Filament\Resources\Education;
 
-use App\Filament\Tenant\Resources\Education\CourseIdeaResource\Pages;
+use App\Filament\Resources\Education\CourseIdeaResource\Pages;
+use App\Filament\Resources\Education\CourseIdeaResource\RelationManagers;
 use App\Models\Tenant\Education\CourseIdea;
 use App\Models\Tenant\Education\Course;
-use App\Models\Tenant\Education\CourseMaterial;
 use App\Models\Tenant\Education\EducationSemester;
 use App\Models\Tenant\Users\User;
 use Filament\Forms;
@@ -13,84 +13,49 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Illuminate\Support\Str;
+use Illuminate\Database\Eloquent\Builder;
 
 class CourseIdeaResource extends Resource
 {
     protected static ?string $model = CourseIdea::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-light-bulb';
-    protected static ?string $navigationGroup = 'Education';
-    protected static ?int $navigationSort = 70;
 
-    public static function getModelLabel(): string
-    {
-        return __('Course Idea');
-    }
-
-    public static function getPluralModelLabel(): string
-    {
-        return __('Course Ideas');
-    }
+    protected static ?string $navigationGroup = 'Education Management';
+    
+    protected static ?string $recordTitleAttribute = 'name';
 
     public static function form(Form $form): Form
     {
         return $form
             ->schema([
-                Forms\Components\Hidden::make('id')
-                    ->default(fn() => Str::uuid()->toString())
-                    ->dehydrated(fn ($state, $record) => $record === null),
-                
-                Forms\Components\Section::make('Basic Information')
-                    ->schema([
-                        Forms\Components\Select::make('course_id')
-                            ->label('Course')
-                            ->options(Course::all()->pluck('name', 'id'))
-                            ->required()
-                            ->reactive()
-                            ->searchable(),
-                        Forms\Components\TextInput::make('name')
-                            ->required()
-                            ->maxLength(255),
-                        Forms\Components\TextInput::make('order')
-                            ->label('Display Order')
-                            ->numeric()
-                            ->default(10)
-                            ->required(),
-                        Forms\Components\Select::make('material_id')
-                            ->label('Related Material')
-                            ->options(function (callable $get) {
-                                $courseId = $get('course_id');
-                                if (!$courseId) {
-                                    return [];
-                                }
-                                return CourseMaterial::where('course_id', $courseId)
-                                    ->pluck('name', 'id');
-                            })
-                            ->required()
-                            ->searchable(),
-                        Forms\Components\Select::make('user_id')
-                            ->label('Created By')
-                            ->options(User::all()->pluck('name', 'id'))
-                            ->required()
-                            ->searchable(),
-                    ])
-                    ->columns(2),
-                
-                Forms\Components\Section::make('Explanation Status')
-                    ->schema([
-                        Forms\Components\DateTimePicker::make('explained_at')
-                            ->label('Explained Date/Time'),
-                        Forms\Components\Select::make('explained_by')
-                            ->label('Explained By')
-                            ->options(User::all()->pluck('name', 'id'))
-                            ->searchable(),
-                        Forms\Components\Select::make('explained_in_semester_id')
-                            ->label('Explained In Semester')
-                            ->options(EducationSemester::all()->pluck('name', 'id'))
-                            ->searchable(),
-                    ])
-                    ->columns(2),
+                Forms\Components\Select::make('course_id')
+                    ->label('Course')
+                    ->options(Course::pluck('name', 'id'))
+                    ->required()
+                    ->searchable(),
+                Forms\Components\TextInput::make('name')
+                    ->required()
+                    ->maxLength(255),
+                Forms\Components\TextInput::make('order')
+                    ->required()
+                    ->numeric()
+                    ->default(1),
+                Forms\Components\Select::make('user_id')
+                    ->label('Created By')
+                    ->options(User::pluck('name', 'id'))
+                    ->required()
+                    ->searchable(),
+                Forms\Components\DateTimePicker::make('explained_at')
+                    ->label('Explained At'),
+                Forms\Components\Select::make('explained_by')
+                    ->label('Explained By')
+                    ->options(User::pluck('name', 'id'))
+                    ->searchable(),
+                Forms\Components\Select::make('explained_in_semester_id')
+                    ->label('Explained In Semester')
+                    ->options(EducationSemester::pluck('name', 'id'))
+                    ->searchable(),
             ]);
     }
 
@@ -99,31 +64,30 @@ class CourseIdeaResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('name')
-                    ->searchable()
-                    ->sortable(),
+                    ->searchable(),
                 Tables\Columns\TextColumn::make('order')
-                    ->label('Display Order')
                     ->sortable(),
                 Tables\Columns\TextColumn::make('course.name')
                     ->label('Course')
-                    ->searchable()
+                    ->sortable()
+                    ->searchable(),
+                Tables\Columns\TextColumn::make('user.name')
+                    ->label('Created By')
                     ->sortable(),
-                Tables\Columns\TextColumn::make('material.name')
-                    ->label('Related Material')
-                    ->searchable()
-                    ->sortable(),
-                Tables\Columns\IconColumn::make('explained_at')
-                    ->label('Explained')
-                    ->boolean()
-                    ->getStateUsing(fn ($record) => $record->explained_at !== null)
+                Tables\Columns\TextColumn::make('explained_at')
+                    ->dateTime()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('explainedBy.name')
-                    ->label('Explained By'),
+                    ->label('Explained By')
+                    ->sortable(),
                 Tables\Columns\TextColumn::make('semester.name')
-                    ->label('Semester'),
-                Tables\Columns\TextColumn::make('user.name')
-                    ->label('Created By'),
+                    ->label('Semester')
+                    ->sortable(),
                 Tables\Columns\TextColumn::make('created_at')
+                    ->dateTime()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                Tables\Columns\TextColumn::make('updated_at')
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
@@ -131,41 +95,103 @@ class CourseIdeaResource extends Resource
             ->filters([
                 Tables\Filters\SelectFilter::make('course_id')
                     ->label('Course')
-                    ->options(Course::all()->pluck('name', 'id')),
-                Tables\Filters\SelectFilter::make('material_id')
-                    ->label('Related Material')
-                    ->options(CourseMaterial::all()->pluck('name', 'id')),
+                    ->options(Course::pluck('name', 'id')),
                 Tables\Filters\SelectFilter::make('explained_in_semester_id')
-                    ->label('Explained In Semester')
-                    ->options(EducationSemester::all()->pluck('name', 'id')),
-                Tables\Filters\TernaryFilter::make('is_explained')
+                    ->label('Semester')
+                    ->options(EducationSemester::pluck('name', 'id')),
+                Tables\Filters\Filter::make('is_explained')
                     ->label('Explanation Status')
-                    ->queries(
-                        true: fn ($query) => $query->whereNotNull('explained_at'),
-                        false: fn ($query) => $query->whereNull('explained_at'),
-                    ),
-                Tables\Filters\SelectFilter::make('user_id')
-                    ->label('Created By')
-                    ->options(User::all()->pluck('name', 'id')),
+                    ->query(function (Builder $query, array $data) {
+                        return $query->when(
+                            $data['isExplained'] ?? null,
+                            fn (Builder $query, $isExplained) => $query->when(
+                                $isExplained,
+                                fn (Builder $query) => $query->whereNotNull('explained_at'),
+                                fn (Builder $query) => $query->whereNull('explained_at')
+                            )
+                        );
+                    })
+                    ->form([
+                        Forms\Components\Select::make('isExplained')
+                            ->options([
+                                true => 'Explained',
+                                false => 'Not Explained',
+                            ])
+                            ->placeholder('All'),
+                    ])
             ])
             ->actions([
+                Tables\Actions\ViewAction::make(),
                 Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
+                Tables\Actions\Action::make('markAsExplained')
+                    ->label('Mark as Explained')
+                    ->icon('heroicon-o-check')
+                    ->color('success')
+                    ->form([
+                        Forms\Components\DateTimePicker::make('explained_at')
+                            ->label('Explained At')
+                            ->required()
+                            ->default(now()),
+                        Forms\Components\Select::make('explained_by')
+                            ->label('Explained By')
+                            ->options(User::pluck('name', 'id'))
+                            ->required()
+                            ->searchable(),
+                        Forms\Components\Select::make('explained_in_semester_id')
+                            ->label('Explained In Semester')
+                            ->options(EducationSemester::pluck('name', 'id'))
+                            ->required()
+                            ->searchable(),
+                    ])
+                    ->action(function (CourseIdea $record, array $data): void {
+                        $record->update([
+                            'explained_at' => $data['explained_at'],
+                            'explained_by' => $data['explained_by'],
+                            'explained_in_semester_id' => $data['explained_in_semester_id'],
+                        ]);
+                    })
+                    ->visible(fn (CourseIdea $record): bool => $record->explained_at === null),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
                     Tables\Actions\DeleteBulkAction::make(),
+                    Tables\Actions\BulkAction::make('markMultipleAsExplained')
+                        ->label('Mark as Explained')
+                        ->icon('heroicon-o-check')
+                        ->color('success')
+                        ->form([
+                            Forms\Components\DateTimePicker::make('explained_at')
+                                ->label('Explained At')
+                                ->required()
+                                ->default(now()),
+                            Forms\Components\Select::make('explained_by')
+                                ->label('Explained By')
+                                ->options(User::pluck('name', 'id'))
+                                ->required()
+                                ->searchable(),
+                            Forms\Components\Select::make('explained_in_semester_id')
+                                ->label('Explained In Semester')
+                                ->options(EducationSemester::pluck('name', 'id'))
+                                ->required()
+                                ->searchable(),
+                        ])
+                        ->action(function (array $records, array $data): void {
+                            foreach ($records as $record) {
+                                $record->update([
+                                    'explained_at' => $data['explained_at'],
+                                    'explained_by' => $data['explained_by'],
+                                    'explained_in_semester_id' => $data['explained_in_semester_id'],
+                                ]);
+                            }
+                        }),
                 ]),
-            ])
-            ->emptyStateActions([
-                Tables\Actions\CreateAction::make(),
             ]);
     }
 
     public static function getRelations(): array
     {
         return [
-            //
+            RelationManagers\QuestionsRelationManager::class,
         ];
     }
 
@@ -174,6 +200,7 @@ class CourseIdeaResource extends Resource
         return [
             'index' => Pages\ListCourseIdeas::route('/'),
             'create' => Pages\CreateCourseIdea::route('/create'),
+            'view' => Pages\ViewCourseIdea::route('/{record}'),
             'edit' => Pages\EditCourseIdea::route('/{record}/edit'),
         ];
     }

@@ -1,15 +1,16 @@
 <?php
 
-namespace App\Filament\Tenant\Resources\Education\CourseResource\RelationManagers;
+namespace App\Filament\Resources\Education\CourseResource\RelationManagers;
 
-use App\Models\Tenant\Education\CourseMaterial;
+use App\Enums\CourseMaterialType;
 use App\Models\Tenant\Users\User;
+use App\Models\Tenant\Education\CourseIdea;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Illuminate\Support\Str;
+use Illuminate\Database\Eloquent\Builder;
 
 class MaterialsRelationManager extends RelationManager
 {
@@ -19,54 +20,63 @@ class MaterialsRelationManager extends RelationManager
     {
         return $form
             ->schema([
-                Forms\Components\Hidden::make('id')
-                    ->default(fn() => Str::uuid()->toString())
-                    ->dehydrated(fn ($state, $record) => $record === null),
                 Forms\Components\TextInput::make('name')
                     ->required()
                     ->maxLength(255),
                 Forms\Components\Select::make('type')
-                    ->options([
-                        'youtube' => 'YouTube Video',
-                        'pdf' => 'PDF Document',
-                        'text' => 'Text Content',
-                    ])
                     ->required()
+                    ->options([
+                        CourseMaterialType::YoutubeVideo->value => 'YouTube Video',
+                        CourseMaterialType::Pdf->value => 'PDF',
+                        CourseMaterialType::Audio->value => 'Audio',
+                        CourseMaterialType::Text->value => 'Text',
+                        CourseMaterialType::Image->value => 'Image',
+                    ])
                     ->reactive(),
-                Forms\Components\Select::make('material_id')
-                    ->label('Parent Material')
-                    ->options(function (RelationManager $livewire) {
-                        return $livewire->ownerRecord->materials()->pluck('name', 'id');
-                    })
-                    ->placeholder('No parent (Top level material)')
-                    ->searchable(),
                 Forms\Components\Textarea::make('description')
+                    ->maxLength(65535)
                     ->columnSpanFull(),
-                Forms\Components\TextInput::make('external_url')
-                    ->label('YouTube URL')
-                    ->url()
-                    ->visible(fn (callable $get) => $get('type') === 'youtube'),
-                Forms\Components\TextInput::make('duration_in_seconds')
-                    ->label('Duration (seconds)')
-                    ->numeric()
-                    ->visible(fn (callable $get) => $get('type') === 'youtube'),
-                Forms\Components\FileUpload::make('pdf')
-                    ->disk('public')
-                    ->directory('course-materials')
-                    ->acceptedFileTypes(['application/pdf'])
-                    ->visible(fn (callable $get) => $get('type') === 'pdf'),
-                Forms\Components\TextInput::make('number_of_pages')
-                    ->label('Number of Pages')
-                    ->numeric()
-                    ->visible(fn (callable $get) => $get('type') === 'pdf'),
-                Forms\Components\RichEditor::make('text')
+                Forms\Components\Textarea::make('text')
+                    ->maxLength(65535)
                     ->columnSpanFull()
-                    ->visible(fn (callable $get) => $get('type') === 'text'),
+                    ->visible(fn (callable $get) => $get('type') === CourseMaterialType::Text->value),
+                Forms\Components\TextInput::make('duration_in_seconds')
+                    ->numeric()
+                    ->visible(fn (callable $get) => in_array($get('type'), [
+                        CourseMaterialType::YoutubeVideo->value,
+                        CourseMaterialType::Audio->value,
+                    ])),
+                Forms\Components\TextInput::make('number_of_pages')
+                    ->numeric()
+                    ->visible(fn (callable $get) => $get('type') === CourseMaterialType::Pdf->value),
+                Forms\Components\TextInput::make('external_url')
+                    ->url()
+                    ->visible(fn (callable $get) => $get('type') === CourseMaterialType::YoutubeVideo->value),
                 Forms\Components\Select::make('user_id')
                     ->label('Created By')
-                    ->options(User::all()->pluck('name', 'id'))
+                    ->options(User::pluck('name', 'id'))
                     ->required()
                     ->searchable(),
+                Forms\Components\Select::make('course_idea_id')
+                    ->label('Course Idea')
+                    ->options(function (RelationManager $livewire): array {
+                        return CourseIdea::where('course_id', $livewire->ownerRecord->id)
+                            ->pluck('name', 'id')
+                            ->toArray();
+                    })
+                    ->searchable(),
+                Forms\Components\SpatieMediaLibraryFileUpload::make('documents')
+                    ->collection('documents')
+                    ->acceptedFileTypes(['application/pdf'])
+                    ->visible(fn (callable $get) => $get('type') === CourseMaterialType::Pdf->value),
+                Forms\Components\SpatieMediaLibraryFileUpload::make('images')
+                    ->collection('images')
+                    ->image()
+                    ->visible(fn (callable $get) => $get('type') === CourseMaterialType::Image->value),
+                Forms\Components\SpatieMediaLibraryFileUpload::make('Audios')
+                    ->collection('Audios')
+                    ->acceptedFileTypes(['audio/x-wav', 'audio/mpeg', 'audio/ogg', 'audio/wav', 'audio/mpeg3', 'audio/mp3'])
+                    ->visible(fn (callable $get) => $get('type') === CourseMaterialType::Audio->value),
             ]);
     }
 
@@ -76,23 +86,19 @@ class MaterialsRelationManager extends RelationManager
             ->recordTitleAttribute('name')
             ->columns([
                 Tables\Columns\TextColumn::make('name')
-                    ->searchable()
-                    ->sortable(),
+                    ->searchable(),
                 Tables\Columns\TextColumn::make('type')
                     ->badge()
-                    ->formatStateUsing(fn (string $state): string => match ($state) {
-                        'youtube' => 'YouTube',
-                        'pdf' => 'PDF',
-                        'text' => 'Text',
-                        default => $state,
-                    })
-                    ->colors([
-                        'danger' => 'youtube',
-                        'primary' => 'pdf',
-                        'success' => 'text',
-                    ]),
-                Tables\Columns\TextColumn::make('parentMaterial.name')
-                    ->label('Parent Material'),
+                    ->color(fn (string $state): string => match ($state) {
+                        CourseMaterialType::YoutubeVideo->value => 'danger',
+                        CourseMaterialType::Pdf->value => 'warning',
+                        CourseMaterialType::Audio->value => 'success',
+                        CourseMaterialType::Text->value => 'info',
+                        CourseMaterialType::Image->value => 'primary',
+                        default => 'gray',
+                    }),
+                Tables\Columns\TextColumn::make('courseIdea.name')
+                    ->label('Course Idea'),
                 Tables\Columns\TextColumn::make('user.name')
                     ->label('Created By'),
                 Tables\Columns\TextColumn::make('created_at')
@@ -103,18 +109,25 @@ class MaterialsRelationManager extends RelationManager
             ->filters([
                 Tables\Filters\SelectFilter::make('type')
                     ->options([
-                        'youtube' => 'YouTube Video',
-                        'pdf' => 'PDF Document',
-                        'text' => 'Text Content',
+                        CourseMaterialType::YoutubeVideo->value => 'YouTube Video',
+                        CourseMaterialType::Pdf->value => 'PDF',
+                        CourseMaterialType::Audio->value => 'Audio',
+                        CourseMaterialType::Text->value => 'Text',
+                        CourseMaterialType::Image->value => 'Image',
                     ]),
-                Tables\Filters\SelectFilter::make('user_id')
-                    ->label('Created By')
-                    ->options(User::all()->pluck('name', 'id')),
+                Tables\Filters\SelectFilter::make('course_idea_id')
+                    ->label('Course Idea')
+                    ->options(function (RelationManager $livewire): array {
+                        return CourseIdea::where('course_id', $livewire->ownerRecord->id)
+                            ->pluck('name', 'id')
+                            ->toArray();
+                    }),
             ])
             ->headerActions([
                 Tables\Actions\CreateAction::make(),
             ])
             ->actions([
+                Tables\Actions\ViewAction::make(),
                 Tables\Actions\EditAction::make(),
                 Tables\Actions\DeleteAction::make(),
             ])
