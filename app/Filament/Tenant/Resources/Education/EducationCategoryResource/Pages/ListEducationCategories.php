@@ -1,8 +1,9 @@
 <?php
 
-namespace App\Filament\Resources\Education\EducationCategoryResource\Pages;
+namespace App\Filament\Tenant\Resources\Education\EducationCategoryResource\Pages;
 
-use App\Filament\Resources\EducationCategoryResource;
+
+use App\Filament\Tenant\Resources\Education\EducationCategoryResource;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Actions;
 
