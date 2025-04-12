@@ -111,6 +111,24 @@ return [
                 'guard_name' => 'web',
             ],
         ],
+        "education-semesters"=>[
+            [
+                'name' => 'education-semesters.view',
+                'guard_name' => 'web',
+            ],
+            [
+                'name' => 'education-semesters.create',
+                'guard_name' => 'web',
+            ],
+            [
+                'name' => 'education-semesters.update',
+                'guard_name' => 'web',
+            ],
+            [
+                'name' => 'education-semesters.delete',
+                'guard_name' => 'web',
+            ],
+        ],
         "educational-levels"=>[
             [
                 'name' => 'educational-levels.view',
@@ -349,6 +367,10 @@ return [
                 'educational-semesters.create',
                 'educational-semesters.update',
                 'educational-semesters.delete',
+                'education-semesters.view',
+                'education-semesters.create',
+                'education-semesters.update',
+                'education-semesters.delete',
                 'educational-levels.view',
                 'educational-levels.create',
                 'educational-levels.update',

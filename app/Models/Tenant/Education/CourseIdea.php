@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class CourseIdea extends Model
 {
     use HasFactory;
+    protected $table = 'course_ideas';
 
     protected $fillable = [
         'name',
