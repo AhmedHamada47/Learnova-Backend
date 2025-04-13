@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Filament\Resources\Education;
+namespace App\Filament\Tenant\Resources\Education;
 
-use App\Filament\Resources\Education\CourseResource\Pages;
-use App\Filament\Resources\Education\CourseResource\RelationManagers;
+use App\Filament\Tenant\Resources\Education\CourseResource\Pages;
+use App\Filament\Tenant\Resources\Education\CourseResource\RelationManagers;
 use App\Models\Tenant\Education\Course;
 use App\Models\Tenant\Education\EducationDepartment;
 use App\Models\Tenant\Education\EducationLevel;

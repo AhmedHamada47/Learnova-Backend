@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Filament\Resources\Education\EducationDepartmentResource\Pages;
+namespace App\Filament\Tenant\Resources\Education\EducationDepartmentResource\Pages;
 
-use App\Filament\Resources\Education\EducationDepartmentResource;
+use App\Filament\Tenant\Resources\Education\EducationDepartmentResource;
 use Filament\Actions;
 use Filament\Resources\Pages\EditRecord;
 

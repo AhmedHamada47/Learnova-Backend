@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Filament\Resources\Education\CourseIdeaResource\RelationManagers;
+namespace App\Filament\Tenant\Resources\Education\CourseIdeaResource\RelationManagers;
 
 use App\Enums\QuestionType;
 use App\Models\Tenant\Users\User;

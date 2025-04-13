@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Filament\Resources\Education;
+namespace App\Filament\Tenant\Resources\Education;
 
-use App\Filament\Resources\Education\EducationSemesterResource\Pages;
-use App\Filament\Resources\Education\EducationSemesterResource\RelationManagers;
+use App\Filament\Tenant\Resources\Education\EducationSemesterResource\Pages;
+use App\Filament\Tenant\Resources\Education\EducationSemesterResource\RelationManagers;
 use App\Models\Tenant\Education\EducationSemester;
 use App\Models\Tenant\Users\User;
 use Filament\Forms;

@@ -3,7 +3,7 @@
 namespace App\Filament\Tenant\Resources\Education;
 
 use App\Filament\Tenant\Resources\Education\EducationCategoryResource\Pages;
-use App\Filament\Resources\Education\EducationCategoryResource\RelationManagers;
+use App\Filament\Tenant\Resources\Education\EducationCategoryResource\RelationManagers;
 use App\Models\Tenant\Education\EducationCategory;
 use Filament\Forms;
 use Filament\Forms\Form;
