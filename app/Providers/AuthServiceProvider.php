@@ -10,7 +10,6 @@ use App\Models\Tenant\Education\EducationDepartment;
 use App\Models\Tenant\Education\EducationLevel;
 use App\Models\Tenant\Education\EducationSemester;
 use App\Models\Tenant\Education\TeacherCourse;
-use App\Models\Tenant\Examination\Question;
 use App\Policies\CourseIdeaPolicy;
 use App\Policies\CourseMaterialPolicy;
 use App\Policies\CoursePolicy;
@@ -18,7 +17,6 @@ use App\Policies\EducationCategoryPolicy;
 use App\Policies\EducationDepartmentPolicy;
 use App\Policies\EducationLevelPolicy;
 use App\Policies\EducationSemesterPolicy;
-use App\Policies\QuestionPolicy;
 use App\Policies\RolePolicy;
 use App\Policies\TeacherCoursePolicy;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
@@ -42,7 +40,6 @@ class AuthServiceProvider extends ServiceProvider
         EducationDepartment::class => EducationDepartmentPolicy::class,
         EducationLevel::class => EducationLevelPolicy::class,
         EducationSemester::class => EducationSemesterPolicy::class,
-        Question::class => QuestionPolicy::class,
 
         // Roles
         Role::class => RolePolicy::class,
