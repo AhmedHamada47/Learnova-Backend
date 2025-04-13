@@ -120,8 +120,14 @@ services:
             /usr/bin/mc config host add myminio http://minio:9000 ${MINIO_ROOT_USER:-minioadmin} ${MINIO_ROOT_PASSWORD:-minioadmin} &&
             /usr/bin/mc mb --ignore-existing myminio/tenant-uploads &&
             /usr/bin/mc mb --ignore-existing myminio/central-uploads &&
+            /usr/bin/mc mb --ignore-existing myminio/ml-data &&
             /usr/bin/mc anonymous set public myminio/tenant-uploads &&
             /usr/bin/mc anonymous set public myminio/central-uploads &&
+            /usr/bin/mc policy set download myminio/ml-data &&
+            # Create directories for ML data organization
+            /usr/bin/mc cp --recursive /dev/null myminio/ml-data/historical-csv/ || true &&
+            /usr/bin/mc cp --recursive /dev/null myminio/ml-data/model-versions/ || true &&
+            /usr/bin/mc cp --recursive /dev/null myminio/ml-data/features/ || true &&
             exit 0
             "
         networks:
