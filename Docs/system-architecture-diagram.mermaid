@@ -1,0 +1,128 @@
+flowchart TB
+    classDef container fill:#326ce5,stroke:#fff,stroke-width:1px,color:white,rounded
+    classDef database fill:#f9a825,stroke:#fff,stroke-width:1px,color:white,rounded
+    classDef storage fill:#00897b,stroke:#fff,stroke-width:1px,color:white,rounded
+    classDef compute fill:#6741d9,stroke:#fff,stroke-width:1px,color:white,rounded
+    classDef analysis fill:#1e88e5,stroke:#fff,stroke-width:1px,color:white,rounded
+    classDef api fill:#43a047,stroke:#fff,stroke-width:1px,color:white,rounded
+    classDef client fill:#546e7a,stroke:#fff,stroke-width:1px,color:white,rounded
+    classDef queue fill:#d81b60,stroke:#fff,stroke-width:1px,color:white,rounded
+    classDef infra fill:#ff6d00,stroke:#fff,stroke-width:1px,color:white,rounded
+
+    subgraph DockerInfrastructure["Docker Infrastructure"]
+        direction TB
+
+        %% Client Applications
+        subgraph ClientLayer["Client Layer"]
+            direction LR
+            ReactStudent["React Student Portal\n(Students)"]:::client
+            subgraph AdminPanels["Admin Panels (Filament v3)"]
+                TenantAdmins["Tenant-specific Admin Panels\n(Academy Management)"]:::client
+                CentralAdmin["Central Admin Panel\n(Tenant Management)"]:::client
+            end
+        end
+
+        %% API Layer
+        subgraph APILayer["API Layer"]
+            direction LR
+            APIGateway["API Gateway\n(Laravel Sanctum)"]:::api
+            FastAPI["FastAPI\n(ML Model Serving)"]:::api
+            WebhookAPI["Webhook API\n(3rd Party Integration)"]:::api
+        end
+
+        %% Application Services
+        subgraph AppLayer["Application Services"]
+            direction TB
+            subgraph LaravelApp["Laravel 12 Application"]
+                TenancyManager["Tenancy Manager\n(stancl/tenancy)"]:::container
+                FilamentPanels["Filament Panel Manager\n(Central & Tenant Panels)"]:::container
+                MediaManager["Media Manager\n(Spatie Media Library)"]:::container
+                BackgroundJobs["Background Jobs\n(Laravel Queues)"]:::container
+                PermManager["Permission Manager\n(Spatie Laravel-Permission)"]:::container
+            end
+        end
+
+        %% Data Services
+        subgraph DataLayer["Data Services"]
+            direction LR
+            subgraph Databases["Database Servers"]
+                CentralDB["Central PostgreSQL\n(essCentral)"]:::database
+                
+                subgraph TenantDBs["Tenant PostgreSQL Databases"]
+                    TenantDB1["tenant_1\n(Academy A)"]:::database
+                    TenantDB2["tenant_2\n(Academy B)"]:::database
+                    TenantDB3["tenant_3\n(Academy C)"]:::database
+                    TenantDBn["tenant_n\n(...)"]:::database
+                end
+            end
+            
+            Kafka["Apache Kafka\n(Event Streaming)"]:::queue
+            Redis["Redis\n(Cache & Queues)"]:::queue
+            
+            subgraph Storage["Storage Services"]
+                MinIO["MinIO\n(S3-compatible Storage)"]:::storage
+            end
+            
+            subgraph GraphDB["Graph Database"]
+                Neo4j["Neo4j\n(ML Results & Knowledge Graph)"]:::database
+            end
+        end
+
+        %% CDC Layer
+        subgraph CDCLayer["Change Data Capture"]
+            direction LR
+            Debezium["Debezium\n(Database CDC)"]:::container
+            
+            subgraph CDCConnectors["CDC Connectors"]
+                Connector1["Connector\n(tenant_1)"]:::container
+                Connector2["Connector\n(tenant_2)"]:::container
+                Connector3["Connector\n(tenant_3)"]:::container
+                Connectorn["Connector\n(tenant_n)"]:::container
+            end
+        end
+
+        %% Analytics Layer
+        subgraph AnalyticsLayer["Analytics Services"]
+            SparkMaster["Spark Master\n(Analytics Engine)"]:::compute
+            SparkWorker["Spark Workers\n(Distributed Computing)"]:::compute
+            MachineLearning["ML Models\n(Python)"]:::analysis
+        end
+    end
+
+    %% Docker Host
+    DockerHost["Docker Host\n(Containerized Environment)"]:::infra
+    DockerInfrastructure --> DockerHost
+
+    %% Connections
+    ClientLayer --> APILayer
+    APILayer --> AppLayer
+    AppLayer --> DataLayer
+    DataLayer --> CDCLayer
+    CDCLayer --> AnalyticsLayer
+    AnalyticsLayer --> Neo4j
+    
+    %% Detailed connections
+    TenancyManager --> CentralDB
+    TenancyManager --> TenantDBs
+    CentralAdmin --> TenancyManager
+    TenantAdmins --> TenancyManager
+    MediaManager --> MinIO
+    BackgroundJobs --> Redis
+    APIGateway --> TenancyManager
+    
+    %% CDC connections
+    Connector1 --> TenantDB1
+    Connector2 --> TenantDB2
+    Connector3 --> TenantDB3
+    Connectorn --> TenantDBn
+    
+    CDCConnectors --> Debezium
+    Debezium --> Kafka
+    
+    SparkMaster --> Kafka
+    SparkWorker --> SparkMaster
+    MachineLearning --> SparkMaster
+    FastAPI --> MachineLearning
+    FastAPI --> Neo4j
+    
+
