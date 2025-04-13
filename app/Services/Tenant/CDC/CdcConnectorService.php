@@ -14,7 +14,14 @@ class CdcConnectorService
      * Tables we want to track changes on
      */
     protected array $trackedTables = [
-        'users',
+        'questions',
+        'static_questions',
+        'choices',
+        'exam_items',
+        'course_ideas',
+        'online_passed_exams',
+        'random_questions_groups',
+        'online_exam_student_answers'
     ];
 
     /**

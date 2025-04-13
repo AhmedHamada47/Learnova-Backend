@@ -46,7 +46,7 @@ class CentralPanelProvider extends PanelProvider
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
-
+                'universal',
             ])
             ->authMiddleware([
                 Authenticate::class,

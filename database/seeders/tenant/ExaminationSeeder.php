@@ -8,6 +8,7 @@ use Database\Seeders\tenant\Examination\OfflineExamModelsQuestionSeeder;
 use Database\Seeders\tenant\Examination\OfflineExamSeeder;
 use Database\Seeders\tenant\Examination\OfflineExamStudentAnswerSeeder;
 use Database\Seeders\tenant\Examination\OnlineExamSeeder;
+use Database\Seeders\tenant\Examination\OnlineExamStudentAnswerSeeder;
 use Database\Seeders\tenant\Examination\OnlinePassedExamSeeder;
 use Database\Seeders\tenant\Examination\QuestionSeeder;
 use Database\Seeders\tenant\Examination\RandomQuestionsGroupSeeder;
@@ -43,6 +44,7 @@ class ExaminationSeeder extends Seeder
             
             // 6. Create student exam records
             OnlinePassedExamSeeder::class,
+            OnlineExamStudentAnswerSeeder::class, // New seeder for student answers
             OfflineExamStudentAnswerSeeder::class,
         ]);
     }

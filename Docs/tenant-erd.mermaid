@@ -1,236 +1,350 @@
-erDiagram
-    USER ||--o{ TEACHER_COURSE : teaches
-    USER ||--o{ EDUCATION_SEMESTER : creates
-    USER ||--o{ EDUCATION_DEPARTMENT : moderates
-    
-    BRANCH ||--o{ CLASSROOM : has
-    
-    EDUCATION_CATEGORY ||--o{ EDUCATION_LEVEL : has
-    EDUCATION_CATEGORY ||--o{ EDUCATION_DEPARTMENT : has
-    
-    EDUCATION_LEVEL ||--o{ COURSE : has
-    EDUCATION_DEPARTMENT ||--o{ COURSE : has
-    
-    COURSE ||--o{ COURSE_MATERIAL : contains
-    COURSE ||--o{ COURSE_IDEA : has
-    COURSE ||--o{ ONLINE_EXAM : has
-    COURSE ||--o{ OFFLINE_EXAM : has
-    COURSE ||--o{ TEACHER_COURSE : assigned_to
-    
-    COURSE_MATERIAL ||--o{ COURSE_MATERIAL : has_child
-    COURSE_MATERIAL ||--o{ COURSE_IDEA : used_in
-    
-    COURSE_IDEA ||--o{ QUESTION : has
-    COURSE_IDEA ||--o{ RANDOM_QUESTIONS_GROUP : used_for
-    
-    EDUCATION_SEMESTER ||--o{ COURSE_IDEA : explains_in
-    EDUCATION_SEMESTER ||--o{ TEACHER_COURSE : active_in
-    EDUCATION_SEMESTER ||--o{ ONLINE_PASSED_EXAM : taken_in
-    
-    QUESTION ||--o{ CHOICE : has
-    QUESTION ||--o{ STATIC_QUESTION : as_static
-    QUESTION ||--o{ OFFLINE_EXAM_MODELS_QUESTION : used_in
-    
-    EXAM_CATEGORY ||--o{ ONLINE_EXAM : categorizes
-    EXAM_CATEGORY ||--o{ OFFLINE_EXAM : categorizes
-    
-    ONLINE_EXAM ||--o{ ONLINE_PASSED_EXAM : attempted
-    ONLINE_EXAM ||--o{ EXAM_ITEM : contains
-    
-    OFFLINE_EXAM ||--o{ OFFLINE_EXAM_MODEL : has
-    OFFLINE_EXAM_MODEL ||--o{ OFFLINE_EXAM_MODELS_QUESTION : has
-    OFFLINE_EXAM_MODEL ||--o{ OFFLINE_EXAM_STUDENT_ANSWER : answered_by
-    
-    EXAM_ITEM }|--|| STATIC_QUESTION : links_to
-    EXAM_ITEM }|--|| RANDOM_QUESTIONS_GROUP : links_to
-    
-    PERMISSION ||--o{ ROLE_HAS_PERMISSION : granted_to
-    PERMISSION ||--o{ MODEL_HAS_PERMISSION : given_to
-    
-    ROLE ||--o{ ROLE_HAS_PERMISSION : has
-    ROLE ||--o{ MODEL_HAS_ROLE : assigned_to
-    
-    USER {
-        uuid id PK
-        string name
-        string email
-        string phone
+classDiagram
+    %% Users and Authentication
+    class User {
+        +id: bigint
+        +name: string
+        +email: string~unique~
+        +phone: string~nullable,unique~
+        +type: enum[MODERATOR,INSTRUCTOR,STUDENT]
+        +phone_verified_at: timestamp~nullable~
+        +email_verified_at: timestamp~nullable~
+        +password: string
+        +remember_token: string
+        +timestamps()
     }
     
-    BRANCH {
-        uuid id PK
-        string name
-        text address
+    %% Academic Structure
+    class Branch {
+        +id: bigint
+        +name: string
+        +address: text~nullable~
+        +phone: string~nullable~
+        +link: string~nullable~
+        +timestamps()
     }
     
-    CLASSROOM {
-        uuid id PK
-        string name
-        uuid branch_id FK
+    class Classroom {
+        +id: bigint
+        +name: string
+        +branch_id: foreignId
+        +timestamps()
     }
     
-    EDUCATION_CATEGORY {
-        uuid id PK
-        string name
+    %% Educational Structure
+    class EducationCategory {
+        +id: bigint
+        +name: string
+        +timestamps()
     }
     
-    EDUCATION_LEVEL {
-        uuid id PK
-        string name
-        string code
-        uuid educational_category_id FK
+    class EducationDepartment {
+        +id: bigint
+        +name: string
+        +code: string
+        +color: string
+        +educational_category_id: foreignId
+        +moderator_id: foreignId
+        +timestamps()
     }
     
-    EDUCATION_DEPARTMENT {
-        uuid id PK
-        string name
-        string code
-        uuid educational_category_id FK
-        uuid moderator_id FK
+    class EducationLevel {
+        +id: bigint
+        +name: string
+        +code: string
+        +color: string
+        +educational_category_id: foreignId
+        +timestamps()
     }
     
-    EDUCATION_SEMESTER {
-        uuid id PK
-        string name
-        date start_date
-        date end_date
-        boolean active
+    class EducationSemester {
+        +id: bigint
+        +name: string
+        +start_date: date
+        +end_date: date
+        +active: boolean
+        +user_id: foreignId
+        +timestamps()
     }
     
-    COURSE {
-        uuid id PK
-        string name
-        string code
-        uuid educational_level_id FK
-        uuid educational_department_id FK
+    class Course {
+        +id: bigint
+        +name: string
+        +code: string
+        +color: string
+        +educational_level_id: foreignId
+        +educational_department_id: foreignId
+        +timestamps()
     }
     
-    COURSE_MATERIAL {
-        uuid id PK
-        string name
-        string type
-        uuid course_id FK
+    class TeacherCourse {
+        +id: bigint
+        +user_id: foreignId
+        +course_id: foreignId
+        +semester_id: foreignId
+        +timestamps()
     }
     
-    COURSE_IDEA {
-        uuid id PK
-        string name
-        integer order
-        uuid material_id FK
-        uuid course_id FK
+    class CourseIdea {
+        +id: bigint
+        +name: string
+        +order: integer
+        +user_id: foreignId
+        +explained_at: timestamp~nullable~
+        +explained_by: foreignId~nullable~
+        +explained_in_semester_id: foreignId~nullable~
+        +course_id: foreignId
+        +timestamps()
     }
     
-    TEACHER_COURSE {
-        uuid id PK
-        uuid user_id FK
-        uuid course_id FK
-        uuid semester_id FK
+    class CourseMaterial {
+        +id: bigint
+        +name: string
+        +type: enum[YoutubeVideo,Pdf,Audio,Text,Image]
+        +description: text~nullable~
+        +text: longText~nullable~
+        +duration_in_seconds: integer~nullable~
+        +number_of_pages: integer~nullable~
+        +external_url: string~nullable~
+        +user_id: foreignId
+        +course_id: foreignId
+        +course_idea_id: foreignId~nullable~
+        +timestamps()
     }
     
-    QUESTION {
-        uuid id PK
-        string name
-        enum hardness
-        uuid course_idea_id FK
+    %% Examination Structure
+    class ExamCategory {
+        +id: bigint
+        +name: string
+        +timestamps()
     }
     
-    CHOICE {
-        uuid id PK
-        uuid question_id FK
-        string text
-        boolean is_correct
+    class Question {
+        +id: bigint
+        +name: string
+        +hardness: enum[1,2,3]
+        +course_idea_id: foreignId
+        +explanation_text: text~nullable~
+        +user_id: foreignId
+        +text: text
+        +type: enum[MultipleChoice,TrueFalse,KeywordsEssay]
+        +extra_info: json~nullable~
+        +timestamps()
     }
     
-    EXAM_CATEGORY {
-        uuid id PK
-        string name
+    class Choice {
+        +id: bigint
+        +question_id: foreignId
+        +text: string
+        +is_correct: boolean
+        +order: integer
+        +timestamps()
     }
     
-    ONLINE_EXAM {
-        uuid id PK
-        string name
-        uuid course_id FK
-        uuid exam_category_id FK
+    class OnlineExam {
+        +id: bigint
+        +name: string
+        +description: text~nullable~
+        +allowed_chances: integer
+        +duration_in_seconds: integer
+        +min_percentage: integer
+        +is_published: boolean
+        +show_student_answers_after_finish: boolean
+        +show_correct_answers_after_finish: boolean
+        +show_correct_answers_directly: boolean
+        +show_explanation: boolean
+        +question_number: integer
+        +random_questions: boolean
+        +education_level_id: foreignId
+        +exam_category_id: foreignId
+        +course_id: foreignId
+        +user_id: foreignId
+        +start_at: timestamp~nullable~
+        +end_at: timestamp~nullable~
+        +timestamps()
     }
     
-    ONLINE_PASSED_EXAM {
-        uuid id PK
-        uuid user_id FK
-        uuid online_exam_id FK
-        uuid semester_id FK
+    class OnlinePassedExam {
+        +id: bigint
+        +current_student_chance: integer
+        +student_total_chance: integer
+        +student_percentage: float
+        +is_finished: boolean
+        +is_answers_available: boolean
+        +user_id: foreignId
+        +online_exam_id: foreignId
+        +semester_id: foreignId
+        +start_at: timestamp~nullable~
+        +end_at: timestamp~nullable~
+        +timestamps()
     }
     
-    OFFLINE_EXAM {
-        uuid id PK
-        string name
-        uuid course_id FK
-        uuid exam_category_id FK
+    class OfflineExam {
+        +id: bigint
+        +name: string
+        +description: text~nullable~
+        +total_marks: integer
+        +education_level_id: foreignId~nullable~
+        +exam_category_id: foreignId~nullable~
+        +course_id: foreignId~nullable~
+        +creator_id: foreignId~nullable~
+        +instructor_id: foreignId~nullable~
+        +examine_at: timestamp
+        +timestamps()
     }
     
-    OFFLINE_EXAM_MODEL {
-        uuid id PK
-        string model_code
-        uuid offline_exam_id FK
+    class OfflineExamModel {
+        +id: bigint
+        +model_code: string
+        +offline_exam_id: foreignId
+        +timestamps()
     }
     
-    OFFLINE_EXAM_MODELS_QUESTION {
-        uuid id PK
-        uuid offline_exam_models_id FK
-        uuid question_id FK
+    class OfflineExamModelsQuestion {
+        +id: bigint
+        +offline_exam_models_id: foreignId
+        +max_mark: integer
+        +creator_id: foreignId~nullable~
+        +question_id: foreignId
+        +timestamps()
     }
     
-    OFFLINE_EXAM_STUDENT_ANSWER {
-        uuid id PK
-        uuid user_id FK
-        uuid offline_exam_model_id FK
+    class OfflineExamStudentAnswer {
+        +id: bigint
+        +student_awarded_mark: integer
+        +user_id: foreignId
+        +offline_exam_model_id: foreignId
+        +timestamps()
     }
     
-    STATIC_QUESTION {
-        uuid id PK
-        uuid question_id FK
-        integer question_mark
+    class ExamItem {
+        +id: bigint
+        +order: integer
+        +examable_type: morphs
+        +examable_id: morphs
+        +linkable_type: morphs
+        +linkable_id: morphs
     }
     
-    RANDOM_QUESTIONS_GROUP {
-        uuid id PK
-        integer question_count
-        uuid course_idea_id FK
+    class StaticQuestion {
+        +id: bigint
+        +question_id: foreignId
+        +question_mark: integer
+        +timestamps()
     }
     
-    EXAM_ITEM {
-        uuid id PK
-        integer order
-        string examable_type
-        uuid examable_id
-        string linkable_type
-        uuid linkable_id
+    class RandomQuestionsGroup {
+        +id: bigint
+        +question_count: integer
+        +hardness_level: integer
+        +question_mark: float
+        +course_idea_id: foreignId
+        +timestamps()
     }
     
-    PERMISSION {
-        bigint id PK
-        string name
-        string guard_name
+    %% Other Tables
+    class Media {
+        +id: bigint
+        +model_type: morphs
+        +model_id: morphs
+        +uuid: uuid~nullable,unique~
+        +collection_name: string
+        +name: string
+        +file_name: string
+        +mime_type: string~nullable~
+        +disk: string
+        +conversions_disk: string~nullable~
+        +size: unsignedBigInteger
+        +manipulations: json
+        +custom_properties: json
+        +generated_conversions: json
+        +responsive_images: json
+        +order_column: unsignedInteger~nullable~
+        +timestamps()
     }
     
-    ROLE {
-        bigint id PK
-        string name
-        string guard_name
+    class Notification {
+        +id: unsignedBigInteger
+        +type: string
+        +notifiable_type: morphs
+        +notifiable_id: morphs
+        +data: text
+        +read_at: timestamp~nullable~
+        +timestamps()
     }
     
-    MODEL_HAS_PERMISSION {
-        bigint permission_id FK
-        string model_type
-        bigint model_id
+    class Settings {
+        +id: bigint
+        +group: string
+        +name: string
+        +locked: boolean
+        +payload: json
+        +timestamps()
     }
     
-    MODEL_HAS_ROLE {
-        bigint role_id FK
-        string model_type
-        bigint model_id
-    }
+    %% Relationships
+    Branch "1" -- "*" Classroom : has
     
-    ROLE_HAS_PERMISSION {
-        bigint permission_id FK
-        bigint role_id FK
-    }
+    EducationCategory "1" -- "*" EducationDepartment : has
+    EducationCategory "1" -- "*" EducationLevel : has
+    
+    EducationDepartment "*" -- "1" User : moderatedBy
+    
+    User "1" -- "*" EducationSemester : creates
+    User "1" -- "*" CourseMaterial : uploads
+    User "1" -- "*" CourseIdea : creates
+    User "1" -- "*" Question : creates
+    User "1" -- "*" OnlineExam : creates
+    User "1" -- "*" OnlinePassedExam : takes
+    User "1" -- "*" OfflineExamStudentAnswer : takes
+    
+    Course "1" -- "*" CourseMaterial : has
+    Course "1" -- "*" CourseIdea : contains
+    Course "1" -- "*" OnlineExam : has
+    Course "1" -- "*" OfflineExam : has
+    Course "*" -- "1" EducationLevel : belongsTo
+    Course "*" -- "1" EducationDepartment : belongsTo
+    
+    TeacherCourse "*" -- "1" User : teachedBy
+    TeacherCourse "*" -- "1" Course : forCourse
+    TeacherCourse "*" -- "1" EducationSemester : inSemester
+    
+    CourseIdea "1" -- "*" Question : has
+    CourseIdea "1" -- "*" RandomQuestionsGroup : has
+    CourseIdea "*" -- "1" User : explainedBy
+    CourseIdea "*" -- "1" EducationSemester : explainedIn
+    
+    Question "1" -- "*" Choice : has
+    Question "1" -- "*" StaticQuestion : isUsedIn
+    Question "*" -- "1" CourseIdea : belongsTo
+    
+    OnlineExam "1" -- "*" OnlinePassedExam : takenBy
+    OnlineExam "*" -- "1" EducationLevel : forLevel
+    OnlineExam "*" -- "1" ExamCategory : inCategory
+    OnlineExam "*" -- "1" Course : forCourse
+    OnlineExam "*" -- "1" User : createdBy
+    
+    OnlinePassedExam "*" -- "1" User : takenBy
+    OnlinePassedExam "*" -- "1" OnlineExam : forExam
+    OnlinePassedExam "*" -- "1" EducationSemester : inSemester
+    
+    OfflineExam "*" -- "1" EducationLevel : forLevel
+    OfflineExam "*" -- "1" ExamCategory : inCategory
+    OfflineExam "*" -- "1" Course : forCourse
+    OfflineExam "*" -- "1" User : createdBy
+    OfflineExam "*" -- "1" User : instructedBy
+    OfflineExam "1" -- "*" OfflineExamModel : has
+    
+    OfflineExamModel "1" -- "*" OfflineExamModelsQuestion : contains
+    OfflineExamModel "1" -- "*" OfflineExamStudentAnswer : takenBy
+    
+    OfflineExamModelsQuestion "*" -- "1" Question : uses
+    OfflineExamModelsQuestion "*" -- "1" User : createdBy
+    
+    OfflineExamStudentAnswer "*" -- "1" User : takenBy
+    
+    ExamItem "*" -- "1" OnlineExam : belongsToExamable
+    ExamItem "*" -- "1" OfflineExam : belongsToExamable
+    ExamItem "*" -- "1" StaticQuestion : belongsToLinkable
+    ExamItem "*" -- "1" RandomQuestionsGroup : belongsToLinkable
+    
+    CourseMaterial "*" -- "1" CourseIdea : relatedTo
