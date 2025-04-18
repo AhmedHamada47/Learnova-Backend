@@ -43,7 +43,7 @@ class EducationDepartmentResource extends Resource
                     ->required(),
                 Forms\Components\Select::make('moderator_id')
                     ->label('Moderator')
-                    ->options(User::where('type', 'moderator')->pluck('name', 'id'))
+                    ->options(User::pluck('name', 'id'))
                     ->required()
                     ->searchable(),
             ]);

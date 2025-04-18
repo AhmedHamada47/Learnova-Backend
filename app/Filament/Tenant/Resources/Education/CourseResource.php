@@ -46,8 +46,8 @@ class CourseResource extends Resource
                     ->options(EducationDepartment::pluck('name', 'id'))
                     ->required()
                     ->searchable(),
-                Forms\Components\SpatieMediaLibraryFileUpload::make('images')
-                    ->collection('images')
+                Forms\Components\FileUpload::make('images')
+                    ->directory('courses')
                     ->image()
                     ->imageResizeMode('cover')
                     ->imageCropAspectRatio('16:9')
@@ -60,8 +60,7 @@ class CourseResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\SpatieMediaLibraryImageColumn::make('image')
-                    ->collection('images')
+                Tables\Columns\ImageColumn::make('images')
                     ->circular(),
                 Tables\Columns\TextColumn::make('name')
                     ->searchable(),

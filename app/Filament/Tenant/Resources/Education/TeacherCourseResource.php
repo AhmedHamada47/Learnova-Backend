@@ -34,7 +34,7 @@ class TeacherCourseResource extends Resource
             ->schema([
                 Forms\Components\Select::make('user_id')
                     ->label('Teacher')
-                    ->options(User::where('type', UserType::INSTRUCTOR->value)->pluck('name', 'id'))
+                    ->options(User::pluck('name', 'id'))
                     ->required()
                     ->searchable(),
                 Forms\Components\Select::make('course_id')
@@ -81,7 +81,7 @@ class TeacherCourseResource extends Resource
             ->filters([
                 Tables\Filters\SelectFilter::make('user_id')
                     ->label('Teacher')
-                    ->options(User::where('type', UserType::INSTRUCTOR->value)->pluck('name', 'id')),
+                    ->options(User::pluck('name', 'id')),
                 Tables\Filters\SelectFilter::make('course_id')
                     ->label('Course')
                     ->options(Course::pluck('name', 'id')),

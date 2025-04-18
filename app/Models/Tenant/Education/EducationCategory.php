@@ -23,7 +23,7 @@ class EducationCategory extends Model
      */
     public function departments(): HasMany
     {
-        return $this->hasMany(EducationDepartment::class);
+        return $this->hasMany(EducationDepartment::class, 'educational_category_id');
     }
 
     /**
@@ -31,6 +31,6 @@ class EducationCategory extends Model
      */
     public function levels(): HasMany
     {
-        return $this->hasMany(EducationLevel::class);
+        return $this->hasMany(EducationLevel::class, 'educational_category_id');
     }
 }

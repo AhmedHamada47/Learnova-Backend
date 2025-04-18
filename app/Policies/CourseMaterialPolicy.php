@@ -6,6 +6,7 @@ use App\Models\Tenant\Education\CourseMaterial;
 use App\Models\Tenant\Users\User;
 use Illuminate\Auth\Access\HandlesAuthorization;
 use App\Models\Tenant\Education\Course;
+use App\Services\Tenant\Education\CourseService;
 
 
 class CourseMaterialPolicy
@@ -25,9 +26,8 @@ class CourseMaterialPolicy
 
     public function create(User $user): bool
     {
-        $HasPermission = $user->hasPermissionTo('lessons.create');
-        $TeachingId=CourseService::getTeacherCurrentCoursesIDs($user->id);
-        return $HasPermission && in_array($course->id,$TeachingId);    }
+        return $user->hasPermissionTo('lessons.create');
+    }
 
     public function update(User $user,Course $course): bool
     {
