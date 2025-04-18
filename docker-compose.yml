@@ -120,9 +120,14 @@ services:
             /usr/bin/mc config host add myminio http://minio:9000 ${MINIO_ROOT_USER:-minioadmin} ${MINIO_ROOT_PASSWORD:-minioadmin} &&
             /usr/bin/mc mb --ignore-existing myminio/tenant-uploads &&
             /usr/bin/mc mb --ignore-existing myminio/central-uploads &&
-            /usr/bin/mc anonymous set public myminio/tenant-uploads &&
-            /usr/bin/mc anonymous set public myminio/central-uploads &&
-            exit 0
+            /usr/bin/mc mb --ignore-existing myminio/ml-data &&
+            /usr/bin/mc anonymous set download myminio/tenant-uploads &&
+            /usr/bin/mc anonymous set download myminio/central-uploads &&
+            /usr/bin/mc anonymous set download myminio/ml-data &&
+            mkdir -p /tmp/ml-data/historical-csv /tmp/ml-data/model-versions /tmp/ml-data/features &&
+            touch /tmp/ml-data/historical-csv/.keep /tmp/ml-data/model-versions/.keep /tmp/ml-data/features/.keep &&
+            /usr/bin/mc cp --recursive /tmp/ml-data/ myminio/ml-data/ &&
+            echo 'MinIO setup completed successfully'
             "
         networks:
             - gp-ess-network
