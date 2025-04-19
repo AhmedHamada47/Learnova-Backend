@@ -18,30 +18,29 @@ class CourseMaterialPolicy
         return $user->hasPermissionTo('lessons.view');
     }
 
-    public function view(User $user,Course $course): bool
+    public function view(User $user, CourseMaterial $material): bool
     {
         $HasPermission = $user->hasPermissionTo('lessons.view');
-        $TeachingId=CourseService::getTeacherCurrentCoursesIDs($user->id);
-        return $HasPermission && in_array($course->id,$TeachingId);    }
+        $TeachingId = CourseService::getTeacherCurrentCoursesIDs($user->id);
+        return $HasPermission && in_array($material->course_id, $TeachingId);
+    }
 
     public function create(User $user): bool
     {
         return $user->hasPermissionTo('lessons.create');
     }
 
-    public function update(User $user,Course $course): bool
+    public function update(User $user, CourseMaterial $material): bool
     {
-        
         $HasPermission = $user->hasPermissionTo('lessons.update');
-        $TeachingId=CourseService::getTeacherCurrentCoursesIDs($user->id);
-        return $HasPermission && in_array($course->id,$TeachingId);
+        $TeachingId = CourseService::getTeacherCurrentCoursesIDs($user->id);
+        return $HasPermission && in_array($material->course_id, $TeachingId);
     }
 
-    public function delete(User $user,Course $course): bool
+    public function delete(User $user, CourseMaterial $material): bool
     {
-    
         $HasPermission = $user->hasPermissionTo('lessons.delete');
-        $TeachingId=CourseService::getTeacherCurrentCoursesIDs($user->id);
-        return $HasPermission && in_array($course->id,$TeachingId);
+        $TeachingId = CourseService::getTeacherCurrentCoursesIDs($user->id);
+        return $HasPermission && in_array($material->course_id, $TeachingId);
     }
 }

@@ -21,11 +21,34 @@ class EducationCategoryResource extends Resource
 
     protected static ?string $navigationGroup = 'Education Management';
 
+    public static function getModelLabel(): string
+    {
+        return __('filament/education.education_category');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('filament/education.education_categories');
+    }
+
+    protected static ?string $navigationLabel = null;
+
+    public static function getNavigationLabel(): string
+    {
+        return __('filament/education.education_categories');
+    }
+
+    public static function getNavigationGroup(): string
+    {
+        return __('filament/education.navigation_group');
+    }
+
     public static function form(Form $form): Form
     {
         return $form
             ->schema([
                 Forms\Components\TextInput::make('name')
+                    ->label(__('filament/education.name'))
                     ->required()
                     ->maxLength(255),
             ]);
@@ -36,12 +59,15 @@ class EducationCategoryResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('name')
+                    ->label(__('filament/education.name'))
                     ->searchable(),
                 Tables\Columns\TextColumn::make('created_at')
+                    ->label(__('filament/education.created_at'))
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('updated_at')
+                    ->label(__('filament/education.updated_at'))
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
@@ -50,12 +76,15 @@ class EducationCategoryResource extends Resource
                 //
             ])
             ->actions([
-                Tables\Actions\ViewAction::make(),
-                Tables\Actions\EditAction::make(),
+                Tables\Actions\ViewAction::make()
+                    ->label(__('filament/education.view')),
+                Tables\Actions\EditAction::make()
+                    ->label(__('filament/education.edit')),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+                    Tables\Actions\DeleteBulkAction::make()
+                        ->label(__('filament/education.delete')),
                 ]),
             ]);
     }
