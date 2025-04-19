@@ -13,6 +13,8 @@ services:
         volumes:
             - ./:/var/www
             - ./docker/php/php.ini:/usr/local/etc/php/conf.d/custom.ini
+            - app-vendor:/var/www/vendor
+            - app-node-modules:/var/www/node_modules
         networks:
             - gp-ess-network
         depends_on:
@@ -43,6 +45,57 @@ services:
             MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
             MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
             MINIO_USE_SSL: "false"
+            MINIO_BUCKET: ${MINIO_BUCKET:-tenant-uploads}
+            MINIO_BUCKET_CENTRAL: ${MINIO_BUCKET_CENTRAL:-central-uploads}
+            MINIO_BUCKET_ML: ${MINIO_BUCKET_ML:-ml-data}
+
+    learning-analytics:
+        build:
+            context: ./learning-analytics
+            dockerfile: Dockerfile
+        image: gp-ess-learning-analytics
+        container_name: gp-ess-learning-analytics
+        restart: unless-stopped
+        volumes:
+            # Only mount specific directories to avoid overriding build artifacts
+            - ./learning-analytics/src:/app/src:cached
+            - ./learning-analytics/data:/app/data:cached
+            - learning-analytics-deps:/app/deps
+        ports:
+            - "8001:8000"  # Expose FastAPI port
+        environment:
+            KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+            SPARK_MASTER_URL: spark://spark-master:7077
+            NEO4J_URI: bolt://neo4j:7687
+            NEO4J_USERNAME: ${NEO4J_USERNAME:-neo4j}
+            NEO4J_PASSWORD: ${NEO4J_PASSWORD:-password}
+            NEO4J_DATABASE: neo4j
+            MINIO_ENDPOINT: minio
+            MINIO_PORT: 9000
+            MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+            MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
+            MINIO_USE_SSL: "false"
+            MINIO_MODEL_BUCKET: ml-data
+            FASTAPI_HOST: 0.0.0.0
+            FASTAPI_PORT: 8000
+            FASTAPI_DEBUG: "true"
+            SAVE_RAW_DATA: "true"
+            BATCH_PROCESSING_INTERVAL: 604800  # 7 days in seconds
+            BATCH_PROCESSING_MAX_RECORDS: 1000
+            JAVA_HOME: /usr/lib/jvm/default-java
+        depends_on:
+            - neo4j
+            - spark-master
+            - kafka
+            - debezium
+            - minio
+        networks:
+            - gp-ess-network
+        healthcheck:
+            test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+            interval: 30s
+            timeout: 10s
+            retries: 3
 
     postgres:
         image: debezium/postgres:14
@@ -92,6 +145,11 @@ services:
             - neo4j-plugins:/plugins
         networks:
             - gp-ess-network
+        healthcheck:
+            test: ["CMD", "wget", "-O", "/dev/null", "http://localhost:7474"]
+            interval: 10s
+            timeout: 10s
+            retries: 6
 
     minio:
         image: minio/minio
@@ -112,20 +170,22 @@ services:
     minio-setup:
         image: minio/mc
         container_name: gp-ess-minio-setup
+        restart: "no"
         depends_on:
             - minio
         entrypoint: >
             /bin/sh -c "
-            sleep 10 &&
+            sleep 15 &&
             /usr/bin/mc config host add myminio http://minio:9000 ${MINIO_ROOT_USER:-minioadmin} ${MINIO_ROOT_PASSWORD:-minioadmin} &&
             /usr/bin/mc mb --ignore-existing myminio/tenant-uploads &&
             /usr/bin/mc mb --ignore-existing myminio/central-uploads &&
             /usr/bin/mc mb --ignore-existing myminio/ml-data &&
+            /usr/bin/mc mb --ignore-existing myminio/ml-data/models &&
+            /usr/bin/mc mb --ignore-existing myminio/ml-data/features &&
             /usr/bin/mc anonymous set download myminio/tenant-uploads &&
             /usr/bin/mc anonymous set download myminio/central-uploads &&
-            /usr/bin/mc anonymous set download myminio/ml-data &&
-            mkdir -p /tmp/ml-data/historical-csv /tmp/ml-data/model-versions /tmp/ml-data/features &&
-            touch /tmp/ml-data/historical-csv/.keep /tmp/ml-data/model-versions/.keep /tmp/ml-data/features/.keep &&
+            mkdir -p /tmp/ml-data/historical-csv /tmp/ml-data/models /tmp/ml-data/features &&
+            touch /tmp/ml-data/historical-csv/.keep /tmp/ml-data/models/.keep /tmp/ml-data/features/.keep &&
             /usr/bin/mc cp --recursive /tmp/ml-data/ myminio/ml-data/ &&
             echo 'MinIO setup completed successfully'
             "
@@ -142,12 +202,19 @@ services:
             ZOOKEEPER_TICK_TIME: 2000
         networks:
             - gp-ess-network
+        healthcheck:
+            test: ["CMD", "nc", "-z", "localhost", "2181"]
+            interval: 10s
+            timeout: 5s
+            retries: 5
 
     kafka:
         image: confluentinc/cp-kafka:7.3.2
         container_name: gp-ess-kafka
+        restart: unless-stopped
         depends_on:
-            - zookeeper
+            zookeeper:
+                condition: service_healthy
         ports:
             - "9092:9092"
             - "29092:29092"
@@ -158,12 +225,19 @@ services:
             KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
             KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
             KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+            # Add more timeout and retry settings to make it more resilient
+            KAFKA_ZOOKEEPER_CONNECTION_TIMEOUT_MS: 60000
+            KAFKA_ZOOKEEPER_SESSION_TIMEOUT_MS: 60000
+            KAFKA_RETRY_BACKOFF_MS: 500
+            KAFKA_RECONNECT_BACKOFF_MS: 1000
+            KAFKA_RECONNECT_BACKOFF_MAX_MS: 10000
         networks:
             - gp-ess-network
 
     debezium:
         image: debezium/connect:2.3
         container_name: gp-ess-debezium
+        restart: unless-stopped
         depends_on:
             - kafka
             - postgres
@@ -180,13 +254,13 @@ services:
             CONNECT_CONFIG_STORAGE_REPLICATION_FACTOR: 1
             CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR: 1
             CONNECT_STATUS_STORAGE_REPLICATION_FACTOR: 1
-        restart: unless-stopped
         networks:
             - gp-ess-network
 
     spark-master:
         image: docker.io/bitnami/spark:3.4
         container_name: gp-ess-spark-master
+        restart: unless-stopped
         environment:
             SPARK_MODE: master
             SPARK_RPC_AUTHENTICATION_ENABLED: no
@@ -204,6 +278,7 @@ services:
     spark-worker:
         image: docker.io/bitnami/spark:3.4
         container_name: gp-ess-spark-worker
+        restart: unless-stopped
         depends_on:
             - spark-master
         environment:
@@ -233,3 +308,6 @@ volumes:
     neo4j-plugins:
     spark-data:
     minio-data:
+    app-vendor:
+    app-node-modules:
+    learning-analytics-deps:
