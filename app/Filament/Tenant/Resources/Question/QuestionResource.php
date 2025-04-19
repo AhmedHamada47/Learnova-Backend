@@ -21,9 +21,20 @@ class QuestionResource extends Resource
 
     protected static ?string $navigationGroup = 'Question Banks & Exams';
 
-    protected static ?string $label = 'Question';
+    public static function getNavigationLabel(): string
+    {
+        return __('question.question_bank');
+    }
 
-    protected static ?string $pluralLabel = 'Question Bank';
+    public static function getLabel(): string
+    {
+        return __('question.question');
+    }
+
+    public static function getPluralLabel(): string
+    {
+        return __('question.question_bank');
+    }
 
     protected static ?string $slug = 'question-bank';
 
@@ -37,7 +48,7 @@ class QuestionResource extends Resource
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('text')
-                    ->label('Question')
+                    ->label(__('question.text'))
                     ->limit(50)
                     ->tooltip(function (Tables\Columns\TextColumn $column): ?string {
                         $state = $column->getState();
@@ -47,28 +58,28 @@ class QuestionResource extends Resource
                         return $state;
                     })
                     ->description(fn (Question $record): string => match ($record->type) {
-                        QuestionType::MultipleChoice->value => 'Multiple Choice Question',
-                        QuestionType::TrueFalse->value => 'True or False Question',
-                        QuestionType::KeywordsEssay->value => 'Essay Question',
+                        QuestionType::MultipleChoice->value => __('question.multiple_choice'),
+                        QuestionType::TrueFalse->value => __('question.true_false'),
+                        QuestionType::KeywordsEssay->value => __('question.keywords_essay'),
                         default => '',
                     })
                     ->searchable(),
 
                 Tables\Columns\ImageColumn::make('image')
-                    ->label('Image')
+                    ->label(__('question.image'))
                     ->circular()
                     ->defaultImageUrl(fn (Question $record) => $record->getFirstMediaUrl('images') ?? null),
 
                 Tables\Columns\TextColumn::make('courseIdea.course.name')
-                    ->label('Material')
+                    ->label(__('question.course'))
                     ->searchable(),
 
                 Tables\Columns\TextColumn::make('courseIdea.name')
-                    ->label('Study Part')
+                    ->label(__('question.course_idea'))
                     ->searchable(),
 
                 Tables\Columns\TextColumn::make('hardness')
-                    ->label('Difficulty Level')
+                    ->label(__('question.hardness'))
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
                         '1' => 'success',
@@ -77,41 +88,39 @@ class QuestionResource extends Resource
                         default => 'gray',
                     })
                     ->formatStateUsing(fn (string $state): string => match ($state) {
-                        '1' => 'Easy',
-                        '2' => 'Medium',
-                        '3' => 'Hard',
+                        '1' => __('question.easy'),
+                        '2' => __('question.medium'),
+                        '3' => __('question.hard'),
                         default => $state,
                     }),
             ])
             ->filters([
                 Tables\Filters\SelectFilter::make('type')
                     ->options([
-                        QuestionType::MultipleChoice->value => 'Multiple Choice',
-                        QuestionType::TrueFalse->value => 'True/False',
-                        QuestionType::KeywordsEssay->value => 'Essay',
+                        QuestionType::MultipleChoice->value => __('question.multiple_choice'),
+                        QuestionType::TrueFalse->value => __('question.true_false'),
+                        QuestionType::KeywordsEssay->value => __('question.keywords_essay'),
                     ])
-                    ->label('Question Type'),
+                    ->label(__('question.type')),
 
                 Tables\Filters\SelectFilter::make('hardness')
                     ->options([
-                        '1' => 'Easy',
-                        '2' => 'Medium',
-                        '3' => 'Hard',
+                        '1' => __('question.easy'),
+                        '2' => __('question.medium'),
+                        '3' => __('question.hard'),
                     ])
-                    ->label('Difficulty Level'),
+                    ->label(__('question.hardness')),
 
                 Tables\Filters\SelectFilter::make('course_idea_id')
                     ->relationship('courseIdea', 'name')
                     ->searchable()
                     ->preload()
-                    ->label('Study Part'),
+                    ->label(__('question.course_idea')),
             ])
             ->actions([
-                Tables\Actions\ActionGroup::make([
-                    Tables\Actions\ViewAction::make(),
-                    Tables\Actions\EditAction::make(),
-                    Tables\Actions\DeleteAction::make(),
-                ])->label('Actions')->button(),
+                Tables\Actions\EditAction::make(),
+                Tables\Actions\ViewAction::make(),
+                Tables\Actions\DeleteAction::make(),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
@@ -139,6 +148,7 @@ class QuestionResource extends Resource
             'index' => Pages\ListQuestions::route('/'),
             'create' => Pages\CreateQuestion::route('/create'),
             'edit' => Pages\EditQuestion::route('/{record}/edit'),
+            'view' => Pages\ViewQuestion::route('/{record}'),
         ];
     }
 }

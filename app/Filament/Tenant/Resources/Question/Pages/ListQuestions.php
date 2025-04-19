@@ -14,13 +14,13 @@ class ListQuestions extends ListRecords
     {
         return [
             Actions\CreateAction::make()
-                ->label('Add Question')
+                ->label(__('question.add_question'))
                 ->icon('heroicon-o-plus'),
         ];
     }
 
     public function getTitle(): string
     {
-        return 'Question Bank';
+        return __('question.question_bank');
     }
 }

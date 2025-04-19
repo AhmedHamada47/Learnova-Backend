@@ -69,6 +69,18 @@ class Question extends Model implements HasMedia
     {
         return $this->belongsTo(CourseIdea::class);
     }
+
+    public function onlineExamStudentAnswers(): HasMany
+    {
+        return $this->hasMany(OnlineExamStudentAnswer::class);
+    }
+
+    public function offlineExamStudentAnswers(): HasMany
+    {
+        return $this->hasMany(OfflineExamStudentAnswer::class);
+    }
+
+
     public function registerMediaCollections(): void
     {
         $disk = app('tenant.filesystem.disk');
@@ -81,4 +93,6 @@ class Question extends Model implements HasMedia
             ->singleFile()
             ->useDisk($disk);
     }
+
+
 }
