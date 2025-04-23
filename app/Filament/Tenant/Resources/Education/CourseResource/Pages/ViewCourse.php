@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Filament\Resources\Education\CourseResource\Pages;
+namespace App\Filament\Tenant\Resources\Education\CourseResource\Pages;
 
-use App\Filament\Resources\Education\CourseResource;
+use App\Filament\Tenant\Resources\Education\CourseResource;
 use Filament\Actions;
 use Filament\Resources\Pages\ViewRecord;
 

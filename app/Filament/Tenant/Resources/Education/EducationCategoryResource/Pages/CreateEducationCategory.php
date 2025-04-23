@@ -8,4 +8,9 @@ use Filament\Resources\Pages\CreateRecord;
 class CreateEducationCategory extends CreateRecord
 {
     protected static string $resource = EducationCategoryResource::class;
+    
+    public function getTitle(): string
+    {
+        return __('filament/education.create_education_category');
+    }
 }

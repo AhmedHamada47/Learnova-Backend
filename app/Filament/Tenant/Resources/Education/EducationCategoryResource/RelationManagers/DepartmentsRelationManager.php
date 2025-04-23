@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Filament\Resources\Education\EducationCategoryResource\RelationManagers;
+namespace App\Filament\Tenant\Resources\Education\EducationCategoryResource\RelationManagers;
 
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -29,7 +29,7 @@ class DepartmentsRelationManager extends RelationManager
                     ->required(),
                 Forms\Components\Select::make('moderator_id')
                     ->label('Moderator')
-                    ->options(User::where('type', 'moderator')->pluck('name', 'id'))
+                    ->options(User::pluck('name', 'id'))
                     ->required()
                     ->searchable(),
             ]);

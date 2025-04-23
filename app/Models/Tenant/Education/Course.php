@@ -1,11 +1,12 @@
 <?php
-
 namespace App\Models\Tenant\Education;
+
 
 use App\Models\Tenant\Examination\OfflineExam;
 use App\Models\Tenant\Examination\OnlineExam;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -21,6 +22,16 @@ class Course extends Model implements HasMedia
         'educational_level_id',
         'educational_department_id',
     ];
+    
+    public function department(): BelongsTo
+    {
+        return $this->belongsTo(EducationDepartment::class, 'educational_department_id');
+    }
+
+    public function educationLevel(): BelongsTo
+    {
+        return $this->belongsTo(EducationLevel::class, 'educational_level_id');
+    }
     public function getImageAttribute(): string
     {
         // Check if the media relationship is already loaded
@@ -68,4 +79,15 @@ class Course extends Model implements HasMedia
             ->singleFile()
             ->useDisk($disk);
     }
+
+    // public function department(): BelongsTo
+    // {
+    //     return $this->belongsTo(EducationDepartment::class, 'educational_department_id');
+    // }
+
+    // public function educationLevel(): BelongsTo
+    // {
+    //     return $this->belongsTo(EducationLevel::class, 'educational_level_id');
+    // }
+
 }

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Filament\Resources\Education\EducationLevelResource\RelationManagers;
+namespace App\Filament\Tenant\Resources\Education\EducationLevelResource\RelationManagers;
 
 use App\Models\Tenant\Education\EducationDepartment;
 use Filament\Forms;

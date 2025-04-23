@@ -49,7 +49,7 @@ class PermissionsSeeder extends Seeder
         }, $roles);
 
         foreach ($roles as $roleName => $roleValue) {
-            $role= Role::create(['name' => $roleName, 'guard_name' => $roleValue['guard_name']]);
+            $role = Role::firstOrCreate(['name' => $roleName, 'guard_name' => $roleValue['guard_name']]);
             foreach ($roleValue['permissions'] as $permission) {
                 $role->givePermissionTo($permission);
             }
@@ -57,6 +57,8 @@ class PermissionsSeeder extends Seeder
 
         //assign roles to main user
         $user = \App\Models\Tenant\Users\User::first();
-        $user->assignRole('super-admin');
+        if ($user) {
+            $user->assignRole('super-admin');
+        }
     }
 }

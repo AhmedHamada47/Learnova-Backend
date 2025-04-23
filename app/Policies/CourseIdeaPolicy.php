@@ -2,7 +2,7 @@
 
 namespace App\Policies;
 
-use App\Models\Tenant\Education\EducationCategory;
+use App\Models\Tenant\Education\CourseIdea;
 use App\Models\Tenant\Users\User;
 use App\Models\Tenant\Education\Course;
 use App\Services\Tenant\Education\CourseService;
@@ -22,33 +22,30 @@ class CourseIdeaPolicy
 
     }
 
-    public function view(User $user, Course $course): bool
+    public function view(User $user, CourseIdea $idea): bool
     {
         $HasPermission = $user->hasPermissionTo('courses-ideas.view');
-        $TeachingId=CourseService::getTeacherCurrentCoursesIDs($user->id);
-        return $HasPermission && in_array($course->id,$TeachingId);
-
+        $TeachingId = CourseService::getTeacherCurrentCoursesIDs($user->id);
+        return $HasPermission && in_array($idea->course_id, $TeachingId);
     }
 
-    public function create(User $user, Course $course): bool
+    public function create(User $user): bool
     {
-        $HasPermission = $user->hasPermissionTo('courses-ideas.create');
-        $TeachingId=CourseService::getTeacherCurrentCoursesIDs($user->id);
-        return $HasPermission && in_array($course->id,$TeachingId);
+        return $user->hasPermissionTo('courses-ideas.create');
     }
 
-    public function update(User $user,Course $course): bool
+    public function update(User $user, CourseIdea $idea): bool
     {
         $HasPermission = $user->hasPermissionTo('courses-ideas.update');
-        $TeachingId=CourseService::getTeacherCurrentCoursesIDs($user->id);
-        return $HasPermission && in_array($course->id,$TeachingId);
+        $TeachingId = CourseService::getTeacherCurrentCoursesIDs($user->id);
+        return $HasPermission && in_array($idea->course_id, $TeachingId);
     }
 
-    public function delete(User $user, Course $course): bool
+    public function delete(User $user, CourseIdea $idea): bool
     {
         $HasPermission = $user->hasPermissionTo('courses-ideas.delete');
-        $TeachingId=CourseService::getTeacherCurrentCoursesIDs($user->id);
-        return $HasPermission && in_array($course->id,$TeachingId);
+        $TeachingId = CourseService::getTeacherCurrentCoursesIDs($user->id);
+        return $HasPermission && in_array($idea->course_id, $TeachingId);
     }
 }
 

@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Filament\Resources\Education;
+namespace App\Filament\Tenant\Resources\Education;
 
-use App\Filament\Resources\Education\CourseMaterialResource\Pages;
-use App\Filament\Resources\Education\CourseMaterialResource\RelationManagers;
+use App\Filament\Tenant\Resources\Education\CourseMaterialResource\Pages;
+use App\Filament\Tenant\Resources\Education\CourseMaterialResource\RelationManagers;
 use App\Models\Tenant\Education\CourseMaterial;
 use App\Models\Tenant\Education\Course;
 use App\Models\Tenant\Education\CourseIdea;
@@ -24,6 +24,28 @@ class CourseMaterialResource extends Resource
 
     protected static ?string $navigationGroup = 'Education Management';
     
+    public static function getModelLabel(): string
+    {
+        return __('filament/education.course_material');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('filament/education.course_materials');
+    }
+
+    protected static ?string $navigationLabel = null;
+
+    public static function getNavigationLabel(): string
+    {
+        return __('filament/education.course_materials');
+    }
+
+    public static function getNavigationGroup(): string
+    {
+        return __('filament/education.navigation_group');
+    }
+    
     protected static ?string $recordTitleAttribute = 'name';
 
     public static function form(Form $form): Form
@@ -31,51 +53,58 @@ class CourseMaterialResource extends Resource
         return $form
             ->schema([
                 Forms\Components\Select::make('course_id')
-                    ->label('Course')
+                    ->label(__('filament/education.course'))
                     ->options(Course::pluck('name', 'id'))
                     ->required()
                     ->searchable()
                     ->reactive()
                     ->afterStateUpdated(fn (callable $set) => $set('course_idea_id', null)),
                 Forms\Components\TextInput::make('name')
+                    ->label(__('filament/education.name'))
                     ->required()
                     ->maxLength(255),
                 Forms\Components\Select::make('type')
+                    ->label(__('filament/education.type'))
                     ->required()
                     ->options([
-                        CourseMaterialType::YoutubeVideo->value => 'YouTube Video',
-                        CourseMaterialType::Pdf->value => 'PDF',
-                        CourseMaterialType::Audio->value => 'Audio',
-                        CourseMaterialType::Text->value => 'Text',
-                        CourseMaterialType::Image->value => 'Image',
+                        CourseMaterialType::YoutubeVideo->value => __('filament/education.material_youtube'),
+                        CourseMaterialType::Pdf->value => __('filament/education.material_pdf'),
+                        CourseMaterialType::Audio->value => __('filament/education.material_audio'),
+                        CourseMaterialType::Text->value => __('filament/education.material_text'),
+                        CourseMaterialType::Image->value => __('filament/education.material_image'),
                     ])
                     ->reactive(),
                 Forms\Components\Textarea::make('description')
+                    ->label(__('filament/education.description'))
                     ->maxLength(65535)
                     ->columnSpanFull(),
                 Forms\Components\Textarea::make('text')
+                    ->label(__('filament/education.text'))
                     ->maxLength(65535)
                     ->columnSpanFull()
                     ->visible(fn (callable $get) => $get('type') === CourseMaterialType::Text->value),
                 Forms\Components\TextInput::make('duration_in_seconds')
+                    ->label(__('filament/education.duration_in_seconds'))
                     ->numeric()
                     ->visible(fn (callable $get) => in_array($get('type'), [
                         CourseMaterialType::YoutubeVideo->value,
                         CourseMaterialType::Audio->value,
                     ])),
                 Forms\Components\TextInput::make('number_of_pages')
+                    ->label(__('filament/education.number_of_pages'))
                     ->numeric()
                     ->visible(fn (callable $get) => $get('type') === CourseMaterialType::Pdf->value),
                 Forms\Components\TextInput::make('external_url')
+                    ->label(__('filament/education.external_url'))
                     ->url()
                     ->visible(fn (callable $get) => $get('type') === CourseMaterialType::YoutubeVideo->value),
                 Forms\Components\Select::make('user_id')
-                    ->label('Created By')
+                    ->label(__('filament/education.created_by'))
                     ->options(User::pluck('name', 'id'))
                     ->required()
                     ->searchable(),
                 Forms\Components\Select::make('course_idea_id')
-                    ->label('Course Idea')
+                    ->label(__('filament/education.course_idea'))
                     ->options(function (callable $get) {
                         $courseId = $get('course_id');
                         if (!$courseId) {
@@ -87,16 +116,19 @@ class CourseMaterialResource extends Resource
                     })
                     ->searchable()
                     ->preload(),
-                Forms\Components\SpatieMediaLibraryFileUpload::make('documents')
-                    ->collection('documents')
+                Forms\Components\FileUpload::make('documents')
+                    ->label(__('filament/education.documents'))
+                    ->directory('documents')
                     ->acceptedFileTypes(['application/pdf'])
                     ->visible(fn (callable $get) => $get('type') === CourseMaterialType::Pdf->value),
-                Forms\Components\SpatieMediaLibraryFileUpload::make('images')
-                    ->collection('images')
+                Forms\Components\FileUpload::make('images')
+                    ->label(__('filament/education.images'))
+                    ->directory('material-images')
                     ->image()
                     ->visible(fn (callable $get) => $get('type') === CourseMaterialType::Image->value),
-                Forms\Components\SpatieMediaLibraryFileUpload::make('Audios')
-                    ->collection('Audios')
+                Forms\Components\FileUpload::make('Audios')
+                    ->label(__('filament/education.audios'))
+                    ->directory('audios')
                     ->acceptedFileTypes(['audio/x-wav', 'audio/mpeg', 'audio/ogg', 'audio/wav', 'audio/mpeg3', 'audio/mp3'])
                     ->visible(fn (callable $get) => $get('type') === CourseMaterialType::Audio->value),
             ]);
@@ -107,8 +139,10 @@ class CourseMaterialResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('name')
+                    ->label(__('filament/education.name'))
                     ->searchable(),
                 Tables\Columns\TextColumn::make('type')
+                    ->label(__('filament/education.type'))
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
                         CourseMaterialType::YoutubeVideo->value => 'danger',
@@ -119,45 +153,51 @@ class CourseMaterialResource extends Resource
                         default => 'gray',
                     }),
                 Tables\Columns\TextColumn::make('course.name')
-                    ->label('Course')
+                    ->label(__('filament/education.course'))
                     ->searchable()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('courseIdea.name')
-                    ->label('Course Idea')
+                    ->label(__('filament/education.course_idea'))
                     ->searchable()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('user.name')
-                    ->label('Created By')
+                    ->label(__('filament/education.created_by'))
                     ->sortable(),
                 Tables\Columns\TextColumn::make('created_at')
+                    ->label(__('filament/education.created_at'))
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('updated_at')
+                    ->label(__('filament/education.updated_at'))
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 Tables\Filters\SelectFilter::make('course_id')
-                    ->label('Course')
+                    ->label(__('filament/education.course'))
                     ->options(Course::pluck('name', 'id')),
                 Tables\Filters\SelectFilter::make('type')
+                    ->label(__('filament/education.type'))
                     ->options([
-                        CourseMaterialType::YoutubeVideo->value => 'YouTube Video',
-                        CourseMaterialType::Pdf->value => 'PDF',
-                        CourseMaterialType::Audio->value => 'Audio',
-                        CourseMaterialType::Text->value => 'Text',
-                        CourseMaterialType::Image->value => 'Image',
+                        CourseMaterialType::YoutubeVideo->value => __('filament/education.material_youtube'),
+                        CourseMaterialType::Pdf->value => __('filament/education.material_pdf'),
+                        CourseMaterialType::Audio->value => __('filament/education.material_audio'),
+                        CourseMaterialType::Text->value => __('filament/education.material_text'),
+                        CourseMaterialType::Image->value => __('filament/education.material_image'),
                     ]),
             ])
             ->actions([
-                Tables\Actions\ViewAction::make(),
-                Tables\Actions\EditAction::make(),
+                Tables\Actions\ViewAction::make()
+                    ->label(__('filament/education.view')),
+                Tables\Actions\EditAction::make()
+                    ->label(__('filament/education.edit')),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+                    Tables\Actions\DeleteBulkAction::make()
+                        ->label(__('filament/education.delete')),
                 ]),
             ]);
     }

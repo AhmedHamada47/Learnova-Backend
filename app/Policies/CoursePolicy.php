@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Models\Tenant\Education\Course;
 use App\Models\Tenant\Users\User;
 use Illuminate\Auth\Access\HandlesAuthorization;
+use App\Services\Tenant\Education\CourseService;
 
 class CoursePolicy
 {
@@ -24,9 +25,7 @@ class CoursePolicy
 
     public function create(User $user): bool
     {
-        $HasPermission = $user->hasPermissionTo('educational-courses.create');
-        $TeachingId=CourseService::getTeacherCurrentCoursesIDs($user->id);
-        return $HasPermission && in_array($course->id,$TeachingId);
+        return $user->hasPermissionTo('educational-courses.create');
     }
 
     public function update(User $user, Course $course): bool

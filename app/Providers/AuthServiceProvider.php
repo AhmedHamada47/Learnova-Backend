@@ -1,7 +1,5 @@
 <?php
-
 namespace App\Providers;
-
 use App\Models\Tenant\Education\Course;
 use App\Models\Tenant\Education\CourseIdea;
 use App\Models\Tenant\Education\CourseMaterial;
@@ -26,7 +24,6 @@ use App\Policies\TeacherCoursePolicy;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
 use Illuminate\Support\Facades\Gate;
 use Spatie\Permission\Models\Role;
-
 class AuthServiceProvider extends ServiceProvider
 {
     /**
@@ -46,18 +43,15 @@ class AuthServiceProvider extends ServiceProvider
         EducationSemester::class => EducationSemesterPolicy::class,
         Question::class => QuestionPolicy::class,
         OnlineExam::class => OnlineExamPolicy::class,
-
         // Roles
         Role::class => RolePolicy::class,
     ];
-
     /**
      * Register any authentication / authorization services.
      */
     public function boot(): void
     {
         $this->registerPolicies();
-
         // Implicitly grant "Super Admin" role all permissions
         Gate::before(function ($user, $ability) {
             if ($user->hasRole('super-admin')) {

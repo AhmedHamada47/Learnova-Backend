@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Filament\Resources\Education\CourseResource\RelationManagers;
+namespace App\Filament\Tenant\Resources\Education\CourseResource\RelationManagers;
 
 use App\Models\Tenant\Users\User;
 use App\Models\Tenant\Education\EducationSemester;

@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Filament\Resources\Education;
+namespace App\Filament\Tenant\Resources\Education;
 
-use App\Filament\Resources\Education\EducationDepartmentResource\Pages;
-use App\Filament\Resources\Education\EducationDepartmentResource\RelationManagers;
+use App\Filament\Tenant\Resources\Education\EducationDepartmentResource\Pages;
+use App\Filament\Tenant\Resources\Education\EducationDepartmentResource\RelationManagers;
 use App\Models\Tenant\Education\EducationDepartment;
 use App\Models\Tenant\Education\EducationCategory;
 use App\Models\Tenant\Users\User;
@@ -21,6 +21,28 @@ class EducationDepartmentResource extends Resource
     protected static ?string $navigationIcon = 'heroicon-o-building-library';
 
     protected static ?string $navigationGroup = 'Education Management';
+
+    public static function getModelLabel(): string
+    {
+        return __('filament/education.education_department');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('filament/education.education_departments');
+    }
+
+    protected static ?string $navigationLabel = null;
+
+    public static function getNavigationLabel(): string
+    {
+        return __('filament/education.education_departments');
+    }
+
+    public static function getNavigationGroup(): string
+    {
+        return __('filament/education.navigation_group');
+    }
     
     protected static ?string $recordTitleAttribute = 'name';
 
@@ -29,21 +51,24 @@ class EducationDepartmentResource extends Resource
         return $form
             ->schema([
                 Forms\Components\Select::make('educational_category_id')
-                    ->label('Category')
+                    ->label(__('filament/education.category'))
                     ->options(EducationCategory::pluck('name', 'id'))
                     ->required()
                     ->searchable(),
                 Forms\Components\TextInput::make('name')
+                    ->label(__('filament/education.name'))
                     ->required()
                     ->maxLength(255),
                 Forms\Components\TextInput::make('code')
+                    ->label(__('filament/education.code'))
                     ->required()
                     ->maxLength(255),
                 Forms\Components\ColorPicker::make('color')
+                    ->label(__('filament/education.color'))
                     ->required(),
                 Forms\Components\Select::make('moderator_id')
-                    ->label('Moderator')
-                    ->options(User::where('type', 'moderator')->pluck('name', 'id'))
+                    ->label(__('filament/education.moderator'))
+                    ->options(User::pluck('name', 'id'))
                     ->required()
                     ->searchable(),
             ]);
@@ -54,37 +79,45 @@ class EducationDepartmentResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('name')
+                    ->label(__('filament/education.name'))
                     ->searchable(),
                 Tables\Columns\TextColumn::make('code')
+                    ->label(__('filament/education.code'))
                     ->searchable(),
-                Tables\Columns\ColorColumn::make('color'),
+                Tables\Columns\ColorColumn::make('color')
+                    ->label(__('filament/education.color')),
                 Tables\Columns\TextColumn::make('category.name')
-                    ->label('Category')
+                    ->label(__('filament/education.category'))
                     ->sortable(),
                 Tables\Columns\TextColumn::make('moderator.name')
-                    ->label('Moderator')
+                    ->label(__('filament/education.moderator'))
                     ->sortable(),
                 Tables\Columns\TextColumn::make('created_at')
+                    ->label(__('filament/education.created_at'))
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('updated_at')
+                    ->label(__('filament/education.updated_at'))
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 Tables\Filters\SelectFilter::make('educational_category_id')
-                    ->label('Category')
+                    ->label(__('filament/education.category'))
                     ->options(EducationCategory::pluck('name', 'id')),
             ])
             ->actions([
-                Tables\Actions\ViewAction::make(),
-                Tables\Actions\EditAction::make(),
+                Tables\Actions\ViewAction::make()
+                    ->label(__('filament/education.view')),
+                Tables\Actions\EditAction::make()
+                    ->label(__('filament/education.edit')),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+                    Tables\Actions\DeleteBulkAction::make()
+                        ->label(__('filament/education.delete')),
                 ]),
             ]);
     }

@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Filament\Resources\Education\CourseIdeaResource\Pages;
+namespace App\Filament\Tenant\Resources\Education\CourseIdeaResource\Pages;
 
-use App\Filament\Resources\Education\CourseIdeaResource;
+use App\Filament\Tenant\Resources\Education\CourseIdeaResource;
 use Filament\Actions;
 use Filament\Resources\Pages\ListRecords;
 
@@ -13,7 +13,13 @@ class ListCourseIdeas extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            Actions\CreateAction::make(),
+            Actions\CreateAction::make()
+                ->label(__('filament/education.create')),
         ];
+    }
+    
+    public function getTitle(): string
+    {
+        return __('filament/education.list_course_ideas');
     }
 }
