@@ -7,9 +7,12 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-class Question extends Model
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
+
+class Question extends Model implements HasMedia
 {
-    use HasFactory;
+    use HasFactory, InteractsWithMedia;
 
     protected $fillable = [
         'id',
@@ -66,6 +69,18 @@ class Question extends Model
     {
         return $this->belongsTo(CourseIdea::class);
     }
+
+    public function onlineExamStudentAnswers(): HasMany
+    {
+        return $this->hasMany(OnlineExamStudentAnswer::class);
+    }
+
+    public function offlineExamStudentAnswers(): HasMany
+    {
+        return $this->hasMany(OfflineExamStudentAnswer::class);
+    }
+
+
     public function registerMediaCollections(): void
     {
         $disk = app('tenant.filesystem.disk');
@@ -78,4 +93,6 @@ class Question extends Model
             ->singleFile()
             ->useDisk($disk);
     }
+
+
 }
