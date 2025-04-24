@@ -23,7 +23,7 @@ services:
             - neo4j
             - minio
         ports:
-            - "8000:80"
+            - "8002:80"
         environment:
             APP_ENV: ${APP_ENV:-local}
             APP_DEBUG: ${APP_DEBUG:-true}
@@ -62,7 +62,7 @@ services:
             - ./learning-analytics/data:/app/data:cached
             - learning-analytics-deps:/app/deps
         ports:
-            - "8001:8000"  # Expose FastAPI port
+            - "8001:8001"  # Expose FastAPI port
         environment:
             KAFKA_BOOTSTRAP_SERVERS: kafka:9092
             SPARK_MASTER_URL: spark://spark-master:7077
