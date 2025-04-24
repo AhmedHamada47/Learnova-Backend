@@ -1,162 +1,143 @@
-# Learning Analytics Service
+# GP-ESS Learning Analytics Service
 
-This service is part of the GP-ESS (Educational Support System) project. It analyzes student performance data, identifies learning patterns through machine learning, and provides actionable insights to educators.
+An advanced learning analytics service for the GP-ESS educational platform that provides insights into student performance and personalized learning recommendations.
 
 ## Overview
 
-The Learning Analytics Service:
+The GP-ESS Learning Analytics Service uses machine learning to analyze student performance data and provide actionable insights for teachers and adaptive learning experiences for students. It integrates with the main GP-ESS platform through change data capture (CDC) from PostgreSQL databases to track student activities in real time.
 
-1. **Consumes** student performance data from Kafka topics (populated by Debezium)
-2. **Processes** the data using PySpark to calculate feature matrices
-3. **Identifies** patterns of student weaknesses using unsupervised learning
-4. **Stores** results in Neo4j as a knowledge graph
-5. **Updates** features and models incrementally
-6. **Saves** raw data for batch processing
-7. **Exposes** API endpoints for model access
-8. **Stores** trained models in MinIO
+## Key Components
 
-## Architecture
+### Machine Learning Models
 
-- **Kafka Consumer**: Reads data from Debezium-populated Kafka topics
-- **Spark Processor**: Transforms raw data into features and applies the model
-- **Neo4j Writer**: Stores data and results in Neo4j graph database
-- **Student Weakness Identifier Model**: Incremental learning model to identify student weakness patterns
-- **FastAPI Service**: Exposes API endpoints for model access
-- **MinIO Storage**: Stores trained models for persistence and versioning
-- **Batch Processor**: Weekly processing of unprocessed data
+1. **Student Weakness Identifier** - Identifies patterns of weaknesses across students using unsupervised learning
+   - Groups students with similar performance issues
+   - Identifies specific concepts students struggle with
+   - Provides targeted recommendations for educators
 
-## Setup and Deployment
+2. **Quiz Recommender** - Generates personalized quiz recommendations based on student performance
+   - Tailors content difficulty to student ability
+   - Focuses on areas needing improvement
+   - Balances learning progression with knowledge reinforcement
 
-The service is containerized and part of the docker-compose file. To build and run:
+### Infrastructure
 
-```bash
-# Build and start the entire stack
-docker-compose up -d
+- **FastAPI Service** - Provides REST API endpoints for model predictions
+- **ETL Pipeline** - Processes data from Kafka streams via CDC from tenant databases
+- **Neo4j Database** - Stores relationships and patterns for analytics
+- **MinIO Storage** - Persists trained models and performance data
+- **Spark Processing** - Handles distributed data processing for large datasets
 
-# View logs for the Learning Analytics Service
-docker-compose logs -f learning-analytics
+## System Architecture
+
+```
+┌─────────────────┐     ┌──────────────┐     ┌────────────────┐
+│ Tenant Database │────▶│ CDC (Debezium)│────▶│ Kafka Streams  │
+└─────────────────┘     └──────────────┘     └────────────────┘
+                                                      │
+                                                      ▼
+┌─────────────────┐     ┌──────────────┐     ┌────────────────┐
+│ FastAPI Service │◀────│ ML Models    │◀────│ Spark Processor│
+└─────────────────┘     └──────────────┘     └────────────────┘
+        │                      │                     │
+        │                      │                     │
+        ▼                      ▼                     ▼
+┌─────────────────┐     ┌──────────────┐     ┌────────────────┐
+│ GP-ESS Platform │     │ Neo4j Graph  │     │ MinIO Storage  │
+└─────────────────┘     └──────────────┘     └────────────────┘
 ```
 
-## Data Flow
+## Getting Started
 
-### Input Data
+### Prerequisites
 
-The Learning Analytics Service consumes data from the following Kafka topics:
+- Docker and Docker Compose
+- Neo4j Graph Database
+- Apache Kafka
+- Apache Spark
+- MinIO Object Storage
+- PostgreSQL with logical replication enabled
 
-- `tenant{id}.public.questions`
-- `tenant{id}.public.static_questions`
-- `tenant{id}.public.choices`
-- `tenant{id}.public.exam_items`
-- `tenant{id}.public.course_ideas`
-- `tenant{id}.public.online_passed_exams`
-- `tenant{id}.public.random_questions_groups`
-- `tenant{id}.public.online_exam_student_answers`
+### Installation
 
-### Processing Pipeline
+1. Clone the repository
+   ```bash
+   git clone https://github.com/yourusername/gp-ess-learning-analytics.git
+   cd gp-ess-learning-analytics
+   ```
 
-1. Raw data is consumed from Kafka and saved to Neo4j with `processed` flag
-2. Data is processed and transformed into a student-course_idea performance matrix
-3. Features are calculated for each student-course_idea pair
-4. Clustering is applied to identify groups of students with similar weaknesses
-5. Weakness patterns are identified and stored in Neo4j
-6. Models are saved to MinIO for persistence and versioning
-7. Unprocessed data is batch processed weekly
+2. Configure environment variables
+   ```bash
+   cp .env.example .env
+   # Edit .env file with your configuration settings
+   ```
 
-### Neo4j Graph Structure
+3. Start the services
+   ```bash
+   docker-compose up -d
+   ```
 
-The resulting knowledge graph in Neo4j has the following structure:
+### Usage
 
-- `Student` nodes: Representing individual students
-- `CourseIdea` nodes: Representing educational concepts
-- `Question` nodes: Representing assessment questions
-- `WeaknessPattern` nodes: Representing identified patterns of weaknesses
-- `RawData` nodes: Representing raw data for batch processing
-- Relationships:
-  - `ANSWERED` between Student and Question
-  - `BELONGS_TO_CONCEPT` between Question and CourseIdea
-  - `HAS_WEAKNESS` between Student and WeaknessPattern
-  - `INVOLVES_CONCEPT` between WeaknessPattern and CourseIdea
-  - `BELONGS_TO` between Student/Question/CourseIdea/WeaknessPattern/RawData and Tenant
+#### API Endpoints
 
-## API Endpoints
+- **Student Weakness Identification**
+  - `POST /api/identify-weaknesses`
+  - `GET /api/weakness-patterns/{tenant_id}`
 
-The FastAPI service exposes the following endpoints:
+- **Quiz Recommendations**
+  - `POST /api/recommend-quiz`
+  - `GET /api/quiz-recommendations/{student_id}`
 
-- **GET** `/api/health`: Health check endpoint
-- **POST** `/api/process-data`: Process student data and save it to Neo4j
-- **POST** `/api/identify-weaknesses`: Identify weakness patterns in student performance data
-- **GET** `/api/weakness-patterns/{tenant_id}`: Get weakness patterns for a tenant from Neo4j
+- **Data Processing**
+  - `POST /api/process-data`
 
-## Incremental Learning
+## Documentation
 
-The Student Weakness Identifier model supports incremental learning:
+Detailed documentation for each component is available in the `/docs` directory:
 
-1. The model is initially trained on available data
-2. New data can be incorporated without retraining the entire model
-3. The model tracks the amount of data it has seen
-4. When significant new data arrives, a full retraining is triggered
-5. Data and patterns can be flagged for special processing or review
+- [Student Weakness Identifier](docs/weakness_identifier.md)
+- [Quiz Recommender](docs/quiz_recommender.md)
 
-## Batch Processing
+## Development
 
-Raw data is saved to Neo4j with the following flags:
+### Project Structure
 
-- `processed`: Whether the data has been processed
-- `flagged`: Whether the data has been flagged for review
-
-Batch processing runs weekly to:
-
-1. Retrieve unprocessed data from Neo4j
-2. Process the data through the normal pipeline
-3. Mark the data as processed
-4. Update features and models with the new data
-
-## Configuration
-
-The service can be configured through environment variables:
-
-- `KAFKA_BOOTSTRAP_SERVERS`: Kafka connection string (default: `kafka:9092`)
-- `SPARK_MASTER_URL`: Spark master URL (default: `spark://spark-master:7077`)
-- `NEO4J_URI`: Neo4j connection URI (default: `bolt://neo4j:7687`)
-- `NEO4J_USERNAME`: Neo4j username (default: `neo4j`)
-- `NEO4J_PASSWORD`: Neo4j password (default: `password`)
-- `NEO4J_DATABASE`: Neo4j database name (default: `neo4j`)
-- `MINIO_ENDPOINT`: MinIO endpoint (default: `minio`)
-- `MINIO_PORT`: MinIO port (default: `9000`)
-- `MINIO_ACCESS_KEY`: MinIO access key (default: `minioadmin`)
-- `MINIO_SECRET_KEY`: MinIO secret key (default: `minioadmin`)
-- `MINIO_USE_SSL`: Whether to use SSL for MinIO (default: `false`)
-- `MINIO_MODEL_BUCKET`: MinIO bucket for models (default: `models`)
-- `FASTAPI_HOST`: FastAPI host (default: `0.0.0.0`)
-- `FASTAPI_PORT`: FastAPI port (default: `8000`)
-- `FASTAPI_DEBUG`: Whether to run FastAPI in debug mode (default: `true`)
-- `SAVE_RAW_DATA`: Whether to save raw data in Neo4j for batch processing (default: `true`)
-- `BATCH_PROCESSING_INTERVAL`: Batch processing interval in seconds (default: 7 days)
-- `BATCH_PROCESSING_MAX_RECORDS`: Maximum records to process in one batch (default: 1000)
-
-Additional configuration can be found in `src/config.py`.
-
-## Running the Service
-
-To start the service, run:
-
-```bash
-# Run with the startup script
-python src/start_service.py
-
-# Or run the components separately
-python src/scripts/check_neo4j_database.py  # Check and initialize Neo4j database
-python src/main.py                         # Start data processing service
-python src/api_service.py                  # Start API service
+```
+gp-ess-learning-analytics/
+├── docs/               # Documentation
+├── src/                # Source code
+│   ├── models/         # ML models
+│   │   ├── quiz_recommender/
+│   │   └── weakness_identifier.py
+│   ├── api_service.py  # FastAPI service
+│   ├── config.py       # Configuration settings
+│   ├── kafka_consumer.py
+│   ├── main.py         # ETL pipeline
+│   ├── minio_client.py
+│   ├── neo4j_writer.py
+│   ├── spark_processor.py
+│   └── start_service.py
+├── Dockerfile
+└── requirements.txt
 ```
 
-## Troubleshooting
+### Adding a New Model
 
-Common issues and solutions:
+1. Create a new model file in `src/models/`
+2. Implement model training and prediction logic
+3. Add appropriate API endpoints in `api_service.py`
+4. Update documentation in `docs/`
+5. Add appropriate tests
 
-- **Kafka connection errors**: Ensure Kafka and Zookeeper are running
-- **Spark connection errors**: Check Spark master and worker logs
-- **Neo4j errors**: Ensure Neo4j is running and credentials are correct
-- **No data in Neo4j**: Verify Debezium connectors are running and topics exist
-- **MinIO errors**: Ensure MinIO is running and bucket exists
-- **API service not responding**: Check API service logs and ensure service is running
+## Technologies Used
+
+- **Python 3.8+**
+- **FastAPI** - Web framework for APIs
+- **Apache Kafka** - Event streaming platform
+- **Apache Spark** - Distributed computing
+- **Neo4j** - Graph database
+- **scikit-learn** - Machine learning algorithms
+- **pandas** - Data manipulation
+- **MinIO** - Object storage
+- **Docker** - Containerization
