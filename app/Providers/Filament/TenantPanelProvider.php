@@ -22,6 +22,7 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
 use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
+use App\Filament\Components\LanguageSwitcher;
 
 class TenantPanelProvider extends PanelProvider
 {
@@ -69,6 +70,13 @@ class TenantPanelProvider extends PanelProvider
             ->breadcrumbs(true)
             ->maxContentWidth('full')
             ->sidebarCollapsibleOnDesktop()
-            ->spa();
+            ->spa()
+            ->renderHook(
+                'panels::global-search.after',
+                fn () => view('filament-components.language-switcher', [
+                    'currentLocale' => app()->getLocale(),
+                    'locales' => config('app.locales'),
+                ])
+            );
     }
 }

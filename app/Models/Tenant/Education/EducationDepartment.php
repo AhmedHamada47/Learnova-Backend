@@ -44,6 +44,6 @@ class EducationDepartment extends Model
      */
     public function courses(): HasMany
     {
-        return $this->hasMany(Course::class);
+        return $this->hasMany(Course::class, 'educational_department_id');
     }
 }

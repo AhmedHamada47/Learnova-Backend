@@ -8,4 +8,5 @@ return [
     App\Providers\Filament\TenantPanelProvider::class,
     App\Providers\TenantFilesystemServiceProvider::class,
     App\Providers\EventServiceProvider::class,
+    App\Providers\FilamentTranslationServiceProvider::class,
 ];

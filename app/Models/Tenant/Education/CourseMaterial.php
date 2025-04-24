@@ -26,6 +26,9 @@ class CourseMaterial extends Model implements HasMedia
         'course_idea_id',
         'user_id',
         'course_id',
+        'documents',
+        'images',
+        'Audios',
     ];
     public function getDocumentAttribute(): string|null
     {

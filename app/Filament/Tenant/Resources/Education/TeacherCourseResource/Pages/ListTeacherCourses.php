@@ -13,7 +13,13 @@ class ListTeacherCourses extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            Actions\CreateAction::make(),
+            Actions\CreateAction::make()
+                ->label(__('filament/education.create')),
         ];
+    }
+    
+    public function getTitle(): string
+    {
+        return __('filament/education.list_teacher_courses');
     }
 }

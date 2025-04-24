@@ -5,7 +5,9 @@ use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Session;
 use Illuminate\Validation\ValidationException;
 use Stancl\Tenancy\Middleware\CheckTenantForMaintenanceMode;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
@@ -80,6 +82,20 @@ return Application::configure(basePath: dirname(__DIR__))
 //            return response()->view('errors.404', [], 404);
         });
 
+        $exceptions->render(function (\Symfony\Component\Translation\Exception\InvalidArgumentException $e, $request) {
+            // Handle translation exceptions gracefully
+            // Reset the locale to English (default) and clear any problematic cookies/session data
+            App::setLocale('en');
+            Session::forget('locale');
+            setcookie('filament_language_switch_locale', '', time() - 3600, '/');
+            
+            if ($request->expectsJson()) {
+                return json_response(success: false, message: 'A translation error occurred. Your language has been reset to English.', code: 500);
+            }
+            
+            return redirect()->back()->with('error', 'A translation error occurred. Your language has been reset to English.');
+        });
+        
         $exceptions->render(function (\Exception $e, $request) {
             if ($request->expectsJson()) {
                 return json_response(success: false, message: $e->getMessage(), code: 500);

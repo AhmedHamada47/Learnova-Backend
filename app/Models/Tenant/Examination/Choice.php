@@ -10,6 +10,8 @@ class Choice extends Model
 {
     use HasFactory;
 
+    protected $table = 'choices';
+
     protected $fillable = [
         'text',
         'is_correct',

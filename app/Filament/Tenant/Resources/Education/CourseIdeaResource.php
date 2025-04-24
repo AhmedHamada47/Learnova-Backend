@@ -23,6 +23,28 @@ class CourseIdeaResource extends Resource
 
     protected static ?string $navigationGroup = 'Education Management';
     
+    public static function getModelLabel(): string
+    {
+        return __('filament/education.course_idea');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('filament/education.course_ideas');
+    }
+
+    protected static ?string $navigationLabel = null;
+
+    public static function getNavigationLabel(): string
+    {
+        return __('filament/education.course_ideas');
+    }
+
+    public static function getNavigationGroup(): string
+    {
+        return __('filament/education.navigation_group');
+    }
+    
     protected static ?string $recordTitleAttribute = 'name';
 
     public static function form(Form $form): Form
@@ -30,30 +52,32 @@ class CourseIdeaResource extends Resource
         return $form
             ->schema([
                 Forms\Components\Select::make('course_id')
-                    ->label('Course')
+                    ->label(__('filament/education.course'))
                     ->options(Course::pluck('name', 'id'))
                     ->required()
                     ->searchable(),
                 Forms\Components\TextInput::make('name')
+                    ->label(__('filament/education.name'))
                     ->required()
                     ->maxLength(255),
                 Forms\Components\TextInput::make('order')
+                    ->label(__('filament/education.order'))
                     ->required()
                     ->numeric()
                     ->default(1),
                 Forms\Components\Select::make('user_id')
-                    ->label('Created By')
+                    ->label(__('filament/education.created_by'))
                     ->options(User::pluck('name', 'id'))
                     ->required()
                     ->searchable(),
                 Forms\Components\DateTimePicker::make('explained_at')
-                    ->label('Explained At'),
+                    ->label(__('filament/education.explained_at')),
                 Forms\Components\Select::make('explained_by')
-                    ->label('Explained By')
+                    ->label(__('filament/education.explained_by'))
                     ->options(User::pluck('name', 'id'))
                     ->searchable(),
                 Forms\Components\Select::make('explained_in_semester_id')
-                    ->label('Explained In Semester')
+                    ->label(__('filament/education.explained_in_semester'))
                     ->options(EducationSemester::pluck('name', 'id'))
                     ->searchable(),
             ]);
@@ -64,43 +88,48 @@ class CourseIdeaResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('name')
+                    ->label(__('filament/education.name'))
                     ->searchable(),
                 Tables\Columns\TextColumn::make('order')
+                    ->label(__('filament/education.order'))
                     ->sortable(),
                 Tables\Columns\TextColumn::make('course.name')
-                    ->label('Course')
+                    ->label(__('filament/education.course'))
                     ->sortable()
                     ->searchable(),
                 Tables\Columns\TextColumn::make('user.name')
-                    ->label('Created By')
+                    ->label(__('filament/education.created_by'))
                     ->sortable(),
                 Tables\Columns\TextColumn::make('explained_at')
+                    ->label(__('filament/education.explained_at'))
                     ->dateTime()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('explainedBy.name')
-                    ->label('Explained By')
+                    ->label(__('filament/education.explained_by'))
                     ->sortable(),
                 Tables\Columns\TextColumn::make('semester.name')
-                    ->label('Semester')
+                    ->label(__('filament/education.semester'))
                     ->sortable(),
                 Tables\Columns\TextColumn::make('created_at')
+                    ->label(__('filament/education.created_at'))
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('updated_at')
+                    ->label(__('filament/education.updated_at'))
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 Tables\Filters\SelectFilter::make('course_id')
-                    ->label('Course')
+                    ->label(__('filament/education.course'))
                     ->options(Course::pluck('name', 'id')),
                 Tables\Filters\SelectFilter::make('explained_in_semester_id')
-                    ->label('Semester')
+                    ->label(__('filament/education.semester'))
                     ->options(EducationSemester::pluck('name', 'id')),
                 Tables\Filters\Filter::make('is_explained')
-                    ->label('Explanation Status')
+                    ->label(__('filament/education.explanation_status'))
                     ->query(function (Builder $query, array $data) {
                         return $query->when(
                             $data['isExplained'] ?? null,
@@ -114,31 +143,33 @@ class CourseIdeaResource extends Resource
                     ->form([
                         Forms\Components\Select::make('isExplained')
                             ->options([
-                                true => 'Explained',
-                                false => 'Not Explained',
+                                true => __('filament/education.explained'),
+                                false => __('filament/education.not_explained'),
                             ])
-                            ->placeholder('All'),
+                            ->placeholder(__('filament/education.all')),
                     ])
             ])
             ->actions([
-                Tables\Actions\ViewAction::make(),
-                Tables\Actions\EditAction::make(),
+                Tables\Actions\ViewAction::make()
+                    ->label(__('filament/education.view')),
+                Tables\Actions\EditAction::make()
+                    ->label(__('filament/education.edit')),
                 Tables\Actions\Action::make('markAsExplained')
-                    ->label('Mark as Explained')
+                    ->label(__('filament/education.mark_as_explained'))
                     ->icon('heroicon-o-check')
                     ->color('success')
                     ->form([
                         Forms\Components\DateTimePicker::make('explained_at')
-                            ->label('Explained At')
+                            ->label(__('filament/education.explained_at'))
                             ->required()
                             ->default(now()),
                         Forms\Components\Select::make('explained_by')
-                            ->label('Explained By')
+                            ->label(__('filament/education.explained_by'))
                             ->options(User::pluck('name', 'id'))
                             ->required()
                             ->searchable(),
                         Forms\Components\Select::make('explained_in_semester_id')
-                            ->label('Explained In Semester')
+                            ->label(__('filament/education.explained_in_semester'))
                             ->options(EducationSemester::pluck('name', 'id'))
                             ->required()
                             ->searchable(),
@@ -154,23 +185,24 @@ class CourseIdeaResource extends Resource
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+                    Tables\Actions\DeleteBulkAction::make()
+                        ->label(__('filament/education.delete')),
                     Tables\Actions\BulkAction::make('markMultipleAsExplained')
-                        ->label('Mark as Explained')
+                        ->label(__('filament/education.mark_as_explained'))
                         ->icon('heroicon-o-check')
                         ->color('success')
                         ->form([
                             Forms\Components\DateTimePicker::make('explained_at')
-                                ->label('Explained At')
+                                ->label(__('filament/education.explained_at'))
                                 ->required()
                                 ->default(now()),
                             Forms\Components\Select::make('explained_by')
-                                ->label('Explained By')
+                                ->label(__('filament/education.explained_by'))
                                 ->options(User::pluck('name', 'id'))
                                 ->required()
                                 ->searchable(),
                             Forms\Components\Select::make('explained_in_semester_id')
-                                ->label('Explained In Semester')
+                                ->label(__('filament/education.explained_in_semester'))
                                 ->options(EducationSemester::pluck('name', 'id'))
                                 ->required()
                                 ->searchable(),
