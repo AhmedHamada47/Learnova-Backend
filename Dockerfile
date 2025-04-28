@@ -73,7 +73,8 @@ RUN chown -R www-data:www-data /var/www/storage /var/www/bootstrap/cache \
 
 RUN php artisan config:cache \
     && php artisan route:cache \
-    && php artisan view:cache \
+    && php artisan optimize:clear \
+    && php artisan optimize \
     && php artisan storage:link
 
 # Expose port 80
