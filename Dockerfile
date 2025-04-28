@@ -68,6 +68,16 @@ COPY docker/supervisor/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 RUN mkdir -p /var/run/supervisor /var/log/supervisor \
     && chmod 755 /var/run/supervisor
 
+RUN chown -R www-data:www-data /var/www/storage /var/www/bootstrap/cache \
+    && chmod -R 775 /var/www/storage /var/www/bootstrap/cache \
+
+RUN php artisan config:cache \
+    && php artisan route:cache \
+    && php artisan view:cache \
+    && php artisan optimize:clear \
+    && php artisan optimize \
+    && php artisan storage:link
+
 # Expose port 80
 EXPOSE 80
 
