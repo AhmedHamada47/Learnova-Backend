@@ -9,6 +9,7 @@ use App\Services\Tenant\CDC\CdcConnectorService;
 use BezhanSalleh\FilamentLanguageSwitch\LanguageSwitch;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -29,6 +30,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        if ($this->app->environment('production')||$this->app->environment('development')) {
+            URL::forceScheme('https');
+        }
         Gate::Policy("ExamCategory", ExamCategoryPolicy::class);
         Gate::Policy("OfflineExam", OfflineExamPolicy::class);
         Gate::Policy("OnlineExam", OnlineExamPolicy::class);
@@ -42,7 +46,7 @@ class AppServiceProvider extends ServiceProvider
                 ])
                 ->visible(true) // Make the switch visible
                 ->circular(false) // Make the switch rectangular
-                ->displayLocale('en'); // Display locale names in English 
+                ->displayLocale('en'); // Display locale names in English
         });
 
         if ($this->app->runningInConsole() &&
