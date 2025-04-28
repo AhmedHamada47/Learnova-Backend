@@ -19,16 +19,31 @@ return Application::configure(basePath: dirname(__DIR__))
         using: function (){
             $centralDomains = config('tenancy.central_domains');
 
-            foreach($centralDomains as $domain):
-                //web routes for central
-                Route::middleware(['web','throttle:60,1'])
-                    ->domain($domain)
-                    ->group(base_path('routes/web.php'));
-                //api routes for central
-                Route::middleware(['api','throttle:60,1'])
-                    ->domain($domain)
-                    ->group(base_path('routes/api.php'));
-            endforeach;
+//            foreach($centralDomains as $domain):
+//                //web routes for central
+//                Route::middleware(['web','throttle:60,1'])
+//                    ->domain($domain)
+//                    ->group(base_path('routes/web.php'));
+//                //api routes for central
+//                Route::middleware(['api','throttle:60,1'])
+//                    ->domain($domain)
+//                    ->group(base_path('routes/api.php'));
+//            endforeach;
+            Route::middleware(['web','throttle:60,1'])
+                ->group(function () use ($centralDomains) {
+                    foreach($centralDomains as $domain):
+                        Route::domain($domain)
+                            ->group(base_path('routes/web.php'));
+                    endforeach;
+                });
+
+            Route::middleware(['api','throttle:60,1'])
+                ->group(function () use ($centralDomains) {
+                    foreach($centralDomains as $domain):
+                        Route::domain($domain)
+                            ->group(base_path('routes/api.php'));
+                    endforeach;
+                });
             //web routes for tenant
             Route::middleware(['web','throttle:60,1',CheckTenantForMaintenanceMode::class])->group(base_path('routes/tenant.php'));
             //api routes for tenant
@@ -88,14 +103,14 @@ return Application::configure(basePath: dirname(__DIR__))
             App::setLocale('en');
             Session::forget('locale');
             setcookie('filament_language_switch_locale', '', time() - 3600, '/');
-            
+
             if ($request->expectsJson()) {
                 return json_response(success: false, message: 'A translation error occurred. Your language has been reset to English.', code: 500);
             }
-            
+
             return redirect()->back()->with('error', 'A translation error occurred. Your language has been reset to English.');
         });
-        
+
         $exceptions->render(function (\Exception $e, $request) {
             if ($request->expectsJson()) {
                 return json_response(success: false, message: $e->getMessage(), code: 500);

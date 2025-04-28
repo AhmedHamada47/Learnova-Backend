@@ -8,7 +8,7 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-// Modify the main language switch route
+// Language switch route with domain-specific naming
 Route::get('language/{locale}', function ($locale) {
     // Only allow valid locales (either in config or our allowed list)
     $allowedLocales = ['en', 'ar'];
@@ -24,12 +24,12 @@ Route::get('language/{locale}', function ($locale) {
     }
 
     return redirect()->back();
-})->name('locale.change');  // Changed from 'locale.switch'
+})->name('locale.change.' . request()->getHost());
 
 // Alias route for compatibility with different naming
 Route::get('language-switch/{locale}', function ($locale) {
-    return redirect()->route('locale.change', ['locale' => $locale]);
-})->name('language.switch');
+    return redirect()->route('locale.change.' . request()->getHost(), ['locale' => $locale]);
+})->name('language.switch.' . request()->getHost());
 
 // Generate the event required by FilamentLanguageSwitch
 Route::get('filament-language-switch/{locale}', function ($locale) {
@@ -49,4 +49,4 @@ Route::get('filament-language-switch/{locale}', function ($locale) {
     }
 
     return redirect()->back();
-})->name('filament.language.switch');
+})->name('filament.language.switch.' . request()->getHost());
