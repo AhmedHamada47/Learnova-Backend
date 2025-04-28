@@ -8,11 +8,11 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-// Create a route for both our custom language switch and the FilamentLanguageSwitch package
+// Modify the main language switch route
 Route::get('language/{locale}', function ($locale) {
     // Only allow valid locales (either in config or our allowed list)
     $allowedLocales = ['en', 'ar'];
-    
+
     if (array_key_exists($locale, config('app.locales')) || in_array($locale, $allowedLocales)) {
         // Validate that the locale is a simple string (no weird encoded values)
         if (strlen($locale) <= 10 && preg_match('/^[a-z]{2}(-[A-Z]{2})?$/', $locale)) {
@@ -22,20 +22,20 @@ Route::get('language/{locale}', function ($locale) {
             cookie()->queue(cookie()->forever('filament_language_switch_locale', $locale));
         }
     }
-    
-    return redirect()->back();
-})->name('locale.switch');
 
-// Alias route for compatibility
+    return redirect()->back();
+})->name('locale.change');  // Changed from 'locale.switch'
+
+// Alias route for compatibility with different naming
 Route::get('language-switch/{locale}', function ($locale) {
-    return redirect()->route('locale.switch', ['locale' => $locale]);
-});
+    return redirect()->route('locale.change', ['locale' => $locale]);
+})->name('language.switch');
 
 // Generate the event required by FilamentLanguageSwitch
 Route::get('filament-language-switch/{locale}', function ($locale) {
-    // Only allow valid locales 
+    // Only allow valid locales
     $allowedLocales = ['en', 'ar'];
-    
+
     if (in_array($locale, $allowedLocales)) {
         // Validate that the locale is a simple string (no weird encoded values)
         if (strlen($locale) <= 10 && preg_match('/^[a-z]{2}(-[A-Z]{2})?$/', $locale)) {
@@ -47,7 +47,6 @@ Route::get('filament-language-switch/{locale}', function ($locale) {
             event(new \BezhanSalleh\FilamentLanguageSwitch\Events\LocaleChanged($locale));
         }
     }
-    
-    return redirect()->back();
-});
 
+    return redirect()->back();
+})->name('filament.language.switch');
