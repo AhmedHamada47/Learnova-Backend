@@ -32,14 +32,14 @@ services:
 
       # PostgreSQL connection (external)
       DB_CONNECTION: pgsql
-      DB_HOST: pgokgwsg88c0s84444kkssgk
+      DB_HOST: 203.0.113.10
       DB_PORT: 5432
       DB_DATABASE: essCentral
       DB_USERNAME: postgres
       DB_PASSWORD: CHANGE_ME
 
       # Redis connection (external)
-      REDIS_HOST: wgc0k4wo888gkwcc8cg8woow
+      REDIS_HOST: 203.0.113.10
       REDIS_PASSWORD: CHANGE_ME
       REDIS_PORT: 6379
       REDIS_CLIENT: phpredis
@@ -264,7 +264,7 @@ services:
       CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR: 1
       CONNECT_STATUS_STORAGE_REPLICATION_FACTOR: 1
       # PostgreSQL connection (external)
-      POSTGRES_HOST: pgokgwsg88c0s84444kkssgk
+      POSTGRES_HOST: 203.0.113.10
       POSTGRES_PORT: 5432
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: CHANGE_ME
