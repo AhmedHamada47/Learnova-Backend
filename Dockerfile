@@ -71,27 +71,11 @@ RUN mkdir -p /var/run/supervisor /var/log/supervisor \
 RUN chown -R www-data:www-data /var/www/storage /var/www/bootstrap/cache \
     && chmod -R 775 /var/www/storage /var/www/bootstrap/cache
 
-# Create entrypoint script
+# Create simple entrypoint script
 RUN echo '#!/bin/bash\n\
-\n\
-# Check for env file\n\
-if [ ! -f /var/www/.env ]; then\n\
-  if [ -f /var/www/.env.external ]; then\n\
-    cp /var/www/.env.external /var/www/.env\n\
-  elif [ -f /var/www/.env.example ]; then\n\
-    cp /var/www/.env.example /var/www/.env\n\
-  fi\n\
-fi\n\
-\n\
-# Run Laravel setup commands\n\
-php artisan config:clear\n\
-php artisan storage:link || true\n\
-\n\
-# Start supervisor\n\
-exec /usr/bin/supervisord -c /etc/supervisor/conf.d/supervisord.conf\n\
-' > /var/www/start.sh
-
-RUN chmod +x /var/www/start.sh
+# Start supervisord\n\
+/usr/bin/supervisord -c /etc/supervisor/conf.d/supervisord.conf\n\
+' > /var/www/start.sh && chmod +x /var/www/start.sh
 
 # Expose port 80
 EXPOSE 80

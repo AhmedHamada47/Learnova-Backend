@@ -15,15 +15,24 @@ services:
       - ./docker/php/php.ini:/usr/local/etc/php/conf.d/custom.ini
       - app-vendor:/var/www/vendor
       - app-node-modules:/var/www/node_modules
-      - ./.env:/var/www/.env.external:ro
     networks:
       - gp-ess-network
     depends_on:
       - neo4j
     ports:
       - "8002:80"
-    env_file:
-      - .env
+    env_file: .env
+    entrypoint: >
+      /bin/bash -c "
+      if [ ! -f /var/www/.env ]; then
+        if [ -f /var/www/.env.example ]; then
+          cp /var/www/.env.example /var/www/.env
+        fi
+      fi
+      php artisan config:clear
+      php artisan storage:link || true
+      /usr/bin/supervisord -c /etc/supervisor/conf.d/supervisord.conf
+      "
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.app.rule=Host(`gp-ess.example.com`)"
