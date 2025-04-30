@@ -15,8 +15,8 @@ services:
       - ./docker/php/php.ini:/usr/local/etc/php/conf.d/custom.ini
       - app-vendor:/var/www/vendor
       - app-node-modules:/var/www/node_modules
-      # Mount the .env file as .env.external so our entrypoint script can pick it up
-      - ./.env:/var/www/.env.external
+      # Mount the .env file as .env.external
+      - ./.env:/var/www/.env.external:ro
     networks:
       - gp-ess-network
     depends_on:
@@ -24,7 +24,8 @@ services:
     ports:
       - "8002:80"
     # We'll load environment variables from the .env file
-    env_file: .env
+    env_file:
+      - .env
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.app.rule=Host(`gp-ess.example.com`)"

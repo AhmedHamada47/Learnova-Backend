@@ -71,20 +71,26 @@ RUN mkdir -p /var/run/supervisor /var/log/supervisor \
 RUN chown -R www-data:www-data /var/www/storage /var/www/bootstrap/cache \
     && chmod -R 775 /var/www/storage /var/www/bootstrap/cache
 
-# Copy .env.example to .env if .env doesn't exist
-# This ensures we have a working environment for the container's initial startup
-COPY .env.example .env
-
-# Set up startup logic
+# Set up startup script for handling environment variables
 RUN echo '#!/bin/bash\n\
-# Check if external .env exists and copy it\n\
-if [ -f /var/www/.env.external ]; then\n\
-  cp /var/www/.env.external /var/www/.env\n\
+# Generate environment file if it doesn'\''t exist\n\
+if [ ! -f /var/www/.env ]; then\n\
+  if [ -f /var/www/.env.external ]; then\n\
+    cp /var/www/.env.external /var/www/.env\n\
+  elif [ -f /var/www/.env.example ]; then\n\
+    cp /var/www/.env.example /var/www/.env\n\
+  fi\n\
 fi\n\
 \n\
-# Clear config cache and regenerate it\n\
+# Clear config cache and set up storage link\n\
 php artisan config:clear\n\
-php artisan storage:link\n\
+php artisan storage:link || true\n\
+\n\
+# Optimize for production if not in development mode\n\
+if [ "$APP_ENV" != "development" ] && [ "$APP_ENV" != "local" ]; then\n\
+  php artisan config:cache\n\
+  php artisan route:cache\n\
+fi\n\
 \n\
 # Start supervisor\n\
 exec /usr/bin/supervisord -c /etc/supervisor/conf.d/supervisord.conf\n\
