@@ -94,11 +94,6 @@ services:
       DEBEZIUM_URL: https://gp-debezium.example.com
       SPARK_MASTER_URL: https://gp-spark-master.example.com
       ZOOKEEPER_URL: https://gp-zookeeper.example.com
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.app.rule=Host(`gp-ess.example.com`)"
-      - "traefik.http.routers.app.entrypoints=websecure"
-      - "traefik.http.routers.app.tls=true"
 
   learning-analytics:
     build:
