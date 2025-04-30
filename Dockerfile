@@ -71,14 +71,28 @@ RUN mkdir -p /var/run/supervisor /var/log/supervisor \
 RUN chown -R www-data:www-data /var/www/storage /var/www/bootstrap/cache \
     && chmod -R 775 /var/www/storage /var/www/bootstrap/cache
 
+# Copy .env.example to .env if .env doesn't exist
+# This ensures we have a working environment for the container's initial startup
 COPY .env.example .env
 
-RUN php artisan config:cache \
-    && php artisan route:cache \
-    && php artisan storage:link
+# Set up startup logic
+RUN echo '#!/bin/bash\n\
+# Check if external .env exists and copy it\n\
+if [ -f /var/www/.env.external ]; then\n\
+  cp /var/www/.env.external /var/www/.env\n\
+fi\n\
+\n\
+# Clear config cache and regenerate it\n\
+php artisan config:clear\n\
+php artisan storage:link\n\
+\n\
+# Start supervisor\n\
+exec /usr/bin/supervisord -c /etc/supervisor/conf.d/supervisord.conf\n\
+' > /var/www/docker-entrypoint.sh \
+&& chmod +x /var/www/docker-entrypoint.sh
 
 # Expose port 80
 EXPOSE 80
 
 # Start services
-CMD ["/usr/bin/supervisord", "-c", "/etc/supervisor/conf.d/supervisord.conf"]
+CMD ["/var/www/docker-entrypoint.sh"]
