@@ -157,7 +157,7 @@ return [
     */
 
     'domain' => env('SESSION_DOMAIN', function () {
-        return '.' . request()->getHost();
+        return '.' . request()->getHost()?? null;
     }),
 
     /*
