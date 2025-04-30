@@ -156,9 +156,10 @@ return [
     |
     */
 
-    'domain' => env('SESSION_DOMAIN', function () {
-        return '.' . request()->getHost()?? null;
-    }),
+    'domain' => env('SESSION_DOMAIN', null),
+//    'domain' => env('SESSION_DOMAIN', function () {
+//        return '.' . request()->getHost()?? null;
+//    }),
 
     /*
     |--------------------------------------------------------------------------
