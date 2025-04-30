@@ -71,9 +71,10 @@ RUN mkdir -p /var/run/supervisor /var/log/supervisor \
 RUN chown -R www-data:www-data /var/www/storage /var/www/bootstrap/cache \
     && chmod -R 775 /var/www/storage /var/www/bootstrap/cache
 
-# Set up startup script for handling environment variables
+# Create entrypoint script
 RUN echo '#!/bin/bash\n\
-# Generate environment file if it doesn'\''t exist\n\
+\n\
+# Check for env file\n\
 if [ ! -f /var/www/.env ]; then\n\
   if [ -f /var/www/.env.external ]; then\n\
     cp /var/www/.env.external /var/www/.env\n\
@@ -82,23 +83,18 @@ if [ ! -f /var/www/.env ]; then\n\
   fi\n\
 fi\n\
 \n\
-# Clear config cache and set up storage link\n\
+# Run Laravel setup commands\n\
 php artisan config:clear\n\
 php artisan storage:link || true\n\
 \n\
-# Optimize for production if not in development mode\n\
-if [ "$APP_ENV" != "development" ] && [ "$APP_ENV" != "local" ]; then\n\
-  php artisan config:cache\n\
-  php artisan route:cache\n\
-fi\n\
-\n\
 # Start supervisor\n\
 exec /usr/bin/supervisord -c /etc/supervisor/conf.d/supervisord.conf\n\
-' > /var/www/docker-entrypoint.sh \
-&& chmod +x /var/www/docker-entrypoint.sh
+' > /var/www/start.sh
+
+RUN chmod +x /var/www/start.sh
 
 # Expose port 80
 EXPOSE 80
 
 # Start services
-CMD ["/var/www/docker-entrypoint.sh"]
+CMD ["/var/www/start.sh"]

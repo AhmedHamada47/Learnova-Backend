@@ -15,7 +15,6 @@ services:
       - ./docker/php/php.ini:/usr/local/etc/php/conf.d/custom.ini
       - app-vendor:/var/www/vendor
       - app-node-modules:/var/www/node_modules
-      # Mount the .env file as .env.external
       - ./.env:/var/www/.env.external:ro
     networks:
       - gp-ess-network
@@ -23,7 +22,6 @@ services:
       - neo4j
     ports:
       - "8002:80"
-    # We'll load environment variables from the .env file
     env_file:
       - .env
     labels:
@@ -44,43 +42,30 @@ services:
       - ./learning-analytics/data:/app/data:cached
       - learning-analytics-deps:/app/deps
     ports:
-      - "8001:8001"  # Expose FastAPI port
+      - "8001:8001"
     environment:
-      # FastAPI settings
       FASTAPI_HOST: 0.0.0.0
       FASTAPI_PORT: 8001
       FASTAPI_DEBUG: "true"
       FASTAPI_BASE_URL: https://gp-learning.example.com
-
-      # Kafka connection
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       KAFKA_EXTERNAL_URL: https://gp-kafka.example.com
-
-      # Spark connection
       SPARK_MASTER_URL: spark://spark-master:7077
       SPARK_MASTER_EXTERNAL_URL: https://gp-spark-master.example.com
-
-      # Neo4j connection
       NEO4J_URI: bolt://neo4j:7687
       NEO4J_USERNAME: neo4j
       NEO4J_PASSWORD: password
       NEO4J_DATABASE: neo4j
-
-      # MinIO connection (external)
       MINIO_ENDPOINT: https://storage.example.com
       MINIO_PORT: 9000
       MINIO_ACCESS_KEY: CHANGE_ME
       MINIO_SECRET_KEY: CHANGE_ME
       MINIO_USE_SSL: "true"
       MINIO_MODEL_BUCKET: ml-data
-
-      # Other settings
       SAVE_RAW_DATA: "true"
-      BATCH_PROCESSING_INTERVAL: 604800  # 7 days in seconds
+      BATCH_PROCESSING_INTERVAL: 604800
       BATCH_PROCESSING_MAX_RECORDS: 1000
       JAVA_HOME: /usr/lib/jvm/default-java
-
-      # App URL for callbacks
       APP_URL: https://gp-ess.example.com
     depends_on:
       - neo4j
@@ -101,14 +86,13 @@ services:
       - "traefik.http.routers.learning-analytics.tls=true"
       - "traefik.http.services.learning-analytics.loadbalancer.server.port=8001"
 
-  # Rest of your services remain unchanged
   neo4j:
     image: neo4j:5.11
     container_name: gp-ess-neo4j
     restart: unless-stopped
     ports:
-      - "7474:7474"  # HTTP
-      - "7687:7687"  # Bolt
+      - "7474:7474"
+      - "7687:7687"
     environment:
       NEO4J_AUTH: "neo4j/password"
       NEO4J_ACCEPT_LICENSE_AGREEMENT: yes
@@ -224,7 +208,6 @@ services:
       CONNECT_CONFIG_STORAGE_REPLICATION_FACTOR: 1
       CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR: 1
       CONNECT_STATUS_STORAGE_REPLICATION_FACTOR: 1
-      # PostgreSQL connection (external)
       POSTGRES_HOST: 203.0.113.10
       POSTGRES_PORT: 5432
       POSTGRES_USER: postgres
