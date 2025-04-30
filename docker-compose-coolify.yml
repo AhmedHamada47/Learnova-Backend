@@ -51,8 +51,8 @@ services:
       REDIS_PASSWORD: CHANGE_ME
       REDIS_PORT: 6379
       REDIS_CLIENT: phpredis
-      REDIS_DB: 2
-      REDIS_CACHE_DB: 3
+      REDIS_DB: 0
+      REDIS_CACHE_DB: 1
       REDIS_PREFIX: gp_ess
       REDIS_CLUSTER: redis
       REDIS_CACHE_CONNECTION: cache
