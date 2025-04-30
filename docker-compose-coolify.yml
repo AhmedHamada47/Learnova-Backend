@@ -17,7 +17,7 @@ services:
       - app-node-modules:/var/www/node_modules
     networks:
       - gp-ess-network
-      - coolify
+
     depends_on:
       - neo4j
     ports:
@@ -86,7 +86,7 @@ services:
       - debezium
     networks:
       - gp-ess-network
-      - coolify
+
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
       interval: 30s
@@ -120,7 +120,7 @@ services:
       - neo4j-plugins:/plugins
     networks:
       - gp-ess-network
-      - coolify
+
     healthcheck:
       test: [ "CMD", "wget", "-O", "/dev/null", "http://localhost:7474" ]
       interval: 10s
@@ -149,7 +149,7 @@ services:
       "
     networks:
       - gp-ess-network
-      - coolify
+
 
   zookeeper:
     image: confluentinc/cp-zookeeper:7.3.2
@@ -161,7 +161,7 @@ services:
       ZOOKEEPER_TICK_TIME: 2000
     networks:
       - gp-ess-network
-      - coolify
+
     healthcheck:
       test: ["CMD", "nc", "-z", "localhost", "2181"]
       interval: 10s
@@ -198,7 +198,7 @@ services:
       KAFKA_RECONNECT_BACKOFF_MAX_MS: 10000
     networks:
       - gp-ess-network
-      - coolify
+
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.kafka.rule=Host(`gp-kafka.example.com`)"
@@ -226,14 +226,14 @@ services:
       CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR: 1
       CONNECT_STATUS_STORAGE_REPLICATION_FACTOR: 1
       # PostgreSQL connection (external)
-      POSTGRES_HOST: pgokgwsg88c0s84444kkssgk
+      POSTGRES_HOST: 203.0.113.10
       POSTGRES_PORT: 5432
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: CHANGE_ME
       POSTGRES_DB: essCentral
     networks:
       - gp-ess-network
-      - coolify
+
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.debezium.rule=Host(`gp-debezium.example.com`)"
@@ -258,7 +258,7 @@ services:
       - spark-data:/bitnami
     networks:
       - gp-ess-network
-      - coolify
+
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.spark-master.rule=Host(`gp-spark-master.example.com`)"
@@ -285,7 +285,7 @@ services:
       - spark-data:/bitnami
     networks:
       - gp-ess-network
-      - coolify
+
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.spark-worker.rule=Host(`gp-spark-worker.example.com`)"
