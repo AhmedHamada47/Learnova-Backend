@@ -17,86 +17,12 @@ services:
       - app-node-modules:/var/www/node_modules
     networks:
       - gp-ess-network
+      - coolify
     depends_on:
       - neo4j
     ports:
       - "8002:80"
-    environment:
-      APP_URL: https://gp-app.example.com
-      APP_ENV: development
-      APP_DEBUG: true
-      APP_KEY: base64:CHANGE_ME
-      PHP_CLI_SERVER_WORKERS: 4
-      BCRYPT_ROUNDS: 12
-      APP_LOCALE: ar
-      APP_FALLBACK_LOCALE: ar
-      APP_FAKER_LOCALE: en_US
-      LOG_CHANNEL: stack
-      LOG_STACK: single
-      LOG_DEPRECATIONS_CHANNEL: null
-      LOG_LEVEL: debug
-      AUTO_REGISTER_CDC: true
-      DEBEZIUM_HOST: debezium
-      DEBEZIUM_PORT: 8083
-      # PostgreSQL connection (external)
-      DB_CONNECTION: pgsql
-      DB_HOST: 203.0.113.10
-      DB_PORT: 5432
-      DB_DATABASE: essCentral
-      DB_USERNAME: postgres
-      DB_PASSWORD: CHANGE_ME
-
-      # Redis connection (external)
-      REDIS_HOST: 203.0.113.10
-      REDIS_PASSWORD: CHANGE_ME
-      REDIS_PORT: 6379
-      REDIS_CLIENT: phpredis
-      REDIS_DB: 0
-      REDIS_CACHE_DB: 1
-      REDIS_PREFIX: gp_ess
-      REDIS_CLUSTER: redis
-      REDIS_CACHE_CONNECTION: cache
-      REDIS_CACHE_LOCK_CONNECTION: default
-      CACHE_STORE: redis
-      CACHE_PREFIX:
-      SESSION_DRIVER: redis
-      SESSION_LIFETIME: 120
-      SESSION_ENCRYPT: false
-      SESSION_PATH: /
-#      SESSION_DOMAIN: null
-      SESSION_SECURE_COOKIE: true
-      SESSION_SAME_SITE: lax
-      SESSION_DOMAIN: .example.com
-      # Neo4j connection
-      NEO4J_HOST: neo4j
-      NEO4J_PORT: 7687
-      NEO4J_USERNAME: neo4j
-      NEO4J_PASSWORD: password
-
-      # MinIO connection (external)
-      MINIO_ENDPOINT: https://storage.example.com
-      MINIO_PORT: 9000
-      MINIO_ROOT_USER: CHANGE_ME
-      MINIO_ROOT_PASSWORD: CHANGE_ME
-      MINIO_USE_SSL: "true"
-      MINIO_BUCKET: tenant-uploads
-      MINIO_BUCKET_CENTRAL: central-uploads
-      MINIO_BUCKET_ML: ml-data
-      AWS_ACCESS_KEY_ID: CHANGE_ME
-      AWS_SECRET_ACCESS_KEY: CHANGE_ME
-      AWS_REGION: us-east-1
-      AWS_BUCKET: tenant-uploads
-      AWS_BUCKET_CENTRAL: central-uploads
-      AWS_BUCKET_ML: ml-data
-      AWS_ENDPOINT: https://storage.example.com
-      AWS_USE_PATH_STYLE_ENDPOINT: false
-
-      # Integration URLs for other services
-      LEARNING_ANALYTICS_URL: https://gp-learning.example.com
-      KAFKA_URL: https://gp-kafka.example.com
-      DEBEZIUM_URL: https://gp-debezium.example.com
-      SPARK_MASTER_URL: https://gp-spark-master.example.com
-      ZOOKEEPER_URL: https://gp-zookeeper.example.com
+    env_file: .env
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.app.rule=Host(`gp-ess.example.com`)"
@@ -160,6 +86,7 @@ services:
       - debezium
     networks:
       - gp-ess-network
+      - coolify
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
       interval: 30s
@@ -193,6 +120,7 @@ services:
       - neo4j-plugins:/plugins
     networks:
       - gp-ess-network
+      - coolify
     healthcheck:
       test: [ "CMD", "wget", "-O", "/dev/null", "http://localhost:7474" ]
       interval: 10s
@@ -221,6 +149,7 @@ services:
       "
     networks:
       - gp-ess-network
+      - coolify
 
   zookeeper:
     image: confluentinc/cp-zookeeper:7.3.2
@@ -232,6 +161,7 @@ services:
       ZOOKEEPER_TICK_TIME: 2000
     networks:
       - gp-ess-network
+      - coolify
     healthcheck:
       test: ["CMD", "nc", "-z", "localhost", "2181"]
       interval: 10s
@@ -268,6 +198,7 @@ services:
       KAFKA_RECONNECT_BACKOFF_MAX_MS: 10000
     networks:
       - gp-ess-network
+      - coolify
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.kafka.rule=Host(`gp-kafka.example.com`)"
@@ -295,13 +226,14 @@ services:
       CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR: 1
       CONNECT_STATUS_STORAGE_REPLICATION_FACTOR: 1
       # PostgreSQL connection (external)
-      POSTGRES_HOST: 203.0.113.10
+      POSTGRES_HOST: pgokgwsg88c0s84444kkssgk
       POSTGRES_PORT: 5432
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: CHANGE_ME
       POSTGRES_DB: essCentral
     networks:
       - gp-ess-network
+      - coolify
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.debezium.rule=Host(`gp-debezium.example.com`)"
@@ -326,6 +258,7 @@ services:
       - spark-data:/bitnami
     networks:
       - gp-ess-network
+      - coolify
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.spark-master.rule=Host(`gp-spark-master.example.com`)"
@@ -352,6 +285,7 @@ services:
       - spark-data:/bitnami
     networks:
       - gp-ess-network
+      - coolify
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.spark-worker.rule=Host(`gp-spark-worker.example.com`)"
