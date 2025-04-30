@@ -71,14 +71,12 @@ RUN mkdir -p /var/run/supervisor /var/log/supervisor \
 RUN chown -R www-data:www-data /var/www/storage /var/www/bootstrap/cache \
     && chmod -R 775 /var/www/storage /var/www/bootstrap/cache
 
-# Create simple entrypoint script
-RUN echo '#!/bin/bash\n\
-# Start supervisord\n\
-/usr/bin/supervisord -c /etc/supervisor/conf.d/supervisord.conf\n\
-' > /var/www/start.sh && chmod +x /var/www/start.sh
+RUN php artisan config:cache \
+    && php artisan route:cache \
+    && php artisan storage:link
 
 # Expose port 80
 EXPOSE 80
 
 # Start services
-CMD ["/var/www/start.sh"]
+CMD ["/usr/bin/supervisord", "-c", "/etc/supervisor/conf.d/supervisord.conf"]
