@@ -59,7 +59,7 @@ services:
       REDIS_CACHE_LOCK_CONNECTION: default
       CACHE_STORE: redis
       CACHE_PREFIX: test
-      SESSION_DRIVER: redis
+      SESSION_DRIVER: cookie
       SESSION_LIFETIME: 120
       SESSION_ENCRYPT: false
       SESSION_PATH: /
