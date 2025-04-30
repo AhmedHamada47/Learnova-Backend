@@ -1,7 +1,6 @@
 <?php
 
-namespace Database\Seeders\Tenant;
-
+namespace Database\Seeders\tenant;
 use App\Models\Tenant\Academic\Branch;
 use Illuminate\Database\Seeder;
 
@@ -44,7 +43,7 @@ class BranchSeeder extends Seeder
                 'link' => 'https://maps.google.com/?q=29.9773,31.1325',
             ],
         ];
-        
+
         foreach ($branches as $branch) {
             Branch::create($branch);
         }

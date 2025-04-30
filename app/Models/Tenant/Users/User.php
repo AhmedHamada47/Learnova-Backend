@@ -19,7 +19,7 @@ class User extends Authenticatable implements HasMedia ,FilamentUser
     /**
      * The attributes that are mass assignable.
      *
-     * @var list<string>
+     * @var array<string>
      */
     protected $fillable = [
         'name',
@@ -33,7 +33,7 @@ class User extends Authenticatable implements HasMedia ,FilamentUser
     /**
      * The attributes that should be hidden for serialization.
      *
-     * @var list<string>
+     * @var array<string>
      */
     protected $hidden = [
         'password',
@@ -51,6 +51,7 @@ class User extends Authenticatable implements HasMedia ,FilamentUser
             'email_verified_at' => 'datetime',
             'phone_verified_at' => 'datetime',
             'password' => 'hashed',
+            'extra_info' => 'array',
         ];
     }
 

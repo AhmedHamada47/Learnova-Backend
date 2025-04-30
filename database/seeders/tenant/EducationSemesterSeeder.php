@@ -1,6 +1,6 @@
 <?php
 
-namespace Database\Seeders\Tenant;
+namespace Database\Seeders\tenant;
 
 use App\Enums\UserType;
 use App\Models\Tenant\Education\EducationSemester;
@@ -17,12 +17,12 @@ class EducationSemesterSeeder extends Seeder
     {
         // Get a moderator user to be the creator of the semesters
         $moderator = User::where('type', UserType::MODERATOR->value)->first();
-        
+
         if (!$moderator) {
             // If no moderator exists, get any user
             $moderator = User::first();
         }
-        
+
         $semesters = [
             [
                 'name' => 'الفصل الدراسي الأول 2024-2025',
@@ -49,7 +49,7 @@ class EducationSemesterSeeder extends Seeder
                 'active' => false,
             ],
         ];
-        
+
         foreach ($semesters as $semester) {
             EducationSemester::create([
                 'name' => $semester['name'],

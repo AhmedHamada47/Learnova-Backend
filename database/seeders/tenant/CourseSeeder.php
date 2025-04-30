@@ -1,6 +1,6 @@
 <?php
 
-namespace Database\Seeders\Tenant;
+namespace Database\Seeders\tenant;
 
 use App\Models\Tenant\Education\Course;
 use App\Models\Tenant\Education\EducationDepartment;
@@ -17,7 +17,7 @@ class CourseSeeder extends Seeder
         // Get all education departments and levels
         $departments = EducationDepartment::all();
         $levels = EducationLevel::all();
-        
+
         $courses = [
             // Mathematics courses
             [
@@ -48,7 +48,7 @@ class CourseSeeder extends Seeder
                 'department_code' => 'MATH',
                 'level_codes' => ['S3'],
             ],
-            
+
             // Science courses
             [
                 'name' => 'العلوم العامة',
@@ -64,7 +64,7 @@ class CourseSeeder extends Seeder
                 'department_code' => 'SCI',
                 'level_codes' => ['M1', 'M2', 'M3'],
             ],
-            
+
             // Arabic Language courses
             [
                 'name' => 'القراءة والكتابة',
@@ -87,7 +87,7 @@ class CourseSeeder extends Seeder
                 'department_code' => 'ARAB',
                 'level_codes' => ['S1', 'S2', 'S3'],
             ],
-            
+
             // Physics courses
             [
                 'name' => 'الفيزياء الميكانيكية',
@@ -110,7 +110,7 @@ class CourseSeeder extends Seeder
                 'department_code' => 'PHYS',
                 'level_codes' => ['S3'],
             ],
-            
+
             // Chemistry courses
             [
                 'name' => 'الكيمياء العامة',
@@ -133,7 +133,7 @@ class CourseSeeder extends Seeder
                 'department_code' => 'CHEM',
                 'level_codes' => ['S3'],
             ],
-            
+
             // Computer Engineering courses
             [
                 'name' => 'مقدمة في البرمجة',
@@ -191,7 +191,7 @@ class CourseSeeder extends Seeder
                 'department_code' => 'COMP',
                 'level_codes' => ['U4'],
             ],
-            
+
             // Civil Engineering courses
             [
                 'name' => 'مبادئ الهندسة المدنية',
@@ -221,7 +221,7 @@ class CourseSeeder extends Seeder
                 'department_code' => 'CIVIL',
                 'level_codes' => ['U3', 'U4'],
             ],
-            
+
             // Medicine courses
             [
                 'name' => 'أساسيات التشريح',
@@ -258,7 +258,7 @@ class CourseSeeder extends Seeder
                 'department_code' => 'MED',
                 'level_codes' => ['U4'],
             ],
-            
+
             // Quran studies
             [
                 'name' => 'تجويد القرآن الكريم',
@@ -282,10 +282,10 @@ class CourseSeeder extends Seeder
                 'level_codes' => ['R2', 'R3'],
             ],
         ];
-        
+
         foreach ($courses as $courseData) {
             $departmentId = null;
-            
+
             // Find department by code
             foreach ($departments as $department) {
                 if ($department->code === $courseData['department_code']) {
@@ -293,15 +293,15 @@ class CourseSeeder extends Seeder
                     break;
                 }
             }
-            
+
             if (!$departmentId) {
                 continue; // Skip if department not found
             }
-            
+
             // Create course for each applicable level
             foreach ($courseData['level_codes'] as $levelCode) {
                 $levelId = null;
-                
+
                 // Find level by code
                 foreach ($levels as $level) {
                     if ($level->code === $levelCode) {
@@ -309,11 +309,11 @@ class CourseSeeder extends Seeder
                         break;
                     }
                 }
-                
+
                 if (!$levelId) {
                     continue; // Skip if level not found
                 }
-                
+
                 // Create the course
                 Course::create([
                     'name' => $courseData['name'],

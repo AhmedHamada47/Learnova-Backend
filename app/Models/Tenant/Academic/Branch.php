@@ -30,3 +30,4 @@ class Branch extends Model
         'updated_at' => 'datetime',
     ];
 }
+

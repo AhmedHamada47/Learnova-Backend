@@ -1,6 +1,6 @@
 <?php
 
-namespace Database\Seeders\Tenant;
+namespace Database\Seeders\tenant;
 
 use App\Models\Tenant\Education\EducationDepartment;
 use App\Models\Tenant\Users\User;
@@ -16,10 +16,10 @@ class EducationDepartmentSeeder extends Seeder
     {
         // Get all education categories
         $categoryIds = \App\Models\Tenant\Education\EducationCategory::pluck('id')->toArray();
-        
+
         // Get moderator users to assign as department moderators
         $moderators = User::where('type', UserType::MODERATOR->value)->pluck('id')->toArray();
-        
+
         $departments = [
             // Basic Education Departments
             [
@@ -46,7 +46,7 @@ class EducationDepartmentSeeder extends Seeder
                 'color' => '#EA4335',
                 'category_index' => 0,
             ],
-            
+
             // Secondary Education Departments
             [
                 'name' => 'قسم الفيزياء',
@@ -72,7 +72,7 @@ class EducationDepartmentSeeder extends Seeder
                 'color' => '#EA4335',
                 'category_index' => 1,
             ],
-            
+
             // University Education Departments
             [
                 'name' => 'قسم هندسة الحاسبات',
@@ -110,7 +110,7 @@ class EducationDepartmentSeeder extends Seeder
                 'color' => '#2C3E50',
                 'category_index' => 2,
             ],
-            
+
             // Graduate Studies Departments
             [
                 'name' => 'قسم الدراسات العليا للعلوم',
@@ -130,7 +130,7 @@ class EducationDepartmentSeeder extends Seeder
                 'color' => '#FBBC05',
                 'category_index' => 3,
             ],
-            
+
             // Technical Education Departments
             [
                 'name' => 'قسم الميكانيكا',
@@ -150,7 +150,7 @@ class EducationDepartmentSeeder extends Seeder
                 'color' => '#FBBC05',
                 'category_index' => 4,
             ],
-            
+
             // Religious Education Departments
             [
                 'name' => 'قسم القرآن الكريم',
@@ -171,12 +171,12 @@ class EducationDepartmentSeeder extends Seeder
                 'category_index' => 5,
             ],
         ];
-        
+
         foreach ($departments as $department) {
             if (isset($categoryIds[$department['category_index']])) {
                 // Get a random moderator for this department
                 $moderatorId = $moderators[array_rand($moderators)];
-                
+
                 EducationDepartment::create([
                     'name' => $department['name'],
                     'code' => $department['code'],

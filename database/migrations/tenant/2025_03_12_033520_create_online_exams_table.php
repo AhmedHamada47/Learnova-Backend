@@ -27,8 +27,8 @@ return new class extends Migration
             $table->boolean('random_questions');
             $table->foreignId('education_level_id')->constrained('education_levels')->cascadeOnUpdate();
             $table->foreignId('exam_category_id')->constrained('exam_categories')->cascadeOnUpdate();
-            $table->foreignId('course_id')->constrained('courses')->cascadeOnUpdate();
-            $table->foreignId('user_id')->constrained('users')->cascadeOnUpdate();
+            $table->foreignId('course_id')->constrained('courses')->cascadeOnUpdate()->onDelete('cascade');
+            $table->foreignId('user_id')->constrained('users')->cascadeOnUpdate()->onDelete('cascade');
             $table->timestamp('start_at')->nullable();
             $table->timestamp('end_at')->nullable();
             $table->timestamps();

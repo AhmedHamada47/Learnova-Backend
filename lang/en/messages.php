@@ -1,5 +1,5 @@
 <?php
-return[
+return [
     'unauthenticated' => 'You must be logged in to do that.',
     'unauthorized' => 'You are not authorized to do that.',
     'bad_request' => 'Bad request.',
@@ -60,9 +60,6 @@ return[
     'select_question' => 'Select a question',
     'select_course_idea' => 'Select a course idea',
 
-    // Administration
-    'administration' => 'Administration',
-    'system' => 'System',
 
     // Examination
     'exam-category' => 'Exam Category',
@@ -106,7 +103,6 @@ return[
     'hardness_level' => 'Hardness Level',
     'course_idea' => 'Course Idea',
 
-    // Tenants
     'tenants' => 'Tenants',
     'tenant' => 'Tenant',
     'tenant_info' => 'Tenant Information',
@@ -123,6 +119,7 @@ return[
     'administrator' => 'Administrator',
     'instructor' => 'Instructor',
     'student' => 'Student',
+
 
     // Auth
     'login' => 'Login',
@@ -148,4 +145,60 @@ return[
     'language' => 'Language',
     'english' => 'English',
     'arabic' => 'Arabic',
+    'User' => 'User',
+    'Users' => 'Users',
+    'Create User' => 'Create User',
+
+
+    // Form fields
+    'Name' => 'Name',
+    'Email' => 'Email',
+    'Phone' => 'Phone',
+    'User Type' => 'User Type',
+    'Password' => 'Password',
+    'Confirm Password' => 'Confirm Password',
+    'Avatar' => 'Avatar',
+    'Additional Information' => 'Additional Information',
+    'Field' => 'Field',
+    'Value' => 'Value',
+    'Roles & Permissions' => 'Roles & Permissions',
+    'Roles' => 'Roles',
+
+    // User types
+    'Moderator' => 'Moderator',
+    'Instructor' => 'Instructor',
+    'Student' => 'Student',
+
+
+    // Table columns
+    'Type' => 'Type',
+    'Created At' => 'Created At',
+
+    // Actions
+    'View' => 'View',
+    'Edit' => 'Edit',
+    'Delete' => 'Delete',
+
+    // Notifications
+    'User created' => 'User created',
+    'The user has been created successfully.' => 'The user has been created successfully.',
+    'User updated' => 'User updated',
+    'The user has been updated successfully.' => 'The user has been updated successfully.',
+    'users_management' => 'Users Management',
+    'navigation_label' => 'Moderators',
+
+    'moderators_management' => 'Moderators Management',
+    'instructor_management' => 'Instructor Management',
+    'view' => 'View',
+    'password_section' => 'Password Section',
+    'password_confirmation' => 'Password Confirmation',
+    'avatar' => 'Avatar',
+    'avatars' => 'Avatars',
+    'phone' => 'Phone',
+    'roles' => 'Roles',
+    'instructor.form.personal_info' => 'Personal Information',
+    'instructor.form.roles_permissions' => 'Roles & Permissions',
+    'instructor.form.roles' => 'Roles',
+    'instructor.table.avatar' => 'Avatar',
+    'moderators' => 'Moderators',
 ];

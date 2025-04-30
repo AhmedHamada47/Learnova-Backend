@@ -1,6 +1,6 @@
 <?php
 
-namespace Database\Seeders\Tenant;
+namespace Database\Seeders\tenant;
 
 use App\Models\Tenant\Examination\ExamCategory;
 use Illuminate\Database\Seeder;
@@ -22,7 +22,7 @@ class ExamCategorySeeder extends Seeder
             'اختبار تجريبي',
             'امتحان نهائي',
         ];
-        
+
         foreach ($categories as $category) {
             ExamCategory::create([
                 'name' => $category,
