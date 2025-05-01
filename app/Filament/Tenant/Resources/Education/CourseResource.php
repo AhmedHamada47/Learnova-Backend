@@ -123,10 +123,17 @@ class CourseResource extends Resource
                     ->options(EducationDepartment::pluck('name', 'id')),
             ])
             ->actions([
-                Tables\Actions\ViewAction::make()
-                    ->label(__('filament/education.view')),
                 Tables\Actions\EditAction::make()
-                    ->label(__('filament/education.edit')),
+                    ->label(__('filament/education.edit'))
+                    ->icon('heroicon-o-pencil')
+                    ->button()
+                    ->color('warning'),
+                Tables\Actions\DeleteAction::make()
+                    ->label(__('filament/education.delete'))
+                    ->icon('heroicon-o-trash')
+                    ->button()
+                    ->color('danger')
+                    ->requiresConfirmation(),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([

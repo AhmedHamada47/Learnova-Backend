@@ -6,6 +6,7 @@ use App\Models\Tenant\Education\EducationSemester;
 use App\Models\Tenant\Users\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class OnlinePassedExam extends Model
 {
@@ -44,5 +45,10 @@ class OnlinePassedExam extends Model
     public function semester(): BelongsTo
     {
         return $this->belongsTo(EducationSemester::class, 'semester_id');
+    }
+    
+    public function onlineExamStudentAnswers(): HasMany
+    {
+        return $this->hasMany(OnlineExamStudentAnswer::class, 'online_passed_exam_id');
     }
 }

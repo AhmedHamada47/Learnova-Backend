@@ -100,10 +100,20 @@ class EducationLevelResource extends Resource
                     ->options(EducationCategory::pluck('name', 'id')),
             ])
             ->actions([
-                Tables\Actions\ViewAction::make()
-                    ->label(__('filament/education.view')),
-                Tables\Actions\EditAction::make()
-                    ->label(__('filament/education.edit')),
+                Tables\Actions\ActionGroup::make([
+                    Tables\Actions\ViewAction::make()
+                        ->label(__('filament/education.view'))
+                        ->icon('heroicon-o-eye'),
+                    Tables\Actions\EditAction::make()
+                        ->label(__('filament/education.edit'))
+                        ->icon('heroicon-o-pencil'),
+                    Tables\Actions\DeleteAction::make()
+                        ->label(__('filament/education.delete'))
+                        ->icon('heroicon-o-trash')
+                        ->requiresConfirmation(),
+                ])
+                ->tooltip(__('filament/education.actions'))
+                ->icon('heroicon-m-ellipsis-vertical')
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([

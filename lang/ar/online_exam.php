@@ -136,6 +136,18 @@ return [
     'students_passed' => 'الطلاب الناجحون',
     'avg_score' => 'متوسط الدرجات',
     'passed_percentage' => 'نسبة النجاح',
+    
+    // Student Grades
+    'student_grades' => 'درجات الطلاب',
+    'student_name' => 'اسم الطالب',
+    'grade' => 'الدرجة',
+    'finished' => 'منتهي',
+    'in_progress' => 'قيد التقدم',
+    'passed_only' => 'الناجحون فقط',
+    'failed_only' => 'الراسبون فقط',
+    'current_chance' => 'المحاولة الحالية',
+    'total_chances' => 'إجمالي المحاولات',
+    'view_student_answers' => 'عرض الإجابات',
 
     // Summary
     'summary' => 'الملخص',
