@@ -1,0 +1,63 @@
+{
+  "system": {
+    "success": "نجاح",
+    "error": "خطأ",
+    "not_found": "المورد غير موجود",
+    "service_unavailable": "الخدمة غير متوفرة",
+    "healthy": "صحي",
+    "welcome": "خدمة تحليلات التعلم قيد التشغيل",
+    "items_processed": "تمت معالجة {count} عنصر بنجاح"
+  },
+  "quiz": {
+    "recommendation": {
+      "title": "اختبار مخصص: {topics}",
+      "description": "تمارين مستهدفة على {topics} بصعوبة تدريجية",
+      "estimated_duration": "المدة المقدرة: {minutes} دقيقة",
+      "target_concepts": "المفاهيم المستهدفة",
+      "related_concepts": "المفاهيم ذات الصلة",
+      "mastery_level": "مستوى الإتقان الحالي",
+      "target_improvement": "التحسين المستهدف"
+    },
+    "selection_reasons": {
+      "confidence_builder": "بناء الثقة",
+      "weakness_targeting": "استهداف نقاط الضعف",
+      "concept_integration": "دمج المفاهيم",
+      "related_concept": "مفهوم ذو صلة",
+      "stretch_challenge": "تحدي تطويري",
+      "concept_focus": "تركيز على المفهوم",
+      "general_practice": "تدريب عام"
+    },
+    "difficulty_levels": {
+      "easy": "سهل",
+      "medium": "متوسط",
+      "challenging": "صعب"
+    },
+    "adaptive_logic": {
+      "progressive_difficulty": "صعوبة تدريجية",
+      "confidence_building_first": "البدء بأسئلة لبناء الثقة",
+      "stretch_question_included": "يتضمن تحديًا تطويريًا",
+      "remediation_triggers": "محفزات المعالجة",
+      "follow_up": "سيتم تقديم توصيات المتابعة بناءً على الأداء"
+    },
+    "analytics": {
+      "similar_students": "تحسن {count} طلاب مماثلين بنسبة {percentage}%",
+      "recommended_study_time": "وقت الدراسة الموصى به: {minutes} دقيقة",
+      "instructor_note": "ملاحظة للمدرس"
+    },
+    "results": {
+      "submission_success": "تم إرسال نتائج الاختبار بنجاح",
+      "performance_summary": "ملخص الأداء",
+      "score": "الدرجة: {score}%",
+      "concept_performance": "أداء المفاهيم",
+      "time_analysis": "تحليل الوقت",
+      "follow_up_recommendations": "توصيات المتابعة"
+    }
+  },
+  "messages": {
+    "neo4j_unavailable": "خدمة قاعدة البيانات غير متوفرة",
+    "processing_error": "خطأ في معالجة الطلب",
+    "quiz_not_found": "الاختبار غير موجود",
+    "student_not_found": "الطالب غير موجود",
+    "no_questions_available": "لا توجد أسئلة متاحة لتوصية الاختبار"
+  }
+}

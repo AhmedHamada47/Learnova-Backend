@@ -1,4 +1,4 @@
-FROM php:8.2-fpm
+FROM php:8.3-fpm
 
 # Install system dependencies
 RUN apt-get update && apt-get install -y \
@@ -67,6 +67,13 @@ COPY docker/supervisor/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 # Create necessary directories for supervisor
 RUN mkdir -p /var/run/supervisor /var/log/supervisor \
     && chmod 755 /var/run/supervisor
+
+RUN chown -R www-data:www-data /var/www/storage /var/www/bootstrap/cache \
+    && chmod -R 775 /var/www/storage /var/www/bootstrap/cache
+
+RUN php artisan config:cache \
+    && php artisan route:cache \
+    && php artisan storage:link
 
 # Expose port 80
 EXPOSE 80

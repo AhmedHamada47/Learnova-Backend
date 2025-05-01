@@ -1,0 +1,413 @@
+version: '3'
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        BUILDKIT_NETWORK_MODE: host
+    image: gp-ess-app
+    container_name: gp-ess-app
+    restart: unless-stopped
+    volumes:
+      - ./:/var/www
+      - ./docker/php/php.ini:/usr/local/etc/php/conf.d/custom.ini
+      - app-vendor:/var/www/vendor
+      - app-node-modules:/var/www/node_modules
+    networks:
+      - gp-ess-network
+    depends_on:
+      - neo4j
+    ports:
+      - "8002:80"
+    environment:
+      APP_URL: https://gp-app.example.com
+      APP_ENV: development
+      APP_NAME: GP-ESS
+      APP_DEBUG: true
+      APP_KEY: base64:CHANGE_ME
+      PHP_CLI_SERVER_WORKERS: 4
+      BCRYPT_ROUNDS: 12
+      APP_LOCALE: ar
+      APP_FALLBACK_LOCALE: ar
+      APP_FAKER_LOCALE: en_US
+      LOG_CHANNEL: stack
+      LOG_STACK: single
+      LOG_DEPRECATIONS_CHANNEL: null
+      LOG_LEVEL: debug
+      AUTO_REGISTER_CDC: true
+      DEBEZIUM_HOST: debezium
+      DEBEZIUM_PORT: 8083
+      # PostgreSQL connection (external)
+      DB_CONNECTION: pgsql
+      DB_HOST: 203.0.113.10
+      DB_PORT: 5432
+      DB_DATABASE: essCentral
+      DB_USERNAME: postgres
+      DB_PASSWORD: CHANGE_ME
+
+      # Redis connection (external)
+      REDIS_HOST: 203.0.113.10
+      REDIS_PASSWORD: CHANGE_ME
+      REDIS_PORT: 6379
+      REDIS_CLIENT: phpredis
+      REDIS_DB: 0
+      REDIS_CACHE_DB: 1
+      REDIS_PREFIX: gp_ess
+      REDIS_CLUSTER: redis
+      REDIS_CACHE_CONNECTION: cache
+      REDIS_CACHE_LOCK_CONNECTION: default
+      CACHE_STORE: redis
+      CACHE_PREFIX: test
+      SESSION_DRIVER: redis
+      SESSION_LIFETIME: 120
+      SESSION_ENCRYPT: false
+      SESSION_PATH: /
+      SESSION_DOMAIN: .example.com
+      # Neo4j connection
+      NEO4J_HOST: neo4j
+      NEO4J_PORT: 7687
+      NEO4J_USERNAME: neo4j
+      NEO4J_PASSWORD: password
+
+      # MinIO connection (external)
+      MINIO_ENDPOINT: https://storage.example.com
+      MINIO_PORT: 9000
+      MINIO_ROOT_USER: CHANGE_ME
+      MINIO_ROOT_PASSWORD: CHANGE_ME
+      MINIO_USE_SSL: "true"
+      MINIO_BUCKET: tenant-uploads
+      MINIO_BUCKET_CENTRAL: central-uploads
+      MINIO_BUCKET_ML: ml-data
+      AWS_ACCESS_KEY_ID: CHANGE_ME
+      AWS_SECRET_ACCESS_KEY: CHANGE_ME
+      AWS_REGION: us-east-1
+      AWS_BUCKET: tenant-uploads
+      AWS_BUCKET_CENTRAL: central-uploads
+      AWS_BUCKET_ML: ml-data
+      AWS_ENDPOINT: https://storage.example.com
+      AWS_USE_PATH_STYLE_ENDPOINT: false
+
+      # Integration URLs for other services
+      LEARNING_ANALYTICS_URL: https://gp-learning.example.com
+      KAFKA_URL: https://gp-kafka.example.com
+      DEBEZIUM_URL: https://gp-debezium.example.com
+      SPARK_MASTER_URL: https://gp-spark-master.example.com
+      ZOOKEEPER_URL: https://gp-zookeeper.example.com
+
+  learning-analytics:
+    build:
+      context: ./learning-analytics
+      dockerfile: Dockerfile
+    image: gp-ess-learning-analytics
+    container_name: gp-ess-learning-analytics
+    restart: unless-stopped
+    volumes:
+      - ./learning-analytics/src:/app/src:cached
+      - ./learning-analytics/data:/app/data:cached
+      - learning-analytics-deps:/app/deps
+    ports:
+      - "8001:8001"  # Expose FastAPI port
+    environment:
+      # FastAPI settings
+      FASTAPI_HOST: 0.0.0.0
+      FASTAPI_PORT: 8001
+      FASTAPI_DEBUG: "true"
+      FASTAPI_BASE_URL: https://gp-learning.example.com
+
+      # Kafka connection
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_EXTERNAL_URL: https://gp-kafka.example.com
+
+      # Spark connection
+      SPARK_MASTER_URL: spark://spark-master:7077
+      SPARK_MASTER_EXTERNAL_URL: https://gp-spark-master.example.com
+
+      # Neo4j connection
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USERNAME: neo4j
+      NEO4J_PASSWORD: password
+      NEO4J_DATABASE: neo4j
+
+      # MinIO connection (external)
+      MINIO_ENDPOINT: https://storage.example.com
+      MINIO_PORT: 9000
+      MINIO_ACCESS_KEY: CHANGE_ME
+      MINIO_SECRET_KEY: CHANGE_ME
+      MINIO_USE_SSL: "true"
+      MINIO_MODEL_BUCKET: ml-data
+
+      # Other settings
+      SAVE_RAW_DATA: "true"
+      BATCH_PROCESSING_INTERVAL: 604800  # 7 days in seconds
+      BATCH_PROCESSING_MAX_RECORDS: 1000
+      JAVA_HOME: /usr/lib/jvm/default-java
+
+      # App URL for callbacks
+      APP_URL: https://gp-ess.example.com
+    depends_on:
+      - neo4j
+      - spark-master
+      - kafka
+      - debezium
+    networks:
+      - gp-ess-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.learning-analytics.rule=Host(`gp-learning.example.com`)"
+      - "traefik.http.routers.learning-analytics.entrypoints=websecure"
+      - "traefik.http.routers.learning-analytics.tls=true"
+      - "traefik.http.services.learning-analytics.loadbalancer.server.port=8001"
+
+  neo4j:
+    image: neo4j:5.11
+    container_name: gp-ess-neo4j
+    restart: unless-stopped
+    ports:
+      - "7474:7474"  # HTTP
+      - "7687:7687"  # Bolt
+    environment:
+      NEO4J_AUTH: "neo4j/password"
+      NEO4J_ACCEPT_LICENSE_AGREEMENT: yes
+      NEO4J_dbms_memory_pagecache_size: 1G
+      NEO4J_dbms_memory_heap_initial__size: 1G
+      NEO4J_dbms_memory_heap_max__size: 1G
+      NEO4J_server_config_strict__validation_enabled: "false"
+    volumes:
+      - neo4j-data:/data
+      - neo4j-logs:/logs
+      - neo4j-import:/var/lib/neo4j/import
+      - neo4j-plugins:/plugins
+    networks:
+      - gp-ess-network
+    healthcheck:
+      test: [ "CMD", "wget", "-O", "/dev/null", "http://localhost:7474" ]
+      interval: 10s
+      timeout: 10s
+      retries: 6
+
+  minio-setup:
+    image: minio/mc
+    container_name: gp-ess-minio-setup
+    restart: "no"
+    entrypoint: >
+      /bin/sh -c "
+      sleep 15 &&
+      /usr/bin/mc config host add myminio https://storage.example.com CHANGE_ME CHANGE_ME &&
+      /usr/bin/mc mb --ignore-existing myminio/tenant-uploads &&
+      /usr/bin/mc mb --ignore-existing myminio/central-uploads &&
+      /usr/bin/mc mb --ignore-existing myminio/ml-data &&
+      /usr/bin/mc mb --ignore-existing myminio/ml-data/models &&
+      /usr/bin/mc mb --ignore-existing myminio/ml-data/features &&
+      /usr/bin/mc anonymous set download myminio/tenant-uploads &&
+      /usr/bin/mc anonymous set download myminio/central-uploads &&
+      mkdir -p /tmp/ml-data/historical-csv /tmp/ml-data/models /tmp/ml-data/features &&
+      touch /tmp/ml-data/historical-csv/.keep /tmp/ml-data/models/.keep /tmp/ml-data/features/.keep &&
+      /usr/bin/mc cp --recursive /tmp/ml-data/ myminio/ml-data/ &&
+      echo 'MinIO setup completed successfully'
+      "
+    networks:
+      - gp-ess-network
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.3.2
+    container_name: gp-ess-zookeeper
+    ports:
+      - "2181:2181"
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+      # Added configurations to improve stability and handle connection issues
+      ZOOKEEPER_INIT_LIMIT: 5
+      ZOOKEEPER_SYNC_LIMIT: 2
+      ZOOKEEPER_MAX_CLIENT_CNXNS: 200
+      ZOOKEEPER_AUTOPURGE_PURGEINTERVAL: 24
+      ZOOKEEPER_AUTOPURGE_SNAPRETAINCOUNT: 3
+      ZOOKEEPER_MAX_SESSION_TIMEOUT: 60000
+      ZOOKEEPER_FSYNC_THRESHOLD: 1000
+      ZOOKEEPER_GLOBAL_OUTSTANDING_LIMIT: 1000
+      ZOOKEEPER_SNAP_COUNT: 100000
+    networks:
+      - gp-ess-network
+    healthcheck:
+      test: [ "CMD", "bash", "-c", "echo ruok | nc localhost 2181 | grep imok" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.zookeeper.rule=Host(`gp-zookeeper.example.com`)"
+      - "traefik.http.routers.zookeeper.entrypoints=websecure"
+      - "traefik.http.routers.zookeeper.tls=true"
+      - "traefik.http.services.zookeeper.loadbalancer.server.port=2181"
+
+  kafka:
+    image: confluentinc/cp-kafka:7.3.2
+    container_name: gp-ess-kafka
+    restart: unless-stopped
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+      - "29092:29092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      # Improved connection parameters for Zookeeper connection stability
+      KAFKA_ZOOKEEPER_CONNECTION_TIMEOUT_MS: 30000
+      KAFKA_ZOOKEEPER_SESSION_TIMEOUT_MS: 30000
+      KAFKA_RETRY_BACKOFF_MS: 500
+      KAFKA_RECONNECT_BACKOFF_MS: 1000
+      KAFKA_RECONNECT_BACKOFF_MAX_MS: 10000
+      # Connection control parameters
+      KAFKA_CONNECTIONS_MAX_IDLE_MS: 600000
+      KAFKA_CONTROLLED_SHUTDOWN_ENABLE: "true"
+      KAFKA_CONTROLLED_SHUTDOWN_MAX_RETRIES: 3
+      KAFKA_CONTROLLED_SHUTDOWN_RETRY_BACKOFF_MS: 5000
+      # Performance configurations
+      KAFKA_NUM_NETWORK_THREADS: 3
+      KAFKA_NUM_IO_THREADS: 8
+      KAFKA_SOCKET_SEND_BUFFER_BYTES: 102400
+      KAFKA_SOCKET_RECEIVE_BUFFER_BYTES: 102400
+      KAFKA_GROUP_MAX_SESSION_TIMEOUT_MS: 60000
+      KAFKA_GROUP_MIN_SESSION_TIMEOUT_MS: 6000
+    networks:
+      - gp-ess-network
+    healthcheck:
+      test: [ "CMD-SHELL", "kafka-topics --bootstrap-server kafka:9092 --list --timeout 10000" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.kafka.rule=Host(`gp-kafka.example.com`)"
+      - "traefik.http.routers.kafka.entrypoints=websecure"
+      - "traefik.http.routers.kafka.tls=true"
+      - "traefik.http.services.kafka.loadbalancer.server.port=9092"
+
+  debezium:
+    image: debezium/connect:2.3
+    container_name: gp-ess-debezium
+    restart: unless-stopped
+    depends_on:
+      - kafka
+    ports:
+      - "8083:8083"
+    environment:
+      GROUP_ID: 1
+      CONFIG_STORAGE_TOPIC: connect_configs
+      OFFSET_STORAGE_TOPIC: connect_offsets
+      STATUS_STORAGE_TOPIC: connect_statuses
+      BOOTSTRAP_SERVERS: kafka:9092
+      CONNECT_REST_ADVERTISED_HOST_NAME: debezium
+      CONNECT_REST_PORT: 8083
+      CONNECT_CONFIG_STORAGE_REPLICATION_FACTOR: 1
+      CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR: 1
+      CONNECT_STATUS_STORAGE_REPLICATION_FACTOR: 1
+      # Additional connection and resilience settings
+      CONNECT_PRODUCER_RECONNECT_BACKOFF_MS: 1000
+      CONNECT_PRODUCER_RECONNECT_BACKOFF_MAX_MS: 5000
+      CONNECT_CONSUMER_RECONNECT_BACKOFF_MS: 1000
+      CONNECT_CONSUMER_RECONNECT_BACKOFF_MAX_MS: 5000
+      CONNECT_TASK_SHUTDOWN_GRACEFUL_TIMEOUT_MS: 30000
+      CONNECT_OFFSET_FLUSH_INTERVAL_MS: 10000
+      CONNECT_OFFSET_FLUSH_TIMEOUT_MS: 15000
+      CONNECT_INTERNAL_KEY_CONVERTER: "org.apache.kafka.connect.json.JsonConverter"
+      CONNECT_INTERNAL_VALUE_CONVERTER: "org.apache.kafka.connect.json.JsonConverter"
+      # Error handling settings
+      CONNECT_ERRORS_TOLERANCE: "all"
+      CONNECT_ERRORS_LOG_ENABLE: "true"
+      CONNECT_ERRORS_LOG_INCLUDE_MESSAGES: "true"
+      # PostgreSQL connection (external)
+      POSTGRES_HOST: 203.0.113.10
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: CHANGE_ME
+      POSTGRES_DB: essCentral
+    networks:
+      - gp-ess-network
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8083/connectors" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.debezium.rule=Host(`gp-debezium.example.com`)"
+      - "traefik.http.routers.debezium.entrypoints=websecure"
+      - "traefik.http.routers.debezium.tls=true"
+      - "traefik.http.services.debezium.loadbalancer.server.port=8083"
+
+  spark-master:
+    image: docker.io/bitnami/spark:3.4
+    container_name: gp-ess-spark-master
+    restart: unless-stopped
+    environment:
+      SPARK_MODE: master
+      SPARK_RPC_AUTHENTICATION_ENABLED: no
+      SPARK_RPC_ENCRYPTION_ENABLED: no
+      SPARK_LOCAL_STORAGE_ENCRYPTION_ENABLED: no
+      SPARK_SSL_ENABLED: no
+    ports:
+      - "8081:8081"
+      - "7077:7077"
+    volumes:
+      - spark-data:/bitnami
+    networks:
+      - gp-ess-network
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.spark-master.rule=Host(`gp-spark-master.example.com`)"
+      - "traefik.http.routers.spark-master.entrypoints=websecure"
+      - "traefik.http.routers.spark-master.tls=true"
+      - "traefik.http.services.spark-master.loadbalancer.server.port=8081"
+
+  spark-worker:
+    image: docker.io/bitnami/spark:3.4
+    container_name: gp-ess-spark-worker
+    restart: unless-stopped
+    depends_on:
+      - spark-master
+    environment:
+      SPARK_MODE: worker
+      SPARK_MASTER_URL: spark://spark-master:7077
+      SPARK_WORKER_MEMORY: 2G
+      SPARK_WORKER_CORES: 2
+      SPARK_RPC_AUTHENTICATION_ENABLED: no
+      SPARK_RPC_ENCRYPTION_ENABLED: no
+      SPARK_LOCAL_STORAGE_ENCRYPTION_ENABLED: no
+      SPARK_SSL_ENABLED: no
+    volumes:
+      - spark-data:/bitnami
+    networks:
+      - gp-ess-network
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.spark-worker.rule=Host(`gp-spark-worker.example.com`)"
+      - "traefik.http.routers.spark-worker.entrypoints=websecure"
+      - "traefik.http.routers.spark-worker.tls=true"
+
+networks:
+  gp-ess-network:
+    driver: bridge
+
+volumes:
+  neo4j-data:
+  neo4j-logs:
+  neo4j-import:
+  neo4j-plugins:
+  spark-data:
+  app-vendor:
+  app-node-modules:
+  learning-analytics-deps:
