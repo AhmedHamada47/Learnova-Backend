@@ -222,16 +222,20 @@ services:
     environment:
       ZOOKEEPER_CLIENT_PORT: 2181
       ZOOKEEPER_TICK_TIME: 2000
-      # Added configurations to improve stability
+      # Added configurations to improve stability and handle connection issues
       ZOOKEEPER_INIT_LIMIT: 5
       ZOOKEEPER_SYNC_LIMIT: 2
-      ZOOKEEPER_MAX_CLIENT_CNXNS: 100
+      ZOOKEEPER_MAX_CLIENT_CNXNS: 200
       ZOOKEEPER_AUTOPURGE_PURGEINTERVAL: 24
       ZOOKEEPER_AUTOPURGE_SNAPRETAINCOUNT: 3
+      ZOOKEEPER_MAX_SESSION_TIMEOUT: 60000
+      ZOOKEEPER_FSYNC_THRESHOLD: 1000
+      ZOOKEEPER_GLOBAL_OUTSTANDING_LIMIT: 1000
+      ZOOKEEPER_SNAP_COUNT: 100000
     networks:
       - gp-ess-network
     healthcheck:
-      test: [ "CMD", "nc", "-z", "localhost", "2181" ]
+      test: [ "CMD", "bash", "-c", "echo ruok | nc localhost 2181 | grep imok" ]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -248,8 +252,7 @@ services:
     container_name: gp-ess-kafka
     restart: unless-stopped
     depends_on:
-      zookeeper:
-        condition: service_healthy
+      - zookeeper
     ports:
       - "9092:9092"
       - "29092:29092"
@@ -260,25 +263,28 @@ services:
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
       KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-      # Improved connection parameters
-      KAFKA_ZOOKEEPER_CONNECTION_TIMEOUT_MS: 60000
-      KAFKA_ZOOKEEPER_SESSION_TIMEOUT_MS: 60000
+      # Improved connection parameters for Zookeeper connection stability
+      KAFKA_ZOOKEEPER_CONNECTION_TIMEOUT_MS: 30000
+      KAFKA_ZOOKEEPER_SESSION_TIMEOUT_MS: 30000
       KAFKA_RETRY_BACKOFF_MS: 500
       KAFKA_RECONNECT_BACKOFF_MS: 1000
       KAFKA_RECONNECT_BACKOFF_MAX_MS: 10000
-      # Added configurations for better performance and stability
+      # Connection control parameters
+      KAFKA_CONNECTIONS_MAX_IDLE_MS: 600000
+      KAFKA_CONTROLLED_SHUTDOWN_ENABLE: "true"
+      KAFKA_CONTROLLED_SHUTDOWN_MAX_RETRIES: 3
+      KAFKA_CONTROLLED_SHUTDOWN_RETRY_BACKOFF_MS: 5000
+      # Performance configurations
       KAFKA_NUM_NETWORK_THREADS: 3
       KAFKA_NUM_IO_THREADS: 8
       KAFKA_SOCKET_SEND_BUFFER_BYTES: 102400
       KAFKA_SOCKET_RECEIVE_BUFFER_BYTES: 102400
-      KAFKA_SOCKET_REQUEST_MAX_BYTES: 104857600
-      KAFKA_LOG_RETENTION_HOURS: 168
-      KAFKA_LOG_SEGMENT_BYTES: 1073741824
-      KAFKA_LOG_RETENTION_CHECK_INTERVAL_MS: 300000
+      KAFKA_GROUP_MAX_SESSION_TIMEOUT_MS: 60000
+      KAFKA_GROUP_MIN_SESSION_TIMEOUT_MS: 6000
     networks:
       - gp-ess-network
     healthcheck:
-      test: [ "CMD", "kafka-topics", "--bootstrap-server", "kafka:9092", "--list" ]
+      test: [ "CMD-SHELL", "kafka-topics --bootstrap-server kafka:9092 --list --timeout 10000" ]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -294,8 +300,7 @@ services:
     container_name: gp-ess-debezium
     restart: unless-stopped
     depends_on:
-      kafka:
-        condition: service_healthy
+      - kafka
     ports:
       - "8083:8083"
     environment:
@@ -309,12 +314,20 @@ services:
       CONNECT_CONFIG_STORAGE_REPLICATION_FACTOR: 1
       CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR: 1
       CONNECT_STATUS_STORAGE_REPLICATION_FACTOR: 1
-      # Added connection retry parameters
+      # Additional connection and resilience settings
+      CONNECT_PRODUCER_RECONNECT_BACKOFF_MS: 1000
+      CONNECT_PRODUCER_RECONNECT_BACKOFF_MAX_MS: 5000
+      CONNECT_CONSUMER_RECONNECT_BACKOFF_MS: 1000
+      CONNECT_CONSUMER_RECONNECT_BACKOFF_MAX_MS: 5000
       CONNECT_TASK_SHUTDOWN_GRACEFUL_TIMEOUT_MS: 30000
       CONNECT_OFFSET_FLUSH_INTERVAL_MS: 10000
       CONNECT_OFFSET_FLUSH_TIMEOUT_MS: 15000
       CONNECT_INTERNAL_KEY_CONVERTER: "org.apache.kafka.connect.json.JsonConverter"
       CONNECT_INTERNAL_VALUE_CONVERTER: "org.apache.kafka.connect.json.JsonConverter"
+      # Error handling settings
+      CONNECT_ERRORS_TOLERANCE: "all"
+      CONNECT_ERRORS_LOG_ENABLE: "true"
+      CONNECT_ERRORS_LOG_INCLUDE_MESSAGES: "true"
       # PostgreSQL connection (external)
       POSTGRES_HOST: 203.0.113.10
       POSTGRES_PORT: 5432
