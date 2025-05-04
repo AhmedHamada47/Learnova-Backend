@@ -2,11 +2,13 @@
 
 namespace App\Models\Central;
 
+use Stancl\Tenancy\Database\Concerns\CentralConnection;
 use Stancl\Tenancy\Database\Models\Domain as TenancyDomain;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 
 class Domain extends TenancyDomain
 {
+    use CentralConnection;
     protected $fillable = [
         'domain',
         'tenant_id',

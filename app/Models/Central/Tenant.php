@@ -3,6 +3,7 @@
 namespace App\Models\Central;
 
 use Stancl\Tenancy\Contracts\TenantWithDatabase;
+use Stancl\Tenancy\Database\Concerns\CentralConnection;
 use Stancl\Tenancy\Database\Concerns\HasDatabase;
 use Stancl\Tenancy\Database\Concerns\HasDomains;
 use Stancl\Tenancy\Database\Concerns\MaintenanceMode;
@@ -10,5 +11,5 @@ use Stancl\Tenancy\Database\Models\Tenant as BaseTenant;
 
 class Tenant extends BaseTenant implements TenantWithDatabase
 {
-    use HasDatabase,HasDomains,MaintenanceMode;
+    use HasDatabase,HasDomains,MaintenanceMode,CentralConnection;
 }
