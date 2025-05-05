@@ -43,6 +43,15 @@ Route::middleware([
             'domain' => request()->getHost(),
         ]);
     });
+    
+    // Exam model PDF download route
+    Route::get('/exam-models/{model}/download-pdf', [\App\Http\Controllers\Tenant\ExamModelController::class, 'downloadPdf'])
+        ->name('tenant.exam-models.download-pdf')
+        ->middleware(['auth:web']);
+        
+    // Test routes
+    Route::get('/test/exam-model', [\App\Http\Controllers\Tenant\TestController::class, 'testExamModel'])
+        ->name('tenant.test.exam-model');
 });
 Route::group(['prefix' => config('sanctum.prefix', 'sanctum')], static function () {
     Route::get('/csrf-cookie', [CsrfCookieController::class, 'show'])
