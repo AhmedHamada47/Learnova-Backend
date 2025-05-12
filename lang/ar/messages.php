@@ -237,6 +237,8 @@ return[
     'and_more_errors' => 'و :count أخطاء أخرى...',
     'student_name' => 'اسم الطالب',
     'student_id' => 'رقم الطالب',
+    'not_enough_questions' => 'لا توجد أسئلة كافية متاحة',
+    'available_questions_count' => 'يوجد فقط :available أسئلة متاحة لفكرة المقرر ومستوى الصعوبة المحددين، لكنك طلبت :requested أسئلة.',
     'examine_at' => 'تاريخ الاختبار',
     'expected_keywords' => 'الكلمات المتوقعة',
     'answer_key' => 'نموذج الإجابة',

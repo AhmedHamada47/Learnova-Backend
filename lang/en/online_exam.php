@@ -142,4 +142,8 @@ return [
     'total_items' => 'Total Items',
     'total_questions' => 'Total Questions',
     'total_marks' => 'Total Marks',
+    
+    // Validation
+    'not_enough_questions' => 'Not Enough Questions Available',
+    'available_questions_count' => 'There are only :available questions available for the selected course idea and difficulty level, but you requested :requested questions.'
 ];

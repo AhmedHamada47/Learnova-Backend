@@ -328,6 +328,25 @@ class ManageExamItems extends Page
                                         ]),
                                 ])
                                 ->action(function (array $data): void {
+                                    // Check if there are enough questions for the selected course idea and hardness level
+                                    $availableQuestionCount = Question::where('course_idea_id', $data['course_idea_id'])
+                                        ->where('hardness', $data['hardness_level'])
+                                        ->count();
+
+                                    if ($availableQuestionCount < $data['question_count']) {
+                                        // Show an error notification
+                                        Notification::make()
+                                            ->title(__('messages.not_enough_questions'))
+                                            ->body(__('messages.available_questions_count', [
+                                                'available' => $availableQuestionCount,
+                                                'requested' => $data['question_count']
+                                            ]))
+                                            ->danger()
+                                            ->send();
+                                        
+                                        return;
+                                    }
+                                    
                                     // Start a transaction for data consistency
                                     DB::beginTransaction();
 

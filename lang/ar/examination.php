@@ -1,0 +1,66 @@
+<?php
+
+return [
+    // General
+    'name' => 'الاسم',
+    'course' => 'المقرر',
+    'total_marks' => 'مجموع الدرجات',
+    'order' => 'الترتيب',
+    'type' => 'النوع',
+    'content' => 'المحتوى',
+    'course_idea' => 'فكرة المقرر',
+    'mark' => 'الدرجة',
+    'actions' => 'الإجراءات',
+    'delete' => 'حذف',
+    'add' => 'إضافة',
+    'questions' => 'أسئلة',
+    
+    // Exam details
+    'exam_details' => 'تفاصيل الاختبار',
+    'question_number' => 'عدد الأسئلة',
+    
+    // Exam items
+    'current_exam_items' => 'عناصر الاختبار الحالية',
+    'no_questions_selected' => 'لم يتم اختيار أي أسئلة بعد',
+    'static_question' => 'سؤال ثابت',
+    'random_group' => 'مجموعة عشوائية',
+    'question_not_found' => 'السؤال غير موجود',
+    'group_not_found' => 'المجموعة غير موجودة',
+    
+    // Adding static questions
+    'add_static_question' => 'إضافة سؤال ثابت',
+    'select_question' => 'اختر السؤال',
+    'question_mark' => 'درجة السؤال',
+    'add_question' => 'إضافة سؤال',
+    'static_question_added' => 'تم إضافة السؤال الثابت بنجاح',
+    'error_adding_question' => 'خطأ في إضافة السؤال',
+    
+    // Adding random question groups
+    'add_random_question_group' => 'إضافة مجموعة أسئلة عشوائية',
+    'add_random_question_groups' => 'إضافة مجموعات أسئلة عشوائية',
+    'hardness_level' => 'مستوى الصعوبة',
+    'easy' => 'سهل',
+    'medium' => 'متوسط',
+    'hard' => 'صعب',
+    'question_count' => 'عدد الأسئلة',
+    'mark_per_question' => 'درجة لكل سؤال',
+    'add_random_group' => 'إضافة مجموعة عشوائية',
+    'random_group_added' => 'تم إضافة مجموعة الأسئلة العشوائية بنجاح',
+    'error_adding_random_group' => 'خطأ في إضافة مجموعة الأسئلة العشوائية',
+    'not_enough_questions' => 'عدد الأسئلة غير كافي',
+    'available_questions_count' => 'يوجد فقط :available سؤال متاح، ولكنك طلبت :requested',
+    
+    // Actions
+    'delete_item_warning' => 'هل أنت متأكد من حذف هذا العنصر؟ لا يمكن التراجع عن هذا الإجراء.',
+    'error_deleting_item' => 'خطأ في حذف العنصر',
+    'item_deleted_successfully' => 'تم حذف العنصر بنجاح',
+    'items_reordered' => 'تم إعادة ترتيب العناصر بنجاح',
+    
+    // Summary
+    'summary' => 'الملخص',
+    'total_items' => 'إجمالي العناصر',
+    'total_questions' => 'إجمالي الأسئلة',
+    
+    // Page title
+    'manage_exam_items_for' => 'إدارة عناصر الاختبار لـ: :exam',
+];

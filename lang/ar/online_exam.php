@@ -142,4 +142,8 @@ return [
     'total_items' => 'إجمالي العناصر',
     'total_questions' => 'إجمالي الأسئلة',
     'total_marks' => 'إجمالي الدرجات',
+    
+    // Validation
+    'not_enough_questions' => 'لا توجد أسئلة كافية متاحة',
+    'available_questions_count' => 'يوجد فقط :available أسئلة متاحة لفكرة المادة ومستوى الصعوبة المحددين، لكنك طلبت :requested أسئلة.',
 ];
