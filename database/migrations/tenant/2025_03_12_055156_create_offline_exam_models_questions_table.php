@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('offline_exam_models_questions', function (Blueprint $table) {
             $table->id();
             $table->foreignId('offline_exam_models_id')->constrained('offline_exam_models');
-            $table->integer('max_mark');
+            $table->decimal('max_mark');
             $table->foreignId('creator_id')->nullable()->constrained('users')->cascadeOnUpdate()->nullOnDelete();
             $table->foreignId('question_id')->constrained('questions')->cascadeOnUpdate()->cascadeOnDelete();
 

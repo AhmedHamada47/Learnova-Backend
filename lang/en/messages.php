@@ -188,6 +188,16 @@ return[
     'category' => 'Category',
     'date' => 'Date',
     'page' => 'Page',
+    
+    // PDF Download
+    'download_exam_pdf' => 'Download Exam PDF',
+    'select_model_to_download' => 'Select which model you want to download',
+    'no_models_available' => 'No models are available for this exam. Create a model first.',
+    'model_required' => 'Please select a model',
+    'download' => 'Download',
+    'include_answer_key' => 'Include Answer Key',
+    'paper_size' => 'Paper Size',
+    'no_questions_in_model' => 'This model has no questions. Please add questions first.',
 
     // Student Answer Additions
     'edit_student_answer' => 'Edit Student Answer',
@@ -228,6 +238,13 @@ return[
     'student_name' => 'Student Name',
     'student_id' => 'Student ID',
     'examine_at' => 'Exam Date',
+    'expected_keywords' => 'Expected Keywords',
+    'answer_key' => 'Answer Key',
+    'true' => 'True',
+    'false' => 'False',
+    'multiple_choice' => 'Multiple Choice',
+    'true_false' => 'True/False',
+    'essay_question' => 'Essay Question',
 
     // Current items below
     // Tenants

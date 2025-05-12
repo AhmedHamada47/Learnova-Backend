@@ -45,7 +45,7 @@ Route::middleware([
     });
     
     // Exam model PDF download route
-    Route::get('/exam-models/{model}/download-pdf', [\App\Http\Controllers\Tenant\ExamModelController::class, 'downloadPdf'])
+    Route::get('/exam-models/{model}/download-pdf', [\App\Http\Controllers\Tenant\OfflineExamModelPdfController::class, 'download'])
         ->name('tenant.exam-models.download-pdf')
         ->middleware(['auth:web']);
         

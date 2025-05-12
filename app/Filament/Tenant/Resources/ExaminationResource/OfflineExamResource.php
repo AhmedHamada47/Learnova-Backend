@@ -217,6 +217,70 @@ class OfflineExamResource extends Resource
                         ->url(fn (OfflineExam $record) => static::getUrl('student-answers', ['record' => $record]))
                         ->icon('heroicon-o-clipboard-document-check')
                         ->visible(fn () => auth()->user()->can('manage', OfflineExam::class)),
+                    Tables\Actions\Action::make('downloadExamPdf')
+                        ->label(__('messages.download_exam_pdf'))
+                        ->icon('heroicon-o-document-arrow-down')
+                        ->color('success')
+                        ->modalHeading(__('messages.download_exam_pdf'))
+                        ->modalDescription(__('messages.select_model_to_download'))
+                        ->modalSubmitActionLabel(__('messages.download'))
+                        ->form(function (OfflineExam $record) {
+                            $models = $record->models()->pluck('model_code', 'id');
+                            
+                            if ($models->count() === 0) {
+                                return [
+                                    Forms\Components\Placeholder::make('no_models')
+                                        ->content(__('messages.no_models_available'))
+                                        ->extraAttributes(['class' => 'text-danger'])
+                                ];
+                            }
+                            
+                            return [
+                                Forms\Components\Select::make('model_id')
+                                    ->label(__('messages.model'))
+                                    ->options($models)
+                                    ->required(),
+                                    
+                                Forms\Components\Checkbox::make('include_answer_key')
+                                    ->label(__('messages.include_answer_key'))
+                                    ->default(false)
+                                    ->visible(fn () => auth()->user()->can('manage', OfflineExam::class)),
+                                    
+                                Forms\Components\ToggleButtons::make('paper_size')
+                                    ->label(__('messages.paper_size'))
+                                    ->options([
+                                        'a4' => 'A4',
+                                        'letter' => 'Letter',
+                                    ])
+                                    ->default('a4'),
+                            ];
+                        })
+                        ->action(function (OfflineExam $record, array $data) {
+                            $modelId = $data['model_id'] ?? null;
+                            
+                            if (!$modelId) {
+                                Notification::make()
+                                    ->title(__('messages.model_required'))
+                                    ->danger()
+                                    ->send();
+                                return;
+                            }
+                            
+                            $includeAnswerKey = $data['include_answer_key'] ?? false;
+                            $paperSize = $data['paper_size'] ?? 'a4';
+                            
+                            // Redirect to the download route with query parameters
+                            return redirect()->route('tenant.exam-models.download-pdf', [
+                                'model' => $modelId,
+                                'include_answer_key' => $includeAnswerKey,
+                                'paper_size' => $paperSize,
+                            ]);
+                        })
+                        ->requiresConfirmation(false)
+                        ->visible(function (OfflineExam $record) {
+                            // Only show if the exam has at least one model
+                            return $record->models()->exists();
+                        }),
                 ])
                 ->label(__('messages.actions'))
                 ->icon('heroicon-m-ellipsis-vertical')

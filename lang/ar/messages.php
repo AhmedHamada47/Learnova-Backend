@@ -188,6 +188,16 @@ return[
     'category' => 'التصنيف',
     'date' => 'التاريخ',
     'page' => 'صفحة',
+    
+    // PDF Download
+    'download_exam_pdf' => 'تحميل نموذج الامتحان PDF',
+    'select_model_to_download' => 'اختر النموذج الذي تريد تحميله',
+    'no_models_available' => 'لا توجد نماذج متاحة لهذا الامتحان. قم بإنشاء نموذج أولاً.',
+    'model_required' => 'الرجاء اختيار نموذج',
+    'download' => 'تحميل',
+    'include_answer_key' => 'تضمين نموذج الإجابة',
+    'paper_size' => 'حجم الورق',
+    'no_questions_in_model' => 'هذا النموذج لا يحتوي على أسئلة. الرجاء إضافة أسئلة أولاً.',
 
     // Student Answer Additions
     'edit_student_answer' => 'تعديل إجابة طالب',
@@ -228,6 +238,13 @@ return[
     'student_name' => 'اسم الطالب',
     'student_id' => 'رقم الطالب',
     'examine_at' => 'تاريخ الاختبار',
+    'expected_keywords' => 'الكلمات المتوقعة',
+    'answer_key' => 'نموذج الإجابة',
+    'true' => 'صح',
+    'false' => 'خطأ',
+    'multiple_choice' => 'اختيار متعدد',
+    'true_false' => 'صح أو خطأ',
+    'essay_question' => 'سؤال مقالي',
 
     // Tenants
     'tenants' => 'الاكاديميات',
