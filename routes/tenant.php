@@ -14,8 +14,8 @@ Route::middleware([
     PreventAccessFromCentralDomains::class,
     'auth',
 ])->prefix('examination')->name('tenant.examination.')->group(function () {
-    Route::get('/student-answers/{passedExam}', [\App\Http\Controllers\Tenant\Examination\StudentAnswersController::class, 'show'])
-        ->name('student-answers');
+//    Route::get('/student-answers/{passedExam}', [\App\Http\Controllers\Tenant\Examination\StudentAnswersController::class, 'show'])
+//        ->name('student-answers');
 });
 
 

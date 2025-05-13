@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Http\Requests\Auth\RegisterRequest;
 use App\Services\Tenant\Auth\AuthService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -54,6 +55,40 @@ class AuthController extends Controller
     }
 
     /**
+     * Handle a registration request to the application.
+     *
+     * @param RegisterRequest $request
+     * @return JsonResponse
+     */
+    public function register(RegisterRequest $request): JsonResponse
+    {
+        try {
+            $data = $request->validated();
+            $result = $this->authService->register($data);
+
+            return json_response(
+                true,
+                __('auth.register_success'),
+                $result
+            );
+        } catch (ValidationException $e) {
+            return json_response(
+                false,
+                $e->getMessage(),
+                ['errors' => $e->errors()],
+                422
+            );
+        } catch (\Exception $e) {
+            return json_response(
+                false,
+                __('auth.register_error'),
+                ['error' => $e->getMessage()],
+                500
+            );
+        }
+    }
+
+    /**
      * Log the user out of the application.
      *
      * @param Request $request
@@ -61,11 +96,11 @@ class AuthController extends Controller
      */
     public function logout(Request $request): JsonResponse
     {
-        Auth::guard('web')->logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
 
-        return json_response(true, __('auth.logout_success'));
+        if (auth()->user()->currentAccessToken()->delete()) {
+            return json_response(success: true, message: ('auth.logout_success'));
+        }
+        return json_response(success: false, message: ('messages.unknown_error'));
     }
 
     /**

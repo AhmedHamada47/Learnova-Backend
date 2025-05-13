@@ -48,6 +48,7 @@ return Application::configure(basePath: dirname(__DIR__))
             Route::middleware(['web','throttle:60,1',CheckTenantForMaintenanceMode::class])->group(base_path('routes/tenant.php'));
             //api routes for tenant
             Route::middleware(['throttle:60,1',InitializeTenancyByDomain::class,PreventAccessFromCentralDomains::class,'api',CheckTenantForMaintenanceMode::class])->group(function (){
+                Route::prefix('api')->group(base_path('routes/Tenant/users-api.php'));
 
             });
 

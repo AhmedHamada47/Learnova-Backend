@@ -2,7 +2,9 @@
 
 namespace App\Services\Tenant\Auth;
 
+use App\Models\Tenant\Users\User;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 class AuthService
@@ -34,6 +36,32 @@ class AuthService
         return [
             'user' => $user,
             'avatar' => $user->avatar,
+            'token' => $user->createToken('auth_token')->plainTextToken,
+        ];
+    }
+
+    /**
+     * Register a new user with the given data.
+     *
+     * @param array $data
+     * @return array
+     */
+    public function register(array $data): array
+    {
+        $user = User::create([
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'phone' => $data['phone'] ?? null,
+            'password' => Hash::make($data['password']),
+            'type' => $data['type'] ?? 'student',
+        ]);
+
+        Auth::login($user);
+
+        return [
+            'user' => $user,
+            'avatar' => $user->avatar,
+            'token' => $user->createToken('auth_token')->plainTextToken,
         ];
     }
 }

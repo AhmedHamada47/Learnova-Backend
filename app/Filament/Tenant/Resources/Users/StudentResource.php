@@ -99,7 +99,7 @@ class StudentResource extends Resource
                     ])
                     ->collapsible(),
 
-                Section::make(__('extra_information'))
+                Section::make(__('messages.extra_information'))
                     ->schema([
                         KeyValue::make('extra_info')
                             ->label(__('extra_info'))
