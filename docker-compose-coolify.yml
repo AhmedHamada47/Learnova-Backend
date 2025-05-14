@@ -49,7 +49,7 @@ services:
 #      DB_PASSWORD: CHANGE_ME
       DB_CONNECTION: pgsql
       DB_HOST: postgres
-      DB_PORT: 5431
+      DB_PORT: 5432
       DB_DATABASE: essCentral
       DB_USERNAME: postgres
       DB_PASSWORD: postgres
