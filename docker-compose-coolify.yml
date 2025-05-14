@@ -430,7 +430,7 @@ services:
       -c max_replication_slots=10
       -c max_connections=200
       -c shared_buffers=256MB
-      -c wal_keep_size=160MB  # Replace wal_keep_segments with wal_keep_size
+      -c wal_keep_size=160MB
       -c hot_standby=on
       -c logging_collector=on
       -c log_min_error_statement=error
