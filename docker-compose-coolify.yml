@@ -19,6 +19,7 @@ services:
       - gp-ess-network
     depends_on:
       - neo4j
+      - postgres
     ports:
       - "8002:80"
     environment:
@@ -42,7 +43,7 @@ services:
       # PostgreSQL connection (external)
       DB_CONNECTION: pgsql
       DB_HOST: 203.0.113.10
-      DB_PORT: 5432
+      DB_PORT: 5431
       DB_DATABASE: essCentral
       DB_USERNAME: postgres
       DB_PASSWORD: CHANGE_ME
@@ -302,6 +303,7 @@ services:
     restart: unless-stopped
     depends_on:
       - kafka
+      - postgres
     ports:
       - "8083:8083"
     environment:
@@ -330,11 +332,16 @@ services:
       CONNECT_ERRORS_LOG_ENABLE: "true"
       CONNECT_ERRORS_LOG_INCLUDE_MESSAGES: "true"
       # PostgreSQL connection (external)
-      POSTGRES_HOST: 203.0.113.10
-      POSTGRES_PORT: 5432
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: CHANGE_ME
-      POSTGRES_DB: essCentral
+#      POSTGRES_HOST: 203.0.113.10
+#      POSTGRES_PORT: 5432
+#      POSTGRES_USER: postgres
+#      POSTGRES_PASSWORD: CHANGE_ME
+#      POSTGRES_DB: essCentral
+      POSTGRES_HOST: ${DB_HOST:-postgres}
+      POSTGRES_PORT: ${DB_PORT:-5431}
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_DATABASE:-essCentral}
     networks:
       - gp-ess-network
     healthcheck:
@@ -397,12 +404,42 @@ services:
       - "traefik.http.routers.spark-worker.rule=Host(`gp-spark-worker.example.com`)"
       - "traefik.http.routers.spark-worker.entrypoints=websecure"
       - "traefik.http.routers.spark-worker.tls=true"
+  postgres:
+    image: debezium/postgres:14
+    container_name: gp-ess-postgres
+    restart: unless-stopped
+    ports:
+      - "5431:5431"
+    environment:
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_DATABASE:-essCentral}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - gp-ess-network
+    command: >
+      postgres -c wal_level=logical
+      -c max_wal_senders=10
+      -c max_replication_slots=10
+      -c max_connections=200
+      -c shared_buffers=256MB
+      -c wal_keep_segments=10
+      -c hot_standby=on
+      -c logging_collector=on
+      -c log_min_error_statement=error
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
 networks:
   gp-ess-network:
     driver: bridge
 
 volumes:
+  postgres-data:
   neo4j-data:
   neo4j-logs:
   neo4j-import:
@@ -411,3 +448,4 @@ volumes:
   app-vendor:
   app-node-modules:
   learning-analytics-deps:
+
