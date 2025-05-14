@@ -415,7 +415,7 @@ services:
     container_name: gp-ess-postgres
     restart: unless-stopped
     ports:
-      - "5431:5431"
+      - "5431:5432"
     environment:
       POSTGRES_USER: ${DB_USERNAME:-postgres}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
