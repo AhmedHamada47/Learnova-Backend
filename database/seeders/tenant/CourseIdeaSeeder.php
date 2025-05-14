@@ -1,6 +1,5 @@
 <?php
-
-namespace Database\Seeders\Tenant;
+namespace Database\Seeders\tenant;
 
 use App\Enums\UserType;
 use App\Models\Tenant\Education\Course;
@@ -19,23 +18,23 @@ class CourseIdeaSeeder extends Seeder
     {
         // Get all courses
         $courses = Course::all();
-        
+
         // Get active semester
         $activeSemester = EducationSemester::where('active', true)->first();
-        
+
         // If no active semester, get the first one
         if (!$activeSemester) {
             $activeSemester = EducationSemester::first();
         }
-        
+
         // Get instructors
         $instructors = User::where('type', UserType::INSTRUCTOR->value)->get();
-        
+
         // If no instructors, get any user
         if ($instructors->isEmpty()) {
             $instructors = User::limit(5)->get();
         }
-        
+
         // Define course ideas for different types of courses
         $courseIdeasByType = [
             // Programming courses (like مقدمة في البرمجة)
@@ -73,7 +72,7 @@ class CourseIdeaSeeder extends Seeder
                     'order' => 8,
                 ],
             ],
-            
+
             // Mathematics courses
             'math' => [
                 [
@@ -109,7 +108,7 @@ class CourseIdeaSeeder extends Seeder
                     'order' => 8,
                 ],
             ],
-            
+
             // Science courses
             'science' => [
                 [
@@ -145,7 +144,7 @@ class CourseIdeaSeeder extends Seeder
                     'order' => 8,
                 ],
             ],
-            
+
             // Physics courses
             'physics' => [
                 [
@@ -181,7 +180,7 @@ class CourseIdeaSeeder extends Seeder
                     'order' => 8,
                 ],
             ],
-            
+
             // Chemistry courses
             'chemistry' => [
                 [
@@ -217,7 +216,7 @@ class CourseIdeaSeeder extends Seeder
                     'order' => 8,
                 ],
             ],
-            
+
             // Arabic language courses
             'arabic' => [
                 [
@@ -253,7 +252,7 @@ class CourseIdeaSeeder extends Seeder
                     'order' => 8,
                 ],
             ],
-            
+
             // Quran courses
             'quran' => [
                 [
@@ -289,7 +288,7 @@ class CourseIdeaSeeder extends Seeder
                     'order' => 8,
                 ],
             ],
-            
+
             // Medical courses
             'medical' => [
                 [
@@ -325,7 +324,7 @@ class CourseIdeaSeeder extends Seeder
                     'order' => 8,
                 ],
             ],
-            
+
             // Civil Engineering courses
             'civil' => [
                 [
@@ -361,7 +360,7 @@ class CourseIdeaSeeder extends Seeder
                     'order' => 8,
                 ],
             ],
-            
+
             // Default/Others
             'default' => [
                 [
@@ -398,11 +397,11 @@ class CourseIdeaSeeder extends Seeder
                 ],
             ],
         ];
-        
+
         // Map courses to idea types based on their names or codes
         foreach ($courses as $course) {
             $ideasType = 'default';
-            
+
             // Determine which type of ideas to use based on course name or code
             if (stripos($course->name, 'برمج') !== false || stripos($course->code, 'COMP') !== false) {
                 $ideasType = 'programming';
@@ -423,16 +422,16 @@ class CourseIdeaSeeder extends Seeder
             } elseif (stripos($course->name, 'مدني') !== false || stripos($course->code, 'CIVIL') !== false) {
                 $ideasType = 'civil';
             }
-            
+
             $ideas = $courseIdeasByType[$ideasType] ?? $courseIdeasByType['default'];
-            
+
             foreach ($ideas as $ideaData) {
                 // Select a random instructor
                 $instructor = $instructors->random();
-                
+
                 // 70% chance that the idea has been explained
                 $explained = rand(1, 100) <= 70;
-                
+
                 CourseIdea::create([
                     'name' => $ideaData['name'],
                     'order' => $ideaData['order'],

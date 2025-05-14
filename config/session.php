@@ -156,7 +156,10 @@ return [
     |
     */
 
-    'domain' => env('SESSION_DOMAIN',null),
+    'domain' => env('SESSION_DOMAIN', null),
+//    'domain' => env('SESSION_DOMAIN', function () {
+//        return '.' . request()->getHost()?? null;
+//    }),
 
     /*
     |--------------------------------------------------------------------------
@@ -199,7 +202,7 @@ return [
     |
     */
 
-    'same_site' => env('SESSION_SAME_SITE', null),
+    'same_site' => env('SESSION_SAME_SITE', 'lax'),
 
     /*
     |--------------------------------------------------------------------------

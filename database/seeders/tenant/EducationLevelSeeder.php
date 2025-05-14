@@ -1,6 +1,6 @@
 <?php
 
-namespace Database\Seeders\Tenant;
+namespace Database\Seeders\tenant;
 
 use App\Models\Tenant\Education\EducationLevel;
 use Illuminate\Database\Seeder;
@@ -14,7 +14,7 @@ class EducationLevelSeeder extends Seeder
     {
         // Get all education categories
         $categoryIds = \App\Models\Tenant\Education\EducationCategory::pluck('id')->toArray();
-        
+
         $levels = [
             // Basic Education Levels
             [
@@ -53,7 +53,7 @@ class EducationLevelSeeder extends Seeder
                 'color' => '#A1FF33',
                 'category_index' => 0,
             ],
-            
+
             // Middle School Levels
             [
                 'name' => 'الصف الأول الإعدادي',
@@ -73,7 +73,7 @@ class EducationLevelSeeder extends Seeder
                 'color' => '#33ECFF',
                 'category_index' => 0,
             ],
-            
+
             // Secondary Education Levels
             [
                 'name' => 'الصف الأول الثانوي',
@@ -93,7 +93,7 @@ class EducationLevelSeeder extends Seeder
                 'color' => '#5733FF',
                 'category_index' => 1,
             ],
-            
+
             // University Education Levels
             [
                 'name' => 'المستوى الأول',
@@ -119,7 +119,7 @@ class EducationLevelSeeder extends Seeder
                 'color' => '#FF33B7',
                 'category_index' => 2,
             ],
-            
+
             // Graduate Studies Levels
             [
                 'name' => 'الدبلوم',
@@ -139,7 +139,7 @@ class EducationLevelSeeder extends Seeder
                 'color' => '#FF3333',
                 'category_index' => 3,
             ],
-            
+
             // Technical Education Levels
             [
                 'name' => 'السنة الأولى فني',
@@ -159,7 +159,7 @@ class EducationLevelSeeder extends Seeder
                 'color' => '#4DDCFF',
                 'category_index' => 4,
             ],
-            
+
             // Religious Education Levels
             [
                 'name' => 'المستوى التمهيدي',
@@ -180,7 +180,7 @@ class EducationLevelSeeder extends Seeder
                 'category_index' => 5,
             ],
         ];
-        
+
         foreach ($levels as $level) {
             if (isset($categoryIds[$level['category_index']])) {
                 EducationLevel::create([

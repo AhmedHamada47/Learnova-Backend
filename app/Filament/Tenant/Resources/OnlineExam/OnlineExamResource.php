@@ -3,6 +3,7 @@
 namespace App\Filament\Tenant\Resources\OnlineExam;
 
 use App\Filament\Tenant\Resources\OnlineExam\Pages;
+use App\Filament\Tenant\Resources\OnlineExam\Pages\Grades;
 use App\Models\Tenant\Examination\OnlineExam;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -131,6 +132,11 @@ class OnlineExamResource extends Resource
                     ->icon('heroicon-o-clipboard-document-list')
                     ->url(fn (OnlineExam $record) => static::getUrl('examItems', ['record' => $record]))
                     ->color('success'),
+                Tables\Actions\Action::make('studentGrades')
+                    ->label(__('online_exam.student_grades'))
+                    ->icon('heroicon-o-academic-cap')
+                    ->url(fn (OnlineExam $record) => static::getUrl('grades', ['record' => $record]))
+                    ->color('warning'),
                 Tables\Actions\DeleteAction::make(),
             ])
             ->bulkActions([
@@ -163,6 +169,7 @@ class OnlineExamResource extends Resource
             'edit' => Pages\EditOnlineExam::route('/{record}/edit'),
             'view' => Pages\ViewOnlineExam::route('/{record}'),
             'examItems' => Pages\ManageExamItems::route('/{record}/exam-items'),
+            'grades' => Pages\Grades\StudentsGrades::route('/{record}/grades'),
         ];
     }
 }

@@ -18,7 +18,7 @@ return new class extends Migration
             $table->enum('hardness', ['1', '2', '3']);
             $table->foreignId('course_idea_id')->constrained('course_ideas')->onDelete('cascade');
             $table->text('explanation_text')->nullable();
-            $table->foreignId('user_id')->constrained('users');
+            $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
             $table->text('text');
             $table->enum('type', [
                 QuestionType::MultipleChoice->value,

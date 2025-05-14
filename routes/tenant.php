@@ -7,6 +7,18 @@ use Laravel\Sanctum\Http\Controllers\CsrfCookieController;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
 use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
 
+// Examination routes
+Route::middleware([
+    'web',
+    InitializeTenancyByDomain::class,
+    PreventAccessFromCentralDomains::class,
+    'auth',
+])->prefix('examination')->name('tenant.examination.')->group(function () {
+//    Route::get('/student-answers/{passedExam}', [\App\Http\Controllers\Tenant\Examination\StudentAnswersController::class, 'show'])
+//        ->name('student-answers');
+});
+
+
 /*
 |--------------------------------------------------------------------------
 | Tenant Routes

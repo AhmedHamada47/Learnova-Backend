@@ -1,6 +1,6 @@
 <?php
 
-namespace Database\Seeders\Tenant;
+namespace Database\Seeders\tenant;
 
 use App\Enums\CourseMaterialType;
 use App\Enums\UserType;
@@ -20,18 +20,18 @@ class CourseMaterialSeeder extends Seeder
     {
         // Get instructors
         $instructors = User::where('type', UserType::INSTRUCTOR->value)->get();
-        
+
         // If no instructors, get any user
         if ($instructors->isEmpty()) {
             $instructors = User::limit(5)->get();
         }
-        
+
         // Get all course ideas
         $courseIdeas = CourseIdea::all()->groupBy('course_id');
-        
+
         // Get all courses
         $courses = Course::all();
-        
+
         // Sample materials data for different types
         $materialTypes = [
             CourseMaterialType::Text->value => [
@@ -149,31 +149,31 @@ class CourseMaterialSeeder extends Seeder
                 ],
             ],
         ];
-        
+
         foreach ($courses as $course) {
             // Get this course's ideas
             $ideas = $courseIdeas[$course->id] ?? collect([]);
-            
+
             if ($ideas->isEmpty()) {
                 continue;
             }
-            
+
             // Create 3-6 materials per course
             $numMaterials = rand(3, 6);
-            
+
             for ($i = 0; $i < $numMaterials; $i++) {
                 // Pick a random material type
                 $materialType = array_rand($materialTypes);
-                
+
                 // Pick a random material template from that type
                 $materialTemplate = $materialTypes[$materialType][array_rand($materialTypes[$materialType])];
-                
+
                 // Pick a random course idea to associate with this material
                 $courseIdea = $ideas->random();
-                
+
                 // Pick a random instructor
                 $instructor = $instructors->random();
-                
+
                 CourseMaterial::create([
                     'name' => $materialTemplate['name'],
                     'type' => $materialType,
@@ -189,7 +189,7 @@ class CourseMaterialSeeder extends Seeder
             }
         }
     }
-    
+
     /**
      * Generate a long Arabic text for text-based materials
      */
@@ -197,29 +197,29 @@ class CourseMaterialSeeder extends Seeder
     {
         $paragraphs = [
             'تعتبر المعرفة من أهم العوامل التي تساعد على تطوير المجتمعات وتقدمها. ومن خلال التعليم المستمر والبحث العلمي، يمكن للإنسان أن يرتقي بمستواه الفكري والعلمي. وقد أكدت الدراسات الحديثة أن المجتمعات التي تهتم بالتعليم والبحث العلمي هي الأكثر تقدماً في مختلف المجالات.',
-            
+
             'إن التطور التكنولوجي الذي نشهده في العصر الحديث قد أحدث ثورة كبيرة في مجال التعليم. فقد أصبح بإمكان الطلاب الاستفادة من مصادر المعرفة المختلفة عبر الإنترنت والتطبيقات الإلكترونية. وهذا بدوره يساهم في توسيع مداركهم وتنمية قدراتهم العلمية والفكرية.',
-            
+
             'تلعب التمارين والتدريبات العملية دوراً مهماً في ترسيخ المفاهيم النظرية لدى الطلاب. ومن خلال التطبيق العملي للمعلومات النظرية، يمكن للطالب أن يستوعب المادة العلمية بشكل أفضل ويتمكن من تطبيقها في حياته العملية.',
-            
+
             'إن الهدف الأساسي من التعليم هو تنمية مهارات التفكير النقدي والإبداعي لدى الطلاب. فالطالب الذي يمتلك هذه المهارات يكون قادراً على مواجهة التحديات المختلفة وإيجاد حلول إبداعية للمشكلات التي تواجهه في حياته العملية.',
-            
+
             'تعتبر القراءة من أهم الوسائل التي تساعد على تنمية المهارات اللغوية والفكرية لدى الطلاب. فمن خلال القراءة المستمرة، يمكن للطالب أن يوسع مداركه ويتعرف على ثقافات وعلوم مختلفة. كما أن القراءة تساعد على تنمية مهارات التفكير النقدي والتحليلي.',
-            
+
             'إن التعاون والعمل الجماعي من القيم المهمة التي يجب غرسها في نفوس الطلاب. فمن خلال العمل الجماعي، يتعلم الطلاب مهارات التواصل والتفاوض وحل النزاعات. كما أن العمل الجماعي يساعد على تبادل الخبرات والمعارف بين الطلاب وتعزيز روح الفريق.',
-            
+
             'يلعب المعلم دوراً محورياً في العملية التعليمية، فهو المرشد والموجه للطلاب. ومن خلال أساليب التدريس المتنوعة والمبتكرة، يمكن للمعلم أن يحفز الطلاب على التعلم ويجعل العملية التعليمية أكثر متعة وفاعلية.',
-            
+
             'إن تعزيز ثقة الطالب بنفسه وقدراته من العوامل المهمة التي تساعد على نجاحه في الدراسة والحياة بشكل عام. فالطالب الذي يثق بقدراته يكون أكثر استعداداً لمواجهة التحديات والصعوبات التي قد تواجهه في مسيرته التعليمية.',
         ];
-        
+
         // Randomly select 4-6 paragraphs
         shuffle($paragraphs);
         $selectedParagraphs = array_slice($paragraphs, 0, rand(4, 6));
-        
+
         return implode("\n\n", $selectedParagraphs);
     }
-    
+
     /**
      * Generate Arabic questions for review materials
      */
@@ -237,11 +237,11 @@ class CourseMaterialSeeder extends Seeder
             '9. ما هي الجوانب التي تحتاج إلى مزيد من البحث والدراسة؟',
             '10. كيف ترتبط هذه الوحدة بالوحدات السابقة والمفاهيم التي تم دراستها؟',
         ];
-        
+
         // Randomly select 5-8 questions
         shuffle($questions);
         $selectedQuestions = array_slice($questions, 0, rand(5, 8));
-        
+
         return implode("\n\n", $selectedQuestions);
     }
 }

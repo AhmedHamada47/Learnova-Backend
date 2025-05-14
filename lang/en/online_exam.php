@@ -137,6 +137,18 @@ return [
     'avg_score' => 'Average Score',
     'passed_percentage' => 'Pass Rate',
     
+    // Student Grades
+    'student_grades' => 'Student Grades',
+    'student_name' => 'Student Name',
+    'grade' => 'Grade',
+    'finished' => 'Finished',
+    'in_progress' => 'In Progress',
+    'passed_only' => 'Passed Only',
+    'failed_only' => 'Failed Only',
+    'current_chance' => 'Current Attempt',
+    'total_chances' => 'Total Attempts',
+    'view_student_answers' => 'View Answers',
+    
     // Summary
     'summary' => 'Summary',
     'total_items' => 'Total Items',

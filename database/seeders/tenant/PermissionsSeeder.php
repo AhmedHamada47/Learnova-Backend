@@ -1,6 +1,6 @@
 <?php
 
-namespace database\seeders\tenant;
+namespace Database\Seeders\tenant;
 
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Role;
