@@ -9,4 +9,5 @@ return [
     App\Providers\TenantFilesystemServiceProvider::class,
     App\Providers\EventServiceProvider::class,
     App\Providers\PDFServiceProvider::class,
+    App\Providers\RouteServiceProvider::class,
 ];
