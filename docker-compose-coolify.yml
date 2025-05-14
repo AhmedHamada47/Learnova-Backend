@@ -41,12 +41,18 @@ services:
       DEBEZIUM_HOST: debezium
       DEBEZIUM_PORT: 8083
       # PostgreSQL connection (external)
+#      DB_CONNECTION: pgsql
+#      DB_HOST: 203.0.113.10
+#      DB_PORT: 5431
+#      DB_DATABASE: essCentral
+#      DB_USERNAME: postgres
+#      DB_PASSWORD: CHANGE_ME
       DB_CONNECTION: pgsql
-      DB_HOST: 203.0.113.10
+      DB_HOST: postgres
       DB_PORT: 5431
       DB_DATABASE: essCentral
       DB_USERNAME: postgres
-      DB_PASSWORD: CHANGE_ME
+      DB_PASSWORD: postgres
 
       # Redis connection (external)
       REDIS_HOST: 203.0.113.10
@@ -424,7 +430,7 @@ services:
       -c max_replication_slots=10
       -c max_connections=200
       -c shared_buffers=256MB
-      -c wal_keep_segments=10
+      -c wal_keep_size=160MB  # Replace wal_keep_segments with wal_keep_size
       -c hot_standby=on
       -c logging_collector=on
       -c log_min_error_statement=error
