@@ -7,6 +7,7 @@ use App\Policies\OnlineExamPolicy;
 use App\Services\Tenant\CDC\CdcConnectorService;
 use BezhanSalleh\FilamentLanguageSwitch\LanguageSwitch;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 

@@ -2,7 +2,7 @@
 
 namespace App\Providers;
 
-use Barryvdh\DomPDF\ServiceProvider as DomPDFServiceProvider;
+//use Barryvdh\DomPDF\ServiceProvider as DomPDFServiceProvider;
 use Illuminate\Support\ServiceProvider;
 
 class PDFServiceProvider extends ServiceProvider
@@ -13,7 +13,7 @@ class PDFServiceProvider extends ServiceProvider
     public function register(): void
     {
         // Register DomPDF package
-        $this->app->register(DomPDFServiceProvider::class);
+//        $this->app->register(DomPDFServiceProvider::class);
     }
 
     /**
