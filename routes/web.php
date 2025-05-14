@@ -1,52 +1,31 @@
 <?php
 
+use App\Http\Controllers\ApiDocsController;
+use App\Http\Controllers\ApiDebuggerController;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\App;
-use Illuminate\Support\Facades\Session;
+
+/*
+|--------------------------------------------------------------------------
+| Web Routes
+|--------------------------------------------------------------------------
+|
+| Here is where you can register web routes for your application. These
+| routes are loaded by the RouteServiceProvider and all of them will
+| be assigned to the "web" middleware group. Make something great!
+|
+*/
 
 Route::get('/', function () {
     return view('welcome');
 });
 
-// Language switch route with domain-specific naming
-Route::get('language/{locale}', function ($locale) {
-    // Only allow valid locales (either in config or our allowed list)
-    $allowedLocales = ['en', 'ar'];
+// API Documentation Routes
+Route::get('/api-docs', [ApiDocsController::class, 'index'])->name('api.docs');
 
-    if (array_key_exists($locale, config('app.locales')) || in_array($locale, $allowedLocales)) {
-        // Validate that the locale is a simple string (no weird encoded values)
-        if (strlen($locale) <= 10 && preg_match('/^[a-z]{2}(-[A-Z]{2})?$/', $locale)) {
-            Session::put('locale', $locale);
-            App::setLocale($locale);
-            // Also set the cookie for FilamentLanguageSwitch
-            cookie()->queue(cookie()->forever('filament_language_switch_locale', $locale));
-        }
-    }
+// API Debugger Routes
+Route::get('/api-debugger', [ApiDebuggerController::class, 'index'])->name('api.debugger');
 
-    return redirect()->back();
-})->name('locale.change.' . request()->getHost());
-
-// Alias route for compatibility with different naming
-Route::get('language-switch/{locale}', function ($locale) {
-    return redirect()->route('locale.change.' . request()->getHost(), ['locale' => $locale]);
-})->name('language.switch.' . request()->getHost());
-
-// Generate the event required by FilamentLanguageSwitch
-Route::get('filament-language-switch/{locale}', function ($locale) {
-    // Only allow valid locales
-    $allowedLocales = ['en', 'ar'];
-
-    if (in_array($locale, $allowedLocales)) {
-        // Validate that the locale is a simple string (no weird encoded values)
-        if (strlen($locale) <= 10 && preg_match('/^[a-z]{2}(-[A-Z]{2})?$/', $locale)) {
-            Session::put('locale', $locale);
-            App::setLocale($locale);
-            // Set the FilamentLanguageSwitch cookie
-            cookie()->queue(cookie()->forever('filament_language_switch_locale', $locale));
-            // Trigger the FilamentLanguageSwitch event
-            event(new \BezhanSalleh\FilamentLanguageSwitch\Events\LocaleChanged($locale));
-        }
-    }
-
-    return redirect()->back();
-})->name('filament.language.switch.' . request()->getHost());
+// Define a custom 404 route for non-existent routes
+Route::fallback(function () {
+    return view('errors.404');
+});

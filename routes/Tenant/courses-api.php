@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Api\Tenant\Education\CourseController;
+use App\Http\Controllers\Api\CourseController;
 use Illuminate\Support\Facades\Route;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
 use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;

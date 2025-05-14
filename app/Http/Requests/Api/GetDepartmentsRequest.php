@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests\Api\Tenant\Education;
+namespace App\Http\Requests\Api;
 
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -22,29 +22,5 @@ class GetDepartmentsRequest extends FormRequest
     public function rules(): array
     {
         return [];
-    }
-
-    /**
-     * @return string[]
-     */
-    public function bodyParameters(): array
-    {
-        return [];
-    }
-
-    /**
-     * @return string[]
-     */
-    public function queryParameters(): array
-    {
-        return [];
-    }
-
-    /**
-     * @return string
-     */
-    public function description(): string
-    {
-        return 'Get all departments with their courses count';
     }
 }
