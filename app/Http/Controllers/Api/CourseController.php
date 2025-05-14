@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Api;
+namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\CourseController as BaseController;
@@ -8,7 +8,13 @@ use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 
 /**
- * This is a proxy controller to ensure compatibility across case-sensitive environments
+ * This is a proxy controller to ensure compatibility across case-sensitive environments.
+ * It delegates all calls to the lowercase version of the controller.
+ * 
+ * This is necessary because:
+ * 1. Windows file systems are case-insensitive, so both Api and API access the same file
+ * 2. Linux file systems (production) are case-sensitive, so Api and API are different directories
+ * 3. Some route definitions use API (uppercase) while others use Api (lowercase)
  */
 class CourseController extends Controller
 {

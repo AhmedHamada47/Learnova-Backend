@@ -33,6 +33,8 @@ return [
         '#^api/courses/filter-by-level#',
         '#^api/courses/education-levels#',
         '#^api/courses/departments#',
+        '#^api/courses/by-department#',
+        '#^api/courses/paginate#',
     ],
 
     'hide_meta_data' => false,
