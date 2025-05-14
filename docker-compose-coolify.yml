@@ -15,6 +15,7 @@ services:
       - ./docker/php/php.ini:/usr/local/etc/php/conf.d/custom.ini
       - app-vendor:/var/www/vendor
       - app-node-modules:/var/www/node_modules
+      - app-storage:/var/www/storage
     networks:
       - gp-ess-network
     depends_on:
@@ -466,5 +467,6 @@ volumes:
   spark-data:
   app-vendor:
   app-node-modules:
+  app-storage:
   learning-analytics-deps:
 
