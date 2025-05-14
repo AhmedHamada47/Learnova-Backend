@@ -174,14 +174,6 @@ class TenancyServiceProvider extends ServiceProvider
                 Route::namespace(static::$controllerNamespace)
                     ->group(base_path('routes/tenant.php'));
             }
-            
-            // Map tenant API routes
-            $tenantApiRoutes = glob(base_path('routes/Tenant/*-api.php'));
-            foreach ($tenantApiRoutes as $routeFile) {
-                Route::prefix('api')
-                    ->namespace(static::$controllerNamespace)
-                    ->group($routeFile);
-            }
         });
     }
 
