@@ -3,11 +3,9 @@
 namespace App\Providers;
 
 use App\Policies\ExamCategoryPolicy;
-use App\Policies\OfflineExamPolicy;
 use App\Policies\OnlineExamPolicy;
 use App\Services\Tenant\CDC\CdcConnectorService;
 use BezhanSalleh\FilamentLanguageSwitch\LanguageSwitch;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -34,7 +32,6 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
         }
         Gate::Policy("ExamCategory", ExamCategoryPolicy::class);
-        Gate::Policy("OfflineExam", OfflineExamPolicy::class);
         Gate::Policy("OnlineExam", OnlineExamPolicy::class);
 
         LanguageSwitch::configureUsing(function (LanguageSwitch $switch) {

@@ -16,4 +16,9 @@ class ListOfflineExams extends ListRecords
             Actions\CreateAction::make()->label(__('messages.create')),
         ];
     }
+
+    public function getTitle(): string
+    {
+        return __('messages.offline-exams');
+    }
 }

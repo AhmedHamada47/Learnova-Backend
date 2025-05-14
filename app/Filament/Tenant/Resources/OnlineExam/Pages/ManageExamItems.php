@@ -57,23 +57,23 @@ class ManageExamItems extends Page
 
         return $form
             ->schema([
-                Forms\Components\Section::make(__('online_exam.exam_details'))
+                Forms\Components\Section::make(__('examination.exam_details'))
                     ->schema([
                         Forms\Components\Placeholder::make('name')
-                            ->label(__('online_exam.name'))
+                            ->label(__('examination.name'))
                             ->content(fn () => $this->record?->name),
 
                         Forms\Components\Placeholder::make('course')
-                            ->label(__('online_exam.course'))
+                            ->label(__('examination.course'))
                             ->content(fn () => $this->record?->course?->name),
 
                         Forms\Components\Placeholder::make('question_number')
-                            ->label(__('online_exam.question_number'))
+                            ->label(__('examination.question_number'))
                             ->content(fn () => $this->record?->question_number),
                     ])
                     ->columns(3),
 
-                Forms\Components\Section::make(__('online_exam.current_exam_items'))
+                Forms\Components\Section::make(__('examination.current_exam_items'))
                     ->schema([
                         // Use a custom table to display existing exam items
                         Forms\Components\Placeholder::make('existing_items')
@@ -84,19 +84,19 @@ class ManageExamItems extends Page
                                     ->get() : collect();
                                 
                                 if ($examItems->isEmpty()) {
-                                    return __('online_exam.no_questions_selected');
+                                    return __('examination.no_questions_selected');
                                 }
                                 
                                 $table = '<div class="overflow-x-auto">
                                     <table class="min-w-full divide-y divide-gray-200">
                                         <thead>
                                             <tr>
-                                                <th class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">' . __('online_exam.order') . '</th>
-                                                <th class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">' . __('online_exam.type') . '</th>
-                                                <th class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">' . __('online_exam.content') . '</th>
-                                                <th class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">' . __('online_exam.course_idea') . '</th>
-                                                <th class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">' . __('online_exam.mark') . '</th>
-                                                <th class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">' . __('online_exam.actions') . '</th>
+                                                <th class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">' . __('examination.order') . '</th>
+                                                <th class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">' . __('examination.type') . '</th>
+                                                <th class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">' . __('examination.content') . '</th>
+                                                <th class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">' . __('examination.course_idea') . '</th>
+                                                <th class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">' . __('examination.mark') . '</th>
+                                                <th class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">' . __('examination.actions') . '</th>
                                             </tr>
                                         </thead>
                                         <tbody class="bg-white divide-y divide-gray-200">';
@@ -107,7 +107,7 @@ class ManageExamItems extends Page
                                     
                                     // Type
                                     $isStatic = $item->linkable_type === StaticQuestion::class;
-                                    $typeText = $isStatic ? __('online_exam.static_question') : __('online_exam.random_group');
+                                    $typeText = $isStatic ? __('examination.static_question') : __('examination.random_group');
                                     $table .= '<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">' . $typeText . '</td>';
                                     
                                     // Content
@@ -120,14 +120,14 @@ class ManageExamItems extends Page
                                             }
                                             $table .= '<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">' . htmlspecialchars($questionText) . '</td>';
                                         } else {
-                                            $table .= '<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">' . __('online_exam.question_not_found') . '</td>';
+                                            $table .= '<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">' . __('examination.question_not_found') . '</td>';
                                         }
                                     } else {
                                         $randomGroup = $item->linkable;
                                         if ($randomGroup) {
-                                            $table .= '<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">' . $randomGroup->question_count . ' ' . __('online_exam.questions') . '</td>';
+                                            $table .= '<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">' . $randomGroup->question_count . ' ' . __('examination.questions') . '</td>';
                                         } else {
-                                            $table .= '<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">' . __('online_exam.group_not_found') . '</td>';
+                                            $table .= '<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">' . __('examination.group_not_found') . '</td>';
                                         }
                                     }
                                     
@@ -168,7 +168,7 @@ class ManageExamItems extends Page
                                     
                                     // Actions
                                     $table .= '<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">';
-                                    $table .= '<button type="button" class="text-red-600 hover:text-red-900" onclick="if(confirm(\'' . __('online_exam.delete_item_warning') . '\')) { window.Livewire.dispatch(\'delete-exam-item\', { itemId: ' . $item->id . ' }); }">' . __('online_exam.delete') . '</button>';
+                                    $table .= '<button type="button" class="text-red-600 hover:text-red-900" onclick="if(confirm(\'' . __('examination.delete_item_warning') . '\')) { window.Livewire.dispatch(\'delete-exam-item\', { itemId: ' . $item->id . ' }); }">' . __('examination.delete') . '</button>';
                                     $table .= '</td>';
                                     
                                     $table .= '</tr>';
@@ -180,12 +180,12 @@ class ManageExamItems extends Page
                             }),
                     ]),
 
-                Forms\Components\Section::make(__('online_exam.add_static_question'))
+                Forms\Components\Section::make(__('examination.add_static_question'))
                     ->schema([
                         Forms\Components\Group::make()
                             ->schema([
                                 Forms\Components\Select::make('staticQuestionData.question_id')
-                                    ->label(__('online_exam.select_question'))
+                                    ->label(__('examination.select_question'))
                                     ->options(function () use ($courseId) {
                                         // Get questions related to the course through course ideas
                                         return Question::select('questions.id', 'questions.text')
@@ -206,7 +206,7 @@ class ManageExamItems extends Page
                                     ->columnSpan(2),
 
                                 Forms\Components\TextInput::make('staticQuestionData.question_mark')
-                                    ->label(__('online_exam.question_mark'))
+                                    ->label(__('examination.question_mark'))
                                     ->numeric()
                                     ->required()
                                     ->minValue(0.5)
@@ -219,19 +219,19 @@ class ManageExamItems extends Page
 
                         Forms\Components\Actions::make([
                             Forms\Components\Actions\Action::make('addStaticQuestion')
-                                ->label(__('online_exam.add_question'))
+                                ->label(__('examination.add_question'))
                                 ->action('addStaticQuestion')
                                 ->color('primary')
                                 ->requiresConfirmation(false)
                         ]),
                     ]),
 
-                Forms\Components\Section::make(__('online_exam.add_random_question_groups'))
+                Forms\Components\Section::make(__('examination.add_random_question_groups'))
                     ->schema([
                         Forms\Components\Group::make()
                             ->schema([
                                 Forms\Components\Select::make('randomGroupData.course_idea_id')
-                                    ->label(__('online_exam.course_idea'))
+                                    ->label(__('examination.course_idea'))
                                     ->options(function () use ($courseId) {
                                         return CourseIdea::where('course_id', $courseId)
                                             ->get()
@@ -243,18 +243,18 @@ class ManageExamItems extends Page
                                     ->columnSpan(2),
 
                                 Forms\Components\Select::make('randomGroupData.hardness_level')
-                                    ->label(__('online_exam.hardness_level'))
+                                    ->label(__('examination.hardness_level'))
                                     ->options([
-                                        '1' => __('question.easy'),
-                                        '2' => __('question.medium'),
-                                        '3' => __('question.hard'),
+                                        '1' => __('examination.easy'),
+                                        '2' => __('examination.medium'),
+                                        '3' => __('examination.hard'),
                                     ])
                                     ->required()
                                     ->default('2')
                                     ->columnSpan(1),
 
                                 Forms\Components\TextInput::make('randomGroupData.question_count')
-                                    ->label(__('online_exam.question_count'))
+                                    ->label(__('examination.question_count'))
                                     ->numeric()
                                     ->required()
                                     ->minValue(1)
@@ -263,7 +263,7 @@ class ManageExamItems extends Page
                                     ->columnSpan(1),
 
                                 Forms\Components\TextInput::make('randomGroupData.question_mark')
-                                    ->label(__('online_exam.mark_per_question'))
+                                    ->label(__('examination.mark_per_question'))
                                     ->numeric()
                                     ->required()
                                     ->minValue(0.5)
@@ -276,23 +276,23 @@ class ManageExamItems extends Page
 
                         Forms\Components\Actions::make([
                             Forms\Components\Actions\Action::make('addRandomQuestionGroup')
-                                ->label(__('online_exam.add_random_group'))
+                                ->label(__('examination.add_random_group'))
                                 ->action('addRandomQuestionGroup')
                                 ->color('primary')
                                 ->requiresConfirmation(false)
                         ]),
                     ]),
 
-                Forms\Components\Section::make(__('online_exam.summary'))
+                Forms\Components\Section::make(__('examination.summary'))
                     ->schema([
                         Forms\Components\Placeholder::make('total_items')
-                            ->label(__('online_exam.total_items'))
+                            ->label(__('examination.total_items'))
                             ->content(function () {
                                 return $this->record ? $this->record->examItems()->count() : 0;
                             }),
 
                         Forms\Components\Placeholder::make('total_questions')
-                            ->label(__('online_exam.total_questions'))
+                            ->label(__('examination.total_questions'))
                             ->content(function () {
                                 if (!$this->record) return 0;
                                 
@@ -313,7 +313,7 @@ class ManageExamItems extends Page
                             }),
 
                         Forms\Components\Placeholder::make('total_marks')
-                            ->label(__('online_exam.total_marks'))
+                            ->label(__('examination.total_marks'))
                             ->content(function () {
                                 if (!$this->record) return 0;
                                 
@@ -382,7 +382,7 @@ class ManageExamItems extends Page
 
             // Show a success notification
             Notification::make()
-                ->title(__('online_exam.static_question_added'))
+                ->title(__('examination.static_question_added'))
                 ->success()
                 ->send();
 
@@ -393,7 +393,7 @@ class ManageExamItems extends Page
 
             // Show an error notification
             Notification::make()
-                ->title(__('online_exam.error_adding_question'))
+                ->title(__('examination.error_adding_question'))
                 ->body($e->getMessage())
                 ->danger()
                 ->send();
@@ -409,6 +409,25 @@ class ManageExamItems extends Page
             'randomGroupData.question_count' => 'required|integer|min:1|max:50',
             'randomGroupData.question_mark' => 'required|numeric|min:0.5|max:10',
         ]);
+
+        // Check if there are enough questions for the selected course idea and hardness level
+        $availableQuestionCount = Question::where('course_idea_id', $this->randomGroupData['course_idea_id'])
+            ->where('hardness', $this->randomGroupData['hardness_level'])
+            ->count();
+
+        if ($availableQuestionCount < $this->randomGroupData['question_count']) {
+            // Show an error notification
+            Notification::make()
+                ->title(__('examination.not_enough_questions'))
+                ->body(__('examination.available_questions_count', [
+                    'available' => $availableQuestionCount,
+                    'requested' => $this->randomGroupData['question_count']
+                ]))
+                ->danger()
+                ->send();
+            
+            return;
+        }
 
         // Start a transaction for data consistency
         DB::beginTransaction();
@@ -446,7 +465,7 @@ class ManageExamItems extends Page
 
             // Show a success notification
             Notification::make()
-                ->title(__('online_exam.random_group_added'))
+                ->title(__('examination.random_group_added'))
                 ->success()
                 ->send();
 
@@ -457,7 +476,7 @@ class ManageExamItems extends Page
 
             // Show an error notification
             Notification::make()
-                ->title(__('online_exam.error_adding_random_group'))
+                ->title(__('examination.error_adding_random_group'))
                 ->body($e->getMessage())
                 ->danger()
                 ->send();
@@ -471,7 +490,7 @@ class ManageExamItems extends Page
         
         if (!$examItem) {
             Notification::make()
-                ->title(__('online_exam.error_deleting_item'))
+                ->title(__('examination.error_deleting_item'))
                 ->danger()
                 ->send();
             return;
@@ -506,7 +525,7 @@ class ManageExamItems extends Page
             DB::commit();
             
             Notification::make()
-                ->title(__('online_exam.item_deleted_successfully'))
+                ->title(__('examination.item_deleted_successfully'))
                 ->success()
                 ->send();
                 
@@ -517,7 +536,7 @@ class ManageExamItems extends Page
             DB::rollBack();
             
             Notification::make()
-                ->title(__('online_exam.error_deleting_item'))
+                ->title(__('examination.error_deleting_item'))
                 ->body($e->getMessage())
                 ->danger()
                 ->send();
@@ -535,7 +554,7 @@ class ManageExamItems extends Page
 
         // Show a success notification
         Notification::make()
-            ->title(__('online_exam.items_reordered'))
+            ->title(__('examination.items_reordered'))
             ->success()
             ->send();
 
@@ -545,6 +564,6 @@ class ManageExamItems extends Page
 
     public function getTitle(): string
     {
-        return __('online_exam.manage_exam_items_for', ['exam' => $this->record?->name ?? '']);
+        return __('examination.manage_exam_items_for', ['exam' => $this->record?->name ?? '']);
     }
 }

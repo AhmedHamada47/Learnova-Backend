@@ -1,11 +1,12 @@
-<x-filament-panels::page>
-    <form wire:submit="save">
-        {{ $this->form }}
-        
-        <div class="mt-6 flex justify-end">
-            <x-filament::button type="submit">
-                {{ __('messages.save') }}
-            </x-filament::button>
-        </div>
-    </form>
-</x-filament-panels::page>
+<x-filament::page>
+    {{ $this->form }}
+
+    <script>
+        document.addEventListener('livewire:initialized', () => {
+            // Listen for delete-exam-item events
+            Livewire.on('delete-exam-item', data => {
+                // This is handled by the deleteExamItem method in the component
+            });
+        });
+    </script>
+</x-filament::page>

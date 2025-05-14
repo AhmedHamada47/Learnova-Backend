@@ -51,7 +51,7 @@ class ManageMarks extends Page
     public function getStudentTable(): Table
     {
         return Tables\Table::make()
-            ->query(User::role('student')->orderBy('name'))
+            ->query(User::where('type','student')->orderBy('name'))
             ->columns([
                 Tables\Columns\TextColumn::make('name')
                     ->label(__('messages.name'))

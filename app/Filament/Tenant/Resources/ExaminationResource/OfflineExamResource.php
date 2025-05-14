@@ -3,6 +3,7 @@
 namespace App\Filament\Tenant\Resources\ExaminationResource;
 
 use App\Filament\Tenant\Resources\ExaminationResource\OfflineExamResource\Pages;
+use App\Filament\Tenant\Resources\ExaminationResource\OfflineExamResource\RelationManagers\ModelsRelationManager;
 use App\Models\Tenant\Education\Course;
 use App\Models\Tenant\Education\EducationLevel;
 use App\Models\Tenant\Examination\ExamCategory;
@@ -10,6 +11,7 @@ use App\Models\Tenant\Examination\OfflineExam;
 use App\Models\Tenant\Users\User;
 use Filament\Forms;
 use Filament\Forms\Form;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -45,10 +47,6 @@ class OfflineExamResource extends Resource
             ->schema([
                 Forms\Components\Section::make(__('messages.exam_info'))
                     ->schema([
-                        Forms\Components\Hidden::make('uuid')
-                            ->default(fn () => Str::uuid()->toString())
-                            ->dehydrated(fn ($state) => filled($state))
-                            ->required(),
                         Forms\Components\TextInput::make('name')
                             ->required()
                             ->maxLength(255)
@@ -84,9 +82,34 @@ class OfflineExamResource extends Resource
                             ->required(),
                         Forms\Components\Select::make('instructor_id')
                             ->label(__('messages.instructor'))
-                            ->options(User::role('instructor')->pluck('name', 'id'))
+                            ->relationship('instructor', 'name')
                             ->searchable()
-                            ->required(),
+                            ->preload()
+                            ->createOptionForm([
+                                Forms\Components\TextInput::make('name')
+                                    ->required()
+                                    ->maxLength(255)
+                                    ->label(__('messages.name')),
+                                Forms\Components\TextInput::make('email')
+                                    ->email()
+                                    ->required()
+                                    ->maxLength(255)
+                                    ->label(__('messages.email')),
+                                Forms\Components\TextInput::make('password')
+                                    ->password()
+                                    ->required()
+                                    ->maxLength(255)
+                                    ->label(__('messages.password')),
+                            ])
+                            ->createOptionModalHeading(__('messages.create_new_instructor'))
+                            ->required()
+                            ->helperText(function () {
+                                $instructorCount = User::role('instructor')->count();
+                                if ($instructorCount === 0) {
+                                    return __('messages.no_instructors_available');
+                                }
+                                return null;
+                            }),
                         Forms\Components\Hidden::make('creator_id')
                             ->default(fn () => auth()->id())
                             ->dehydrated(fn ($state) => filled($state))
@@ -115,6 +138,10 @@ class OfflineExamResource extends Resource
                     ->searchable()
                     ->sortable()
                     ->label(__('messages.exam_category')),
+                Tables\Columns\TextColumn::make('instructor.name')
+                    ->searchable()
+                    ->sortable()
+                    ->label(__('messages.instructor')),
                 Tables\Columns\TextColumn::make('total_marks')
                     ->numeric()
                     ->sortable()
@@ -123,6 +150,9 @@ class OfflineExamResource extends Resource
                     ->dateTime()
                     ->sortable()
                     ->label(__('messages.exam_date')),
+                Tables\Columns\TextColumn::make('models_count')
+                    ->counts('models')
+                    ->label(__('messages.exam_models')),
                 Tables\Columns\TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()
@@ -149,17 +179,112 @@ class OfflineExamResource extends Resource
                     ->searchable(),
                 Tables\Filters\SelectFilter::make('instructor_id')
                     ->label(__('messages.instructor'))
-                    ->options(User::role('instructor')->pluck('name', 'id'))
+                    ->relationship('instructor', 'name')
                     ->searchable(),
             ])
             ->actions([
-                Tables\Actions\EditAction::make()->label(__('messages.edit')),
-                Tables\Actions\DeleteAction::make()->label(__('messages.delete')),
-                Tables\Actions\Action::make('marks')
-                    ->label(__('messages.marks'))
-                    ->url(fn (OfflineExam $record) => route('filament.tenant.resources.offline-exams.marks', $record))
-                    ->icon('heroicon-o-clipboard-document-check')
-                    ->visible(fn () => auth()->user()->can('offline-exams.marks')),
+                Tables\Actions\ActionGroup::make([
+                    Tables\Actions\EditAction::make()->label(__('messages.edit')),
+                    Tables\Actions\DeleteAction::make()->label(__('messages.delete')),
+                    Tables\Actions\Action::make('addExamModel')
+                        ->label(__('messages.add_exam_model'))
+                        ->icon('heroicon-o-plus-circle')
+                        ->color('primary')
+                        ->form([
+                            Forms\Components\TextInput::make('model_code')
+                                ->required()
+                                ->maxLength(255)
+                                ->label(__('messages.model_code')),
+                        ])
+                        ->action(function (OfflineExam $record, array $data): void {
+                            $record->models()->create([
+                                'model_code' => $data['model_code'],
+                            ]);
+
+                            // Show success notification
+                            Notification::make()
+                                ->success()
+                                ->title(__('messages.exam_model_created'))
+                                ->send();
+                        }),
+                    Tables\Actions\Action::make('manageExamItems')
+                        ->label(__('messages.manage_exam_items'))
+                        ->icon('heroicon-o-clipboard-document-list')
+                        ->url(fn (OfflineExam $record) => static::getUrl('examItems', ['record' => $record]))
+                        ->color('success'),
+                    Tables\Actions\Action::make('student_answers')
+                        ->label(__('messages.student_answers'))
+                        ->url(fn (OfflineExam $record) => static::getUrl('student-answers', ['record' => $record]))
+                        ->icon('heroicon-o-clipboard-document-check')
+                        ->visible(fn () => auth()->user()->can('manage', OfflineExam::class)),
+                    Tables\Actions\Action::make('downloadExamPdf')
+                        ->label(__('messages.download_exam_pdf'))
+                        ->icon('heroicon-o-document-arrow-down')
+                        ->color('success')
+                        ->modalHeading(__('messages.download_exam_pdf'))
+                        ->modalDescription(__('messages.select_model_to_download'))
+                        ->modalSubmitActionLabel(__('messages.download'))
+                        ->form(function (OfflineExam $record) {
+                            $models = $record->models()->pluck('model_code', 'id');
+                            
+                            if ($models->count() === 0) {
+                                return [
+                                    Forms\Components\Placeholder::make('no_models')
+                                        ->content(__('messages.no_models_available'))
+                                        ->extraAttributes(['class' => 'text-danger'])
+                                ];
+                            }
+                            
+                            return [
+                                Forms\Components\Select::make('model_id')
+                                    ->label(__('messages.model'))
+                                    ->options($models)
+                                    ->required(),
+                                    
+                                Forms\Components\Checkbox::make('include_answer_key')
+                                    ->label(__('messages.include_answer_key'))
+                                    ->default(false)
+                                    ->visible(fn () => auth()->user()->can('manage', OfflineExam::class)),
+                                    
+                                Forms\Components\ToggleButtons::make('paper_size')
+                                    ->label(__('messages.paper_size'))
+                                    ->options([
+                                        'a4' => 'A4',
+                                        'letter' => 'Letter',
+                                    ])
+                                    ->default('a4'),
+                            ];
+                        })
+                        ->action(function (OfflineExam $record, array $data) {
+                            $modelId = $data['model_id'] ?? null;
+                            
+                            if (!$modelId) {
+                                Notification::make()
+                                    ->title(__('messages.model_required'))
+                                    ->danger()
+                                    ->send();
+                                return;
+                            }
+                            
+                            $includeAnswerKey = $data['include_answer_key'] ?? false;
+                            $paperSize = $data['paper_size'] ?? 'a4';
+                            
+                            // Redirect to the download route with query parameters
+                            return redirect()->route('tenant.exam-models.download-pdf', [
+                                'model' => $modelId,
+                                'include_answer_key' => $includeAnswerKey,
+                                'paper_size' => $paperSize,
+                            ]);
+                        })
+                        ->requiresConfirmation(false)
+                        ->visible(function (OfflineExam $record) {
+                            // Only show if the exam has at least one model
+                            return $record->models()->exists();
+                        }),
+                ])
+                ->label(__('messages.actions'))
+                ->icon('heroicon-m-ellipsis-vertical')
+                ->button(),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
@@ -171,7 +296,7 @@ class OfflineExamResource extends Resource
     public static function getRelations(): array
     {
         return [
-            //
+            ModelsRelationManager::class,
         ];
     }
 
@@ -181,7 +306,8 @@ class OfflineExamResource extends Resource
             'index' => Pages\ListOfflineExams::route('/'),
             'create' => Pages\CreateOfflineExam::route('/create'),
             'edit' => Pages\EditOfflineExam::route('/{record}/edit'),
-            'marks' => Pages\ManageMarks::route('/{record}/marks'),
+            'student-answers' => Pages\ManageStudentAnswers::route('/{record}/student-answers'),
+            'examItems' => Pages\ManageExamItems::route('/{record}/exam-items'),
         ];
     }
 }
