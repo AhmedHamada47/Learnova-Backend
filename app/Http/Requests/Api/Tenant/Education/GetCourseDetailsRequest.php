@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests\Api;
+namespace App\Http\Requests\Api\Tenant\Education;
 
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -22,5 +22,29 @@ class GetCourseDetailsRequest extends FormRequest
     public function rules(): array
     {
         return [];
+    }
+
+    /**
+     * @return string[]
+     */
+    public function bodyParameters(): array
+    {
+        return [];
+    }
+
+    /**
+     * @return string[]
+     */
+    public function queryParameters(): array
+    {
+        return [];
+    }
+
+    /**
+     * @return string
+     */
+    public function description(): string
+    {
+        return 'Get detailed information about a specific course';
     }
 }

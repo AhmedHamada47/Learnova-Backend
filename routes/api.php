@@ -2,7 +2,7 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Api\CourseController;
+use App\Http\Controllers\API\CourseController;
 
 /*
 |--------------------------------------------------------------------------
@@ -24,7 +24,6 @@ Route::prefix('courses')->group(function () {
     Route::get('/', [CourseController::class, 'index']);
     Route::get('/featured', [CourseController::class, 'featured']);
     Route::get('/{id}', [CourseController::class, 'show']);
-    Route::get('/courses', [CourseController::class, 'index']);
 });
 
 // Test route to check if API is working
