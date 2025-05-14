@@ -411,7 +411,7 @@ services:
       - "traefik.http.routers.spark-worker.entrypoints=websecure"
       - "traefik.http.routers.spark-worker.tls=true"
   postgres:
-    image: debezium/postgres:14
+    image: postgres:16
     container_name: gp-ess-postgres
     restart: unless-stopped
     ports:
