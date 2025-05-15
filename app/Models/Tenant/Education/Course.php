@@ -4,11 +4,9 @@ namespace App\Models\Tenant\Education;
 
 use App\Models\Tenant\Examination\OfflineExam;
 use App\Models\Tenant\Examination\OnlineExam;
-use App\Models\Tenant\Users\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -69,25 +67,6 @@ class Course extends Model implements HasMedia
     {
         return $this->hasMany(OfflineExam::class);
     }
-
-    /**
-     * Get the instructors for this course via the teacher_courses pivot table
-     */
-    public function instructors()
-    {
-        return $this->belongsToMany(User::class, 'teacher_courses', 'course_id', 'user_id')
-            ->withPivot('semester_id')
-            ->withTimestamps();
-    }
-
-    /**
-     * Get the teacher_courses records for this course
-     */
-    public function teacherCourses(): HasMany
-    {
-        return $this->hasMany(TeacherCourse::class);
-    }
-    
     public function registerMediaCollections(): void
     {
         $disk = app('tenant.filesystem.disk');

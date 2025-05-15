@@ -49,7 +49,7 @@ return Application::configure(basePath: dirname(__DIR__))
             //api routes for tenant
             Route::middleware(['throttle:60,1',InitializeTenancyByDomain::class,PreventAccessFromCentralDomains::class,'api',CheckTenantForMaintenanceMode::class])->group(function (){
                 Route::prefix('api')->group(base_path('routes/Tenant/users-api.php'));
-                Route::group([], base_path('routes/Tenant/courses-api.php'));
+
             });
 
         },

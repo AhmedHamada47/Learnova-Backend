@@ -47,10 +47,6 @@ Route::middleware([
 ])->group(function () {
     // Your routes here
 
-    // API Tester route
-    Route::get('/api-tester', [\App\Http\Controllers\ApiTesterController::class, 'index'])
-        ->name('tenant.api-tester');
-
     // Add a CSRF token testing route
     Route::get('/csrf-token', function () {
         return response()->json([
