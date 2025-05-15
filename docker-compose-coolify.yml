@@ -74,7 +74,7 @@ services:
       NEO4J_PASSWORD: password
 
       # MinIO connection (external)
-      MINIO_ENDPOINT: https://storage.example.com
+      MINIO_ENDPOINT: storage.example.com
       MINIO_PORT: 9000
       MINIO_ROOT_USER: CHANGE_ME
       MINIO_ROOT_PASSWORD: CHANGE_ME
@@ -134,7 +134,7 @@ services:
       NEO4J_DATABASE: neo4j
 
       # MinIO connection (external)
-      MINIO_ENDPOINT: https://storage.example.com
+      MINIO_ENDPOINT: storage.example.com
       MINIO_PORT: 9000
       MINIO_ACCESS_KEY: CHANGE_ME
       MINIO_SECRET_KEY: CHANGE_ME

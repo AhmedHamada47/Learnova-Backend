@@ -6,6 +6,7 @@ from loguru import logger
 from kafka_consumer import DebeziumKafkaConsumer
 from spark_processor import SparkProcessor
 from neo4j_writer import Neo4jWriter
+from minio_client import MinioClient
 
 # Configure logger
 logger.remove()
@@ -28,22 +29,35 @@ class ETLPipeline:
         self.kafka_consumer = None
         self.spark_processor = None
         self.neo4j_writer = None
+        self.minio_client = None
         
     def initialize(self):
         """Initialize components"""
         logger.info("Initializing ETL pipeline components...")
         
         try:
-            # Initialize Neo4j connection
+            # Initialize Neo4j connection (required)
             self.neo4j_writer = Neo4jWriter()
+            logger.info("Neo4j connection initialized")
             
-            # Initialize Spark processor
+            # Initialize Spark processor (required)
             self.spark_processor = SparkProcessor()
+            logger.info("Spark processor initialized")
             
-            # Initialize Kafka consumer
+            # Initialize MinIO client (optional)
+            # Wrap this in a try-except block so failure here doesn't stop the pipeline
+            try:
+                self.minio_client = MinioClient()
+                logger.info("MinIO client initialized")
+            except Exception as e:
+                logger.warning(f"Failed to initialize MinIO client, continuing without it: {str(e)}")
+                # Don't propagate the exception - we can run without MinIO
+            
+            # Initialize Kafka consumer (required)
             self.kafka_consumer = DebeziumKafkaConsumer()
+            logger.info("Kafka consumer initialized")
             
-            logger.info("All components initialized successfully")
+            logger.info("All required components initialized successfully")
             return True
             
         except Exception as e:
@@ -91,7 +105,7 @@ class ETLPipeline:
                 logger.error(f"Error closing Neo4j connection: {str(e)}")
         
         # Stop Spark session
-        if self.spark_processor and self.spark_processor.spark:
+        if self.spark_processor and hasattr(self.spark_processor, 'spark') and self.spark_processor.spark:
             try:
                 self.spark_processor.spark.stop()
             except Exception as e:

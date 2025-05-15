@@ -5,6 +5,7 @@ import io
 import config
 import os
 import joblib
+import urllib.parse
 
 class MinioClient:
     """Client for interacting with MinIO (S3-compatible) storage"""
@@ -17,17 +18,43 @@ class MinioClient:
     def initialize_client(self):
         """Initialize the MinIO client"""
         try:
+            # Parse the endpoint URL to extract host, port, and set secure flag
+            endpoint_url = config.MINIO_ENDPOINT
+            
+            # Remove protocol if present
+            if endpoint_url.startswith('http://'):
+                endpoint_url = endpoint_url[7:]
+                secure = False
+            elif endpoint_url.startswith('https://'):
+                endpoint_url = endpoint_url[8:]
+                secure = True
+            else:
+                secure = config.MINIO_USE_SSL
+            
+            # Remove any trailing slash
+            endpoint_url = endpoint_url.rstrip('/')
+            
+            # Extract host and port, defaulting to config port if not in URL
+            if ':' in endpoint_url:
+                host, port = endpoint_url.split(':', 1)
+                port = int(port)
+            else:
+                host = endpoint_url
+                port = config.MINIO_PORT
+            
+            logger.info(f"Connecting to MinIO at {host}:{port} (secure={secure})")
+            
             self.client = Minio(
-                f"{config.MINIO_ENDPOINT}:{config.MINIO_PORT}",
+                f"{host}:{port}",
                 access_key=config.MINIO_ACCESS_KEY,
                 secret_key=config.MINIO_SECRET_KEY,
-                secure=config.MINIO_USE_SSL
+                secure=secure
             )
             
             # Ensure bucket exists
             self.ensure_bucket_exists(config.MINIO_MODEL_BUCKET)
             
-            logger.info(f"MinIO client initialized successfully, connected to {config.MINIO_ENDPOINT}")
+            logger.info(f"MinIO client initialized successfully, connected to {host}:{port}")
         except Exception as e:
             logger.error(f"Failed to initialize MinIO client: {str(e)}")
             raise

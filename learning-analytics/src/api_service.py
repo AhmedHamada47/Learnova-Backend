@@ -35,13 +35,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Initialize MinIO client
+# Initialize MinIO client (optional)
 minio_client = None
 try:
     minio_client = MinioClient()
     logger.info("MinIO client initialized")
 except Exception as e:
-    logger.error(f"Failed to initialize MinIO client: {str(e)}")
+    logger.warning(f"Failed to initialize MinIO client: {str(e)}")
+    # We can still run without MinIO
 
 # Initialize Neo4j writer
 neo4j_writer = None
