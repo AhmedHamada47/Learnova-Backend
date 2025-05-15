@@ -28,6 +28,7 @@ return [
         '#^sanctum#',
         '#^_ignition#',
         '#^_tt#',
+        '#^api-tester#',
     ],
 
     'hide_meta_data' => false,
