@@ -3,17 +3,6 @@ import signal
 import sys
 from loguru import logger
 
-from kafka_consumer import DebeziumKafkaConsumer
-from spark_processor import SparkProcessor
-from neo4j_writer import Neo4jWriter
-
-try:
-    from minio_client import MinioClient
-    minio_available = True
-except ImportError:
-    minio_available = False
-    logger.warning("MinioClient not available, will run without MinIO support")
-
 # Configure logger
 logger.remove()
 logger.add(sys.stderr, level="INFO")
@@ -35,42 +24,32 @@ class ETLPipeline:
         self.kafka_consumer = None
         self.spark_processor = None
         self.neo4j_writer = None
-        self.minio_client = None
         
     def initialize(self):
         """Initialize components"""
         logger.info("Initializing ETL pipeline components...")
-        success = True
         
+        # Initialize Neo4j connection
         try:
-            # Initialize Neo4j connection
+            from neo4j_writer import Neo4jWriter
             self.neo4j_writer = Neo4jWriter()
             logger.info("Neo4j connection initialized")
         except Exception as e:
             logger.error(f"Failed to initialize Neo4j: {str(e)}")
             return False
-            
+        
+        # Initialize Spark processor (which handles its own MinIO connection)
         try:
-            # Initialize Spark processor
+            from spark_processor import SparkProcessor
             self.spark_processor = SparkProcessor()
             logger.info("Spark processor initialized")
         except Exception as e:
             logger.error(f"Failed to initialize Spark processor: {str(e)}")
             return False
-            
-        # Try to initialize MinIO client - but don't fail if it doesn't work
-        if minio_available:
-            try:
-                self.minio_client = MinioClient()
-                logger.info("MinIO client initialized successfully")
-            except Exception as e:
-                logger.warning(f"MinIO client initialization failed: {str(e)}")
-                logger.info("Continuing without MinIO client support")
-                self.minio_client = None
-                # Do not return False here - MinIO is optional
         
+        # Initialize Kafka consumer
         try:
-            # Initialize Kafka consumer
+            from kafka_consumer import DebeziumKafkaConsumer
             self.kafka_consumer = DebeziumKafkaConsumer()
             logger.info("Kafka consumer initialized")
         except Exception as e:

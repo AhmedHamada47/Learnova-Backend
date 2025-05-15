@@ -6,6 +6,13 @@ echo "Starting Learning Analytics Service..."
 export PYTHONPATH="${PYTHONPATH}:/app"
 echo "PYTHONPATH is set to: $PYTHONPATH"
 
+# Check configuration values
+echo "Checking configuration values..."
+python /app/src/check_config.py
+if [ $? -ne 0 ]; then
+    echo "WARNING: Configuration check failed. Proceeding anyway..."
+fi
+
 echo "Waiting for Neo4j to be ready..."
 max_attempts=30
 attempt=0
@@ -31,20 +38,19 @@ while [ $attempt -lt $max_attempts ]; do
     sleep 2
 done
 
-echo "Checking Neo4j database..."
-# Show the Python system path for debugging
-echo "Python sys.path:"
-python -c "import sys; print('\n'.join(sys.path))"
+# Force MINIO_USE_SSL to be the correct type
+export MINIO_USE_SSL="true"
 
-# Run the database check script with the correct PYTHONPATH
-python /app/src/scripts/check_neo4j_database.py
+echo "Checking Neo4j database..."
+cd /app
+python -m src.scripts.check_neo4j_database
 
 if [ $? -ne 0 ]; then
     echo "Failed to check Neo4j database. Waiting 10 seconds and retrying..."
     sleep 10
-    python /app/src/scripts/check_neo4j_database.py
+    python -m src.scripts.check_neo4j_database
 fi
 
 echo "Starting Learning Analytics Service and API..."
 cd /app
-python /app/src/start_service.py
+python -m src.start_service

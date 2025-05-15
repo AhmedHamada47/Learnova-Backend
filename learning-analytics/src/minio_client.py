@@ -22,7 +22,18 @@ class MinioClient:
         try:
             # Parse the endpoint URL and handle errors properly
             endpoint_url = config.MINIO_ENDPOINT.strip()
-            secure = config.MINIO_USE_SSL.lower() == "true"
+            
+            # Determine if we should use SSL
+            # Check if MINIO_USE_SSL is a string or a boolean
+            if hasattr(config, 'MINIO_USE_SSL'):
+                if isinstance(config.MINIO_USE_SSL, str):
+                    secure = config.MINIO_USE_SSL.lower() == "true"
+                elif isinstance(config.MINIO_USE_SSL, bool):
+                    secure = config.MINIO_USE_SSL
+                else:
+                    secure = False
+            else:
+                secure = False
             
             # Remove protocol if present
             if endpoint_url.startswith('http://'):
