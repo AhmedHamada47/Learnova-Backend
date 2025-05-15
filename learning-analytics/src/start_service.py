@@ -10,6 +10,9 @@ import time
 import multiprocessing
 import subprocess
 from loguru import logger
+
+# Add parent directory to path to allow imports
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import config
 
 # Configure logger
@@ -20,7 +23,17 @@ logger.add("etl_service.log", rotation="100 MB", level="DEBUG")
 def run_script(script_path):
     """Run a Python script"""
     try:
-        subprocess.run([sys.executable, script_path], check=True)
+        # Get the absolute path of the script
+        abs_script_path = os.path.abspath(script_path)
+        logger.info(f"Running script: {abs_script_path}")
+        
+        # Run the script with the correct Python environment
+        result = subprocess.run(
+            [sys.executable, abs_script_path],
+            check=True,
+            env=os.environ.copy()
+        )
+        logger.info(f"Script completed with return code: {result.returncode}")
         return True
     except subprocess.CalledProcessError as e:
         logger.error(f"Error running script {script_path}: {e}")
@@ -30,8 +43,15 @@ def run_etl_service():
     """Run the ETL service"""
     logger.info("Starting ETL service")
     try:
-        # Import and run the main module directly as a separate process
-        subprocess.run([sys.executable, "-m", "src.main"], check=True)
+        # Get the main.py path
+        main_script_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "main.py")
+        
+        # Run as a separate process with full environment
+        subprocess.run(
+            [sys.executable, main_script_path],
+            check=True,
+            env=os.environ.copy()
+        )
     except Exception as e:
         logger.error(f"Error running ETL service: {e}")
 
@@ -39,25 +59,39 @@ def run_api_service():
     """Run the API service"""
     logger.info("Starting API service")
     try:
-        # Run uvicorn directly instead of importing
-        subprocess.run([
-            sys.executable, 
-            "-m", 
-            "uvicorn", 
-            "src.api_service:app", 
-            "--host", 
-            config.FASTAPI_HOST, 
-            "--port", 
-            str(config.FASTAPI_PORT),
-            "--reload" if config.FASTAPI_DEBUG else ""
-        ], check=True)
+        # Run uvicorn directly as a separate process
+        app_module = "api_service:app"
+        cmd = [
+            sys.executable,
+            "-m",
+            "uvicorn",
+            app_module,
+            "--host",
+            config.FASTAPI_HOST,
+            "--port",
+            str(config.FASTAPI_PORT)
+        ]
+        
+        # Add reload flag if in debug mode
+        if config.FASTAPI_DEBUG:
+            cmd.append("--reload")
+            
+        logger.info(f"Running command: {' '.join(cmd)}")
+        
+        # Run with the correct working directory and environment
+        subprocess.run(
+            cmd,
+            check=True,
+            cwd=os.path.dirname(os.path.abspath(__file__)),
+            env=os.environ.copy()
+        )
     except Exception as e:
         logger.error(f"Error running API service: {e}")
 
 def check_neo4j():
     """Check if Neo4j database exists and initialize it if needed"""
     logger.info("Checking Neo4j database")
-    script_path = os.path.join(os.path.dirname(__file__), "scripts", "check_neo4j_database.py")
+    script_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "scripts", "check_neo4j_database.py")
     return run_script(script_path)
 
 def main():

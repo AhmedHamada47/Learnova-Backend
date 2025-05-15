@@ -8,6 +8,9 @@ import sys
 import time
 from loguru import logger
 import neo4j
+
+# Add parent directory to path to allow imports
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
 
 # Configure logger

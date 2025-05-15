@@ -1,6 +1,11 @@
 #!/bin/bash
 
 echo "Starting Learning Analytics Service..."
+
+# Make sure Python can find modules
+export PYTHONPATH="${PYTHONPATH}:/app"
+echo "PYTHONPATH is set to: $PYTHONPATH"
+
 echo "Waiting for Neo4j to be ready..."
 max_attempts=30
 attempt=0
@@ -27,8 +32,19 @@ while [ $attempt -lt $max_attempts ]; do
 done
 
 echo "Checking Neo4j database..."
-python src/scripts/check_neo4j_database.py
+# Show the Python system path for debugging
+echo "Python sys.path:"
+python -c "import sys; print('\n'.join(sys.path))"
+
+# Run the database check script with the correct PYTHONPATH
+python /app/src/scripts/check_neo4j_database.py
+
+if [ $? -ne 0 ]; then
+    echo "Failed to check Neo4j database. Waiting 10 seconds and retrying..."
+    sleep 10
+    python /app/src/scripts/check_neo4j_database.py
+fi
 
 echo "Starting Learning Analytics Service and API..."
 cd /app
-python src/start_service.py
+python /app/src/start_service.py

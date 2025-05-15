@@ -41,19 +41,34 @@ RUN mkdir -p /var/log/learning-analytics
 # Set environment variables
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONPATH=/app \
     PYSPARK_PYTHON=/usr/local/bin/python \
     PYSPARK_DRIVER_PYTHON=/usr/local/bin/python \
     FASTAPI_HOST=0.0.0.0 \
-    FASTAPI_PORT=8000 \
+    FASTAPI_PORT=8001 \
     FASTAPI_DEBUG=true \
     SAVE_RAW_DATA=true \
     MINIO_MODEL_BUCKET=ml-data \
     NEO4J_DATABASE=neo4j \
     SERVICE_NAME="Learning Analytics Service"
 
+# Add diagnostic tools
+RUN echo '#!/bin/bash\n\
+python -c "import sys; print(\\\\"Python Path:\\\\"); print(\\\\"\\\\n\\\\".join(sys.path))"\n\
+python -c "import os; print(\\\\"Environment:\\\\"); for k, v in sorted(os.environ.items()): print(f\\\\"{k}={v}\\\\")"' > /app/diagnose.sh && \
+    chmod +x /app/diagnose.sh
+
 # Create health check and startup scripts
 RUN echo '#!/bin/bash\n\
 echo "Starting Learning Analytics Service..."\n\
+\n\
+# Make sure Python can find modules\n\
+export PYTHONPATH="${PYTHONPATH}:/app"\n\
+echo "PYTHONPATH is set to: $PYTHONPATH"\n\
+\n\
+echo "Testing imports..."\n\
+python /app/src/scripts/test_imports.py\n\
+\n\
 echo "Waiting for Neo4j to be ready..."\n\
 max_attempts=30\n\
 attempt=0\n\
@@ -80,14 +95,16 @@ while [ $attempt -lt $max_attempts ]; do\n\
 done\n\
 \n\
 echo "Checking Neo4j database..."\n\
-python src/scripts/check_neo4j_database.py\n\
+cd /app\n\
+python -m src.scripts.check_neo4j_database\n\
 \n\
 echo "Starting Learning Analytics Service and API..."\n\
-python src/start_service.py\n\
+cd /app\n\
+python -m src.start_service\n\
 ' > /app/start.sh && chmod +x /app/start.sh
 
 # Expose port for FastAPI
-EXPOSE 8000
+EXPOSE 8001
 
 # Run the Learning Analytics Service with startup script
 CMD ["/app/start.sh"]
