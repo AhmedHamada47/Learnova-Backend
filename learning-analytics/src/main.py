@@ -6,7 +6,13 @@ from loguru import logger
 from kafka_consumer import DebeziumKafkaConsumer
 from spark_processor import SparkProcessor
 from neo4j_writer import Neo4jWriter
-from minio_client import MinioClient
+
+try:
+    from minio_client import MinioClient
+    minio_available = True
+except ImportError:
+    minio_available = False
+    logger.warning("MinioClient not available, will run without MinIO support")
 
 # Configure logger
 logger.remove()
@@ -34,35 +40,45 @@ class ETLPipeline:
     def initialize(self):
         """Initialize components"""
         logger.info("Initializing ETL pipeline components...")
+        success = True
         
         try:
-            # Initialize Neo4j connection (required)
+            # Initialize Neo4j connection
             self.neo4j_writer = Neo4jWriter()
             logger.info("Neo4j connection initialized")
+        except Exception as e:
+            logger.error(f"Failed to initialize Neo4j: {str(e)}")
+            return False
             
-            # Initialize Spark processor (required)
+        try:
+            # Initialize Spark processor
             self.spark_processor = SparkProcessor()
             logger.info("Spark processor initialized")
+        except Exception as e:
+            logger.error(f"Failed to initialize Spark processor: {str(e)}")
+            return False
             
-            # Initialize MinIO client (optional)
-            # Wrap this in a try-except block so failure here doesn't stop the pipeline
+        # Try to initialize MinIO client - but don't fail if it doesn't work
+        if minio_available:
             try:
                 self.minio_client = MinioClient()
-                logger.info("MinIO client initialized")
+                logger.info("MinIO client initialized successfully")
             except Exception as e:
-                logger.warning(f"Failed to initialize MinIO client, continuing without it: {str(e)}")
-                # Don't propagate the exception - we can run without MinIO
-            
-            # Initialize Kafka consumer (required)
+                logger.warning(f"MinIO client initialization failed: {str(e)}")
+                logger.info("Continuing without MinIO client support")
+                self.minio_client = None
+                # Do not return False here - MinIO is optional
+        
+        try:
+            # Initialize Kafka consumer
             self.kafka_consumer = DebeziumKafkaConsumer()
             logger.info("Kafka consumer initialized")
-            
-            logger.info("All required components initialized successfully")
-            return True
-            
         except Exception as e:
-            logger.error(f"Failed to initialize ETL pipeline: {str(e)}")
+            logger.error(f"Failed to initialize Kafka consumer: {str(e)}")
             return False
+        
+        logger.info("All required components initialized successfully")
+        return True
             
     def process_message(self, message):
         """Process a single message"""
@@ -76,7 +92,7 @@ class ETLPipeline:
         logger.info("Starting ETL pipeline")
         
         if not self.initialize():
-            logger.error("Failed to initialize pipeline, exiting")
+            logger.error("Failed to initialize required pipeline components, exiting")
             return
         
         try:
@@ -101,6 +117,7 @@ class ETLPipeline:
         if self.neo4j_writer:
             try:
                 self.neo4j_writer.close()
+                logger.info("Neo4j connection closed")
             except Exception as e:
                 logger.error(f"Error closing Neo4j connection: {str(e)}")
         
@@ -108,6 +125,7 @@ class ETLPipeline:
         if self.spark_processor and hasattr(self.spark_processor, 'spark') and self.spark_processor.spark:
             try:
                 self.spark_processor.spark.stop()
+                logger.info("Spark session stopped")
             except Exception as e:
                 logger.error(f"Error stopping Spark session: {str(e)}")
         

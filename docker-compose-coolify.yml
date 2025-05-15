@@ -74,8 +74,8 @@ services:
       NEO4J_PASSWORD: password
 
       # MinIO connection (external)
-      MINIO_ENDPOINT: https://storage.example.com
-      MINIO_PORT: 80
+      MINIO_ENDPOINT: storage.example.com
+      MINIO_PORT: 443
       MINIO_ROOT_USER: CHANGE_ME
       MINIO_ROOT_PASSWORD: CHANGE_ME
       MINIO_USE_SSL: "true"
@@ -88,7 +88,7 @@ services:
       AWS_BUCKET: tenant-uploads
       AWS_BUCKET_CENTRAL: central-uploads
       AWS_BUCKET_ML: ml-data
-      AWS_ENDPOINT: https://storage.example.com
+      AWS_ENDPOINT: storage.example.com
       AWS_USE_PATH_STYLE_ENDPOINT: false
 
       # Integration URLs for other services
@@ -135,7 +135,7 @@ services:
 
       # MinIO connection (external)
       MINIO_ENDPOINT: storage.example.com
-      MINIO_PORT: 80
+      MINIO_PORT: 443
       MINIO_ACCESS_KEY: CHANGE_ME
       MINIO_SECRET_KEY: CHANGE_ME
       MINIO_USE_SSL: "true"
@@ -202,7 +202,7 @@ services:
     entrypoint: >
       /bin/sh -c "
       sleep 15 &&
-      /usr/bin/mc config host add myminio https://storage.example.com CHANGE_ME CHANGE_ME &&
+      /usr/bin/mc config host add myminio https://storage.example.com CHANGE_ME CHANGE_ME --api S3v4 &&
       /usr/bin/mc mb --ignore-existing myminio/tenant-uploads &&
       /usr/bin/mc mb --ignore-existing myminio/central-uploads &&
       /usr/bin/mc mb --ignore-existing myminio/ml-data &&
