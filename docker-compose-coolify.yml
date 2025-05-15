@@ -74,8 +74,8 @@ services:
       NEO4J_PASSWORD: password
 
       # MinIO connection (external)
-      MINIO_ENDPOINT: storage.example.com
-      MINIO_PORT: 9000
+      MINIO_ENDPOINT: https://storage.example.com
+      MINIO_PORT: 80
       MINIO_ROOT_USER: CHANGE_ME
       MINIO_ROOT_PASSWORD: CHANGE_ME
       MINIO_USE_SSL: "true"
@@ -135,7 +135,7 @@ services:
 
       # MinIO connection (external)
       MINIO_ENDPOINT: storage.example.com
-      MINIO_PORT: 9000
+      MINIO_PORT: 80
       MINIO_ACCESS_KEY: CHANGE_ME
       MINIO_SECRET_KEY: CHANGE_ME
       MINIO_USE_SSL: "true"
