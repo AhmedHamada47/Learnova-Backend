@@ -324,8 +324,10 @@ async def get_weakness_patterns(tenant_id: str, limit: int = 10):
 
 def start():
     """Start the API server"""
+    # Use direct call to uvicorn.run instead of importing the app
+    # This approach won't attempt to register signal handlers
     uvicorn.run(
-        "api_service:app",
+        app,
         host=config.FASTAPI_HOST,
         port=config.FASTAPI_PORT,
         reload=config.FASTAPI_DEBUG

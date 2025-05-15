@@ -101,9 +101,11 @@ class ETLPipeline:
 
 def main():
     """Main entry point"""
-    # Register signal handlers for graceful shutdown
-    signal.signal(signal.SIGINT, signal_handler)
-    signal.signal(signal.SIGTERM, signal_handler)
+    # Only register signal handlers if this is the main process
+    if __name__ == "__main__":
+        # Register signal handlers for graceful shutdown
+        signal.signal(signal.SIGINT, signal_handler)
+        signal.signal(signal.SIGTERM, signal_handler)
     
     # Create and run the pipeline
     pipeline = ETLPipeline()

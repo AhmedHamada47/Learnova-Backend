@@ -39,7 +39,7 @@ MINIO_MODEL_BUCKET = os.environ.get("MINIO_MODEL_BUCKET", "models")
 
 # FastAPI configuration
 FASTAPI_HOST = os.environ.get("FASTAPI_HOST", "0.0.0.0")
-FASTAPI_PORT = int(os.environ.get("FASTAPI_PORT", 8000))
+FASTAPI_PORT = int(os.environ.get("FASTAPI_PORT", 8001))
 FASTAPI_DEBUG = os.environ.get("FASTAPI_DEBUG", "true").lower() == "true"
 
 # ML model configuration

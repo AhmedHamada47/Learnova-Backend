@@ -7,7 +7,7 @@ Checks Neo4j database and starts both the ETL service and API server
 import os
 import sys
 import time
-import threading
+import multiprocessing
 import subprocess
 from loguru import logger
 import config
@@ -30,9 +30,8 @@ def run_etl_service():
     """Run the ETL service"""
     logger.info("Starting ETL service")
     try:
-        # Import and run ETL service
-        from main import main
-        main()
+        # Import and run the main module directly as a separate process
+        subprocess.run([sys.executable, "-m", "src.main"], check=True)
     except Exception as e:
         logger.error(f"Error running ETL service: {e}")
 
@@ -40,9 +39,18 @@ def run_api_service():
     """Run the API service"""
     logger.info("Starting API service")
     try:
-        # Import and run API service
-        from api_service import start
-        start()
+        # Run uvicorn directly instead of importing
+        subprocess.run([
+            sys.executable, 
+            "-m", 
+            "uvicorn", 
+            "src.api_service:app", 
+            "--host", 
+            config.FASTAPI_HOST, 
+            "--port", 
+            str(config.FASTAPI_PORT),
+            "--reload" if config.FASTAPI_DEBUG else ""
+        ], check=True)
     except Exception as e:
         logger.error(f"Error running API service: {e}")
 
@@ -61,39 +69,47 @@ def main():
         logger.error("Failed to check/initialize Neo4j database. Exiting.")
         sys.exit(1)
     
-    # Step 2: Start the ETL service and API server in separate threads
-    etl_thread = threading.Thread(target=run_etl_service, daemon=True)
-    api_thread = threading.Thread(target=run_api_service, daemon=True)
+    # Step 2: Start the ETL service and API server as separate processes
+    etl_process = multiprocessing.Process(target=run_etl_service)
+    api_process = multiprocessing.Process(target=run_api_service)
     
-    etl_thread.start()
-    logger.info("ETL service thread started")
+    etl_process.start()
+    logger.info("ETL service process started")
     
     # Wait a moment before starting API service
     time.sleep(2)
     
-    api_thread.start()
-    logger.info("API service thread started")
+    api_process.start()
+    logger.info("API service process started")
     
-    # Keep main thread alive
+    # Keep main thread alive and monitor processes
     try:
         while True:
-            time.sleep(1)
+            time.sleep(5)
             
-            # Check if threads are still alive
-            if not etl_thread.is_alive():
-                logger.error("ETL service thread died. Restarting...")
-                etl_thread = threading.Thread(target=run_etl_service, daemon=True)
-                etl_thread.start()
+            # Check if processes are still alive
+            if not etl_process.is_alive():
+                logger.error("ETL service process died. Restarting...")
+                etl_process.terminate()  # Make sure it's fully terminated
+                etl_process = multiprocessing.Process(target=run_etl_service)
+                etl_process.start()
             
-            if not api_thread.is_alive():
-                logger.error("API service thread died. Restarting...")
-                api_thread = threading.Thread(target=run_api_service, daemon=True)
-                api_thread.start()
+            if not api_process.is_alive():
+                logger.error("API service process died. Restarting...")
+                api_process.terminate()  # Make sure it's fully terminated
+                api_process = multiprocessing.Process(target=run_api_service)
+                api_process.start()
                 
     except KeyboardInterrupt:
         logger.info("Received keyboard interrupt. Shutting down.")
+        etl_process.terminate()
+        api_process.terminate()
+        etl_process.join(timeout=5)
+        api_process.join(timeout=5)
     
     logger.info("ETL Service shutdown complete")
 
 if __name__ == "__main__":
+    # Set spawn method for Windows compatibility
+    multiprocessing.set_start_method('spawn', force=True)
     main()
