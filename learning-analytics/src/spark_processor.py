@@ -11,6 +11,7 @@ from loguru import logger
 import time
 import config
 from neo4j_writer import Neo4jWriter
+from minio_client import MinioClient
 
 class SparkProcessor:
     """Processes data with PySpark and identifies student weaknesses"""
@@ -18,17 +19,7 @@ class SparkProcessor:
     def __init__(self):
         self.spark = None
         self.neo4j_writer = Neo4jWriter()
-        
-        # Initialize MinIO client safely
-        self.minio_client = None
-        try:
-            from minio_client import MinioClient
-            self.minio_client = MinioClient()
-            logger.info("MinIO client initialized for Spark processor")
-        except Exception as e:
-            logger.warning(f"Failed to initialize MinIO client: {str(e)}")
-            logger.info("Spark processor will run with limited functionality (no model storage/retrieval)")
-        
+        self.minio_client = MinioClient() if config.MINIO_ENDPOINT else None
         self.initialize_spark()
         self.feature_data = {}  # Cache for feature data
         self.last_feature_update = 0
@@ -68,8 +59,7 @@ class SparkProcessor:
                 return
             
             # Save raw data for batch processing if enabled
-            raw_id = None
-            if hasattr(config, 'SAVE_RAW_DATA') and config.SAVE_RAW_DATA:
+            if config.SAVE_RAW_DATA:
                 raw_id = self.neo4j_writer.save_raw_data(
                     tenant_id=tenant_id,
                     data_type=table,
@@ -88,7 +78,7 @@ class SparkProcessor:
                 self._handle_course_idea(tenant_id, message)
             
             # If we saved the raw data, mark it as processed
-            if raw_id:
+            if config.SAVE_RAW_DATA:
                 self.neo4j_writer.mark_raw_data_processed(raw_id, processed=True)
             
             # Check if we need to update features, models, or run batch processing
@@ -97,7 +87,7 @@ class SparkProcessor:
         except Exception as e:
             logger.error(f"Error processing message: {str(e)}")
             # If there was an error and we saved raw data, flag it
-            if raw_id:
+            if config.SAVE_RAW_DATA and 'raw_id' in locals():
                 self.neo4j_writer.flag_raw_data(raw_id, flagged=True, reason=str(e))
     
     def _handle_question(self, tenant_id, data):
@@ -164,23 +154,18 @@ class SparkProcessor:
         """Check if we need to update features, models, or run batch processing"""
         current_time = time.time()
         
-        # Get update intervals with safe defaults
-        feature_interval = getattr(config, 'FEATURE_UPDATE_INTERVAL', 3600)  # 1 hour default
-        model_interval = getattr(config, 'MODEL_UPDATE_INTERVAL', 86400)  # 1 day default
-        batch_interval = getattr(config, 'BATCH_PROCESSING_INTERVAL', 604800)  # 1 week default
-        
         # Update features if needed
-        if current_time - self.last_feature_update > feature_interval:
+        if current_time - self.last_feature_update > config.FEATURE_UPDATE_INTERVAL:
             self.update_features()
             self.last_feature_update = current_time
         
         # Update model if needed
-        if current_time - self.last_model_update > model_interval:
+        if current_time - self.last_model_update > config.MODEL_UPDATE_INTERVAL:
             self.identify_weaknesses()
             self.last_model_update = current_time
             
         # Run batch processing if needed
-        if current_time - self.last_batch_processing > batch_interval:
+        if current_time - self.last_batch_processing > config.BATCH_PROCESSING_INTERVAL:
             self.process_batch()
             self.last_batch_processing = current_time
     
@@ -189,12 +174,9 @@ class SparkProcessor:
         logger.info("Starting batch processing of unprocessed data")
         
         try:
-            # Get max records with safe default
-            max_records = getattr(config, 'BATCH_PROCESSING_MAX_RECORDS', 1000)
-            
             # Get unprocessed data
             unprocessed = self.neo4j_writer.get_unprocessed_raw_data(
-                limit=max_records
+                limit=config.BATCH_PROCESSING_MAX_RECORDS
             )
             
             logger.info(f"Found {len(unprocessed)} unprocessed records for batch processing")
@@ -302,9 +284,8 @@ class SparkProcessor:
             ], axis=1)
             
             # Only keep course_ideas with sufficient data
-            min_samples = getattr(config, 'MIN_SAMPLES_PER_COURSE_IDEA', 5)
             col_counts = (features != 0).sum()
-            valid_cols = col_counts[col_counts >= min_samples].index
+            valid_cols = col_counts[col_counts >= config.MIN_SAMPLES_PER_COURSE_IDEA].index
             features = features[valid_cols]
             
             # Store in cache
@@ -322,9 +303,8 @@ class SparkProcessor:
                 try:
                     # Convert features to CSV
                     csv_data = features.to_csv().encode('utf-8')
-                    model_bucket = getattr(config, 'MINIO_MODEL_BUCKET', 'ml-data')
                     feature_key = f"features/{tenant_id}/features_{int(time.time())}.csv"
-                    self.minio_client.save_object(model_bucket, feature_key, csv_data)
+                    self.minio_client.save_object(config.MINIO_MODEL_BUCKET, feature_key, csv_data)
                     logger.info(f"Saved features to MinIO: {feature_key}")
                 except Exception as e:
                     logger.error(f"Error saving features to MinIO: {str(e)}")
@@ -348,12 +328,9 @@ class SparkProcessor:
                 scaler = StandardScaler()
                 scaled_features = scaler.fit_transform(features.fillna(0))
                 
-                # Get number of clusters with safe default
-                n_clusters = getattr(config, 'CLUSTERING_N_CLUSTERS', 3)
-                
                 # Apply clustering
                 clustering = AgglomerativeClustering(
-                    n_clusters=min(n_clusters, features.shape[0]),
+                    n_clusters=min(config.CLUSTERING_N_CLUSTERS, features.shape[0]),
                     linkage='ward'
                 )
                 clusters = clustering.fit_predict(scaled_features)
@@ -375,9 +352,8 @@ class SparkProcessor:
                         with io.BytesIO() as f:
                             dump({'scaler': scaler, 'clustering': clustering}, f)
                             f.seek(0)
-                            model_bucket = getattr(config, 'MINIO_MODEL_BUCKET', 'ml-data')
                             model_key = f"models/{tenant_id}/weakness_model_{int(time.time())}.joblib"
-                            self.minio_client.save_object(model_bucket, model_key, f.getvalue())
+                            self.minio_client.save_object(config.MINIO_MODEL_BUCKET, model_key, f.getvalue())
                             logger.info(f"Saved model to MinIO: {model_key}")
                     except Exception as e:
                         logger.error(f"Error saving model to MinIO: {str(e)}")

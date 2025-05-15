@@ -30,18 +30,5 @@ services:
     networks:
       - gp-ess-network
 
-  kafka_manager:
-    image: hlebalbau/kafka-manager:stable
-    restart: always
-    ports:
-      - "1100:1100"
-    depends_on:
-      - zookeeper
-      - kafka
-    environment:
-      ZK_HOSTS: "zookeeper:2181"
-      APPLICATION_SECRET: "random-secret"
-    command: -Dpidfile.path=/dev/null
-
 volumes:
   pgadmin-data:

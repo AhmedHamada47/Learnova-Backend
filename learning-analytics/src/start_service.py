@@ -7,12 +7,9 @@ Checks Neo4j database and starts both the ETL service and API server
 import os
 import sys
 import time
-import multiprocessing
+import threading
 import subprocess
 from loguru import logger
-
-# Add parent directory to path to allow imports
-sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import config
 
 # Configure logger
@@ -23,17 +20,7 @@ logger.add("etl_service.log", rotation="100 MB", level="DEBUG")
 def run_script(script_path):
     """Run a Python script"""
     try:
-        # Get the absolute path of the script
-        abs_script_path = os.path.abspath(script_path)
-        logger.info(f"Running script: {abs_script_path}")
-        
-        # Run the script with the correct Python environment
-        result = subprocess.run(
-            [sys.executable, abs_script_path],
-            check=True,
-            env=os.environ.copy()
-        )
-        logger.info(f"Script completed with return code: {result.returncode}")
+        subprocess.run([sys.executable, script_path], check=True)
         return True
     except subprocess.CalledProcessError as e:
         logger.error(f"Error running script {script_path}: {e}")
@@ -43,15 +30,9 @@ def run_etl_service():
     """Run the ETL service"""
     logger.info("Starting ETL service")
     try:
-        # Get the main.py path
-        main_script_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "main.py")
-        
-        # Run as a separate process with full environment
-        subprocess.run(
-            [sys.executable, main_script_path],
-            check=True,
-            env=os.environ.copy()
-        )
+        # Import and run ETL service
+        from main import main
+        main()
     except Exception as e:
         logger.error(f"Error running ETL service: {e}")
 
@@ -59,39 +40,16 @@ def run_api_service():
     """Run the API service"""
     logger.info("Starting API service")
     try:
-        # Run uvicorn directly as a separate process
-        app_module = "api_service:app"
-        cmd = [
-            sys.executable,
-            "-m",
-            "uvicorn",
-            app_module,
-            "--host",
-            config.FASTAPI_HOST,
-            "--port",
-            str(config.FASTAPI_PORT)
-        ]
-        
-        # Add reload flag if in debug mode
-        if config.FASTAPI_DEBUG:
-            cmd.append("--reload")
-            
-        logger.info(f"Running command: {' '.join(cmd)}")
-        
-        # Run with the correct working directory and environment
-        subprocess.run(
-            cmd,
-            check=True,
-            cwd=os.path.dirname(os.path.abspath(__file__)),
-            env=os.environ.copy()
-        )
+        # Import and run API service
+        from api_service import start
+        start()
     except Exception as e:
         logger.error(f"Error running API service: {e}")
 
 def check_neo4j():
     """Check if Neo4j database exists and initialize it if needed"""
     logger.info("Checking Neo4j database")
-    script_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "scripts", "check_neo4j_database.py")
+    script_path = os.path.join(os.path.dirname(__file__), "scripts", "check_neo4j_database.py")
     return run_script(script_path)
 
 def main():
@@ -103,47 +61,39 @@ def main():
         logger.error("Failed to check/initialize Neo4j database. Exiting.")
         sys.exit(1)
     
-    # Step 2: Start the ETL service and API server as separate processes
-    etl_process = multiprocessing.Process(target=run_etl_service)
-    api_process = multiprocessing.Process(target=run_api_service)
+    # Step 2: Start the ETL service and API server in separate threads
+    etl_thread = threading.Thread(target=run_etl_service, daemon=True)
+    api_thread = threading.Thread(target=run_api_service, daemon=True)
     
-    etl_process.start()
-    logger.info("ETL service process started")
+    etl_thread.start()
+    logger.info("ETL service thread started")
     
     # Wait a moment before starting API service
     time.sleep(2)
     
-    api_process.start()
-    logger.info("API service process started")
+    api_thread.start()
+    logger.info("API service thread started")
     
-    # Keep main thread alive and monitor processes
+    # Keep main thread alive
     try:
         while True:
-            time.sleep(5)
+            time.sleep(1)
             
-            # Check if processes are still alive
-            if not etl_process.is_alive():
-                logger.error("ETL service process died. Restarting...")
-                etl_process.terminate()  # Make sure it's fully terminated
-                etl_process = multiprocessing.Process(target=run_etl_service)
-                etl_process.start()
+            # Check if threads are still alive
+            if not etl_thread.is_alive():
+                logger.error("ETL service thread died. Restarting...")
+                etl_thread = threading.Thread(target=run_etl_service, daemon=True)
+                etl_thread.start()
             
-            if not api_process.is_alive():
-                logger.error("API service process died. Restarting...")
-                api_process.terminate()  # Make sure it's fully terminated
-                api_process = multiprocessing.Process(target=run_api_service)
-                api_process.start()
+            if not api_thread.is_alive():
+                logger.error("API service thread died. Restarting...")
+                api_thread = threading.Thread(target=run_api_service, daemon=True)
+                api_thread.start()
                 
     except KeyboardInterrupt:
         logger.info("Received keyboard interrupt. Shutting down.")
-        etl_process.terminate()
-        api_process.terminate()
-        etl_process.join(timeout=5)
-        api_process.join(timeout=5)
     
     logger.info("ETL Service shutdown complete")
 
 if __name__ == "__main__":
-    # Set spawn method for Windows compatibility
-    multiprocessing.set_start_method('spawn', force=True)
     main()

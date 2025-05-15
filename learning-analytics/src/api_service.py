@@ -6,11 +6,16 @@ import uvicorn
 import joblib
 import logging
 import os
-import sys
 import config
 from loguru import logger
+from minio_client import MinioClient
+from neo4j_writer import Neo4jWriter
+from models.weakness_identifier import StudentWeaknessIdentifier
+import pandas as pd
+import time
+import uuid
 
-# Configure logger
+# Set up logging
 logging.basicConfig(level=logging.INFO)
 logger.add("api_service.log", rotation="100 MB", level="DEBUG")
 
@@ -30,43 +35,21 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Initialize MinIO client safely
+# Initialize MinIO client
 minio_client = None
 try:
-    from minio_client import MinioClient
     minio_client = MinioClient()
-    logger.info("MinIO client initialized for API service")
+    logger.info("MinIO client initialized")
 except Exception as e:
-    logger.warning(f"Failed to initialize MinIO client: {str(e)}")
-    logger.info("API service will run with limited functionality (no model storage/retrieval)")
+    logger.error(f"Failed to initialize MinIO client: {str(e)}")
 
 # Initialize Neo4j writer
 neo4j_writer = None
 try:
-    from neo4j_writer import Neo4jWriter
     neo4j_writer = Neo4jWriter()
-    logger.info("Neo4j writer initialized for API service")
+    logger.info("Neo4j writer initialized")
 except Exception as e:
     logger.error(f"Failed to initialize Neo4j writer: {str(e)}")
-    logger.error("API service will have limited functionality (no graph storage)")
-
-# Import model
-try:
-    from models.weakness_identifier import StudentWeaknessIdentifier
-    logger.info("StudentWeaknessIdentifier model imported successfully")
-except Exception as e:
-    logger.error(f"Failed to import StudentWeaknessIdentifier: {str(e)}")
-    logger.error("API service will have limited functionality (no weakness identification)")
-
-# Import other required modules
-try:
-    import pandas as pd
-    import time
-    import uuid
-    logger.info("All required modules imported successfully")
-except Exception as e:
-    logger.error(f"Failed to import required modules: {str(e)}")
-    sys.exit(1)  # This is critical - exit if we can't import pandas
 
 # Define data models
 class StudentAnswer(BaseModel):
@@ -122,10 +105,9 @@ class IdentifyWeaknessRequest(BaseModel):
 
 # Dependency to get model for tenant
 async def get_model(tenant_id: str):
-    """Get the latest model for a tenant, or a new model if none found or MinIO is unavailable"""
-    # If we don't have MinIO, return a new model
+    """Get the latest model for a tenant"""
     if not minio_client:
-        logger.info(f"MinIO client not available, creating new model for tenant {tenant_id}")
+        # If MinIO is not available, create a new model
         return StudentWeaknessIdentifier()
     
     try:
@@ -136,28 +118,23 @@ async def get_model(tenant_id: str):
         )
         
         if latest_model_key:
-            try:
-                # Load model from MinIO
-                model_data = minio_client.load_model(
-                    config.MINIO_MODEL_BUCKET,
-                    latest_model_key
-                )
-                
-                # Return the scaler and clustering model
-                if isinstance(model_data, dict) and 'scaler' in model_data and 'clustering' in model_data:
-                    # Recreate the model with the fitted components
-                    model = StudentWeaknessIdentifier()
-                    model.scaler = model_data['scaler']
-                    model.clustering = model_data['clustering']
-                    logger.info(f"Loaded model from MinIO for tenant {tenant_id}: {latest_model_key}")
-                    return model
-            except Exception as e:
-                logger.error(f"Error loading model data for tenant {tenant_id}: {str(e)}")
+            # Load model from MinIO
+            model_data = minio_client.load_model(
+                config.MINIO_MODEL_BUCKET,
+                latest_model_key
+            )
+            
+            # Return the scaler and clustering model
+            if isinstance(model_data, dict) and 'scaler' in model_data and 'clustering' in model_data:
+                # Recreate the model with the fitted components
+                model = StudentWeaknessIdentifier()
+                model.scaler = model_data['scaler']
+                model.clustering = model_data['clustering']
+                return model
     except Exception as e:
-        logger.error(f"Error looking up model for tenant {tenant_id}: {str(e)}")
+        logger.error(f"Error loading model for tenant {tenant_id}: {str(e)}")
     
     # If no model found or error, return a new model
-    logger.info(f"Creating new model for tenant {tenant_id}")
     return StudentWeaknessIdentifier()
 
 @app.get("/")
@@ -184,7 +161,6 @@ async def process_data(request: ProcessDataRequest):
     try:
         tenant_id = request.tenant_id
         processed_count = 0
-        errors_count = 0
         
         # Process course ideas
         if request.course_ideas:
@@ -195,7 +171,6 @@ async def process_data(request: ProcessDataRequest):
                     processed_count += 1
                 except Exception as e:
                     logger.error(f"Error processing course idea {course_idea.id}: {str(e)}")
-                    errors_count += 1
         
         # Process questions
         if request.questions:
@@ -206,7 +181,6 @@ async def process_data(request: ProcessDataRequest):
                     processed_count += 1
                 except Exception as e:
                     logger.error(f"Error processing question {question.id}: {str(e)}")
-                    errors_count += 1
         
         # Process student answers
         if request.student_answers:
@@ -228,14 +202,12 @@ async def process_data(request: ProcessDataRequest):
                     processed_count += 1
                 except Exception as e:
                     logger.error(f"Error processing student answer: {str(e)}")
-                    errors_count += 1
         
         return {
             "status": "success",
             "tenant_id": tenant_id,
             "processed_count": processed_count,
-            "errors_count": errors_count,
-            "message": f"Successfully processed {processed_count} items with {errors_count} errors"
+            "message": f"Successfully processed {processed_count} items"
         }
         
     except Exception as e:
@@ -261,7 +233,6 @@ async def identify_weaknesses(
         
         # Store patterns in Neo4j if available
         if neo4j_writer:
-            saved_patterns = 0
             for pattern in patterns:
                 try:
                     neo4j_writer.record_weakness_pattern(
@@ -273,11 +244,8 @@ async def identify_weaknesses(
                         description=pattern['description'],
                         recommendations=pattern['recommendations']
                     )
-                    saved_patterns += 1
                 except Exception as e:
                     logger.error(f"Error storing pattern in Neo4j: {str(e)}")
-            
-            logger.info(f"Saved {saved_patterns} patterns to Neo4j")
         
         # Store model in MinIO if available
         if minio_client:
@@ -290,12 +258,11 @@ async def identify_weaknesses(
                 minio_client.save_model(model_data, config.MINIO_MODEL_BUCKET, model_key)
                 logger.info(f"Saved model to MinIO: {model_key}")
             except Exception as e:
-                logger.warning(f"Error saving model to MinIO (non-critical): {str(e)}")
+                logger.error(f"Error saving model to MinIO: {str(e)}")
         
         return {
             "status": "success",
             "tenant_id": request.tenant_id,
-            "pattern_count": len(patterns),
             "patterns": patterns
         }
         
@@ -357,10 +324,8 @@ async def get_weakness_patterns(tenant_id: str, limit: int = 10):
 
 def start():
     """Start the API server"""
-    # Use direct call to uvicorn.run instead of importing the app
-    # This approach won't attempt to register signal handlers
     uvicorn.run(
-        app,
+        "api_service:app",
         host=config.FASTAPI_HOST,
         port=config.FASTAPI_PORT,
         reload=config.FASTAPI_DEBUG

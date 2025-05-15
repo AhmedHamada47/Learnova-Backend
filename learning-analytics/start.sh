@@ -1,56 +1,30 @@
 #!/bin/bash
 
-echo "Starting Learning Analytics Service..."
+# Start script for ETL Service
+# Checks dependencies and starts the service
 
-# Make sure Python can find modules
-export PYTHONPATH="${PYTHONPATH}:/app"
-echo "PYTHONPATH is set to: $PYTHONPATH"
+echo "Starting ETL Service..."
 
-# Check configuration values
-echo "Checking configuration values..."
-python /app/src/check_config.py
-if [ $? -ne 0 ]; then
-    echo "WARNING: Configuration check failed. Proceeding anyway..."
+# Check Python version
+python_version=$(python --version 2>&1)
+echo "Using $python_version"
+
+# Install dependencies if needed
+if [ ! -f ".deps_installed" ]; then
+    echo "Installing dependencies..."
+    pip install -r requirements.txt
+    touch .deps_installed
+    echo "Dependencies installed."
 fi
 
-echo "Waiting for Neo4j to be ready..."
-max_attempts=30
-attempt=0
-while [ $attempt -lt $max_attempts ]; do
-    if nc -z neo4j 7687; then
-        echo "Neo4j is ready!"
-        break
-    fi
-    attempt=$((attempt+1))
-    echo "Waiting for Neo4j... ($attempt/$max_attempts)"
-    sleep 2
-done
-
-echo "Waiting for Spark Master to be ready..."
-attempt=0
-while [ $attempt -lt $max_attempts ]; do
-    if nc -z spark-master 7077; then
-        echo "Spark Master is ready!"
-        break
-    fi
-    attempt=$((attempt+1))
-    echo "Waiting for Spark Master... ($attempt/$max_attempts)"
-    sleep 2
-done
-
-# Force MINIO_USE_SSL to be the correct type
-export MINIO_USE_SSL="true"
-
+# Check Neo4j
 echo "Checking Neo4j database..."
-cd /app
-python -m src.scripts.check_neo4j_database
+python src/scripts/check_neo4j_database.py
 
-if [ $? -ne 0 ]; then
-    echo "Failed to check Neo4j database. Waiting 10 seconds and retrying..."
-    sleep 10
-    python -m src.scripts.check_neo4j_database
-fi
+# Check for Neo4j and MinIO connectivity
+echo "Checking service connectivity..."
+python src/scripts/test_neo4j_connection.py
 
-echo "Starting Learning Analytics Service and API..."
-cd /app
-python -m src.start_service
+# Start the service
+echo "Starting ETL Service..."
+python src/start_service.py

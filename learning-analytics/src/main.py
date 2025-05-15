@@ -3,6 +3,10 @@ import signal
 import sys
 from loguru import logger
 
+from kafka_consumer import DebeziumKafkaConsumer
+from spark_processor import SparkProcessor
+from neo4j_writer import Neo4jWriter
+
 # Configure logger
 logger.remove()
 logger.add(sys.stderr, level="INFO")
@@ -29,35 +33,22 @@ class ETLPipeline:
         """Initialize components"""
         logger.info("Initializing ETL pipeline components...")
         
-        # Initialize Neo4j connection
         try:
-            from neo4j_writer import Neo4jWriter
+            # Initialize Neo4j connection
             self.neo4j_writer = Neo4jWriter()
-            logger.info("Neo4j connection initialized")
-        except Exception as e:
-            logger.error(f"Failed to initialize Neo4j: {str(e)}")
-            return False
-        
-        # Initialize Spark processor (which handles its own MinIO connection)
-        try:
-            from spark_processor import SparkProcessor
+            
+            # Initialize Spark processor
             self.spark_processor = SparkProcessor()
-            logger.info("Spark processor initialized")
-        except Exception as e:
-            logger.error(f"Failed to initialize Spark processor: {str(e)}")
-            return False
-        
-        # Initialize Kafka consumer
-        try:
-            from kafka_consumer import DebeziumKafkaConsumer
+            
+            # Initialize Kafka consumer
             self.kafka_consumer = DebeziumKafkaConsumer()
-            logger.info("Kafka consumer initialized")
+            
+            logger.info("All components initialized successfully")
+            return True
+            
         except Exception as e:
-            logger.error(f"Failed to initialize Kafka consumer: {str(e)}")
+            logger.error(f"Failed to initialize ETL pipeline: {str(e)}")
             return False
-        
-        logger.info("All required components initialized successfully")
-        return True
             
     def process_message(self, message):
         """Process a single message"""
@@ -71,7 +62,7 @@ class ETLPipeline:
         logger.info("Starting ETL pipeline")
         
         if not self.initialize():
-            logger.error("Failed to initialize required pipeline components, exiting")
+            logger.error("Failed to initialize pipeline, exiting")
             return
         
         try:
@@ -96,15 +87,13 @@ class ETLPipeline:
         if self.neo4j_writer:
             try:
                 self.neo4j_writer.close()
-                logger.info("Neo4j connection closed")
             except Exception as e:
                 logger.error(f"Error closing Neo4j connection: {str(e)}")
         
         # Stop Spark session
-        if self.spark_processor and hasattr(self.spark_processor, 'spark') and self.spark_processor.spark:
+        if self.spark_processor and self.spark_processor.spark:
             try:
                 self.spark_processor.spark.stop()
-                logger.info("Spark session stopped")
             except Exception as e:
                 logger.error(f"Error stopping Spark session: {str(e)}")
         
@@ -112,11 +101,9 @@ class ETLPipeline:
 
 def main():
     """Main entry point"""
-    # Only register signal handlers if this is the main process
-    if __name__ == "__main__":
-        # Register signal handlers for graceful shutdown
-        signal.signal(signal.SIGINT, signal_handler)
-        signal.signal(signal.SIGTERM, signal_handler)
+    # Register signal handlers for graceful shutdown
+    signal.signal(signal.SIGINT, signal_handler)
+    signal.signal(signal.SIGTERM, signal_handler)
     
     # Create and run the pipeline
     pipeline = ETLPipeline()

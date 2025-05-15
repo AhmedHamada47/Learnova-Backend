@@ -1,152 +1,142 @@
 #!/usr/bin/env python3
 """
-Script to check if Neo4j database is initialized with required schema
+Script to check if Neo4j database exists and create it if it doesn't
+Run from the etl-service directory: python src/scripts/check_neo4j_database.py
 """
 
-import os
 import sys
-import time
-from loguru import logger
-import neo4j
+import os
 
-# Add parent directory to path to allow imports
+# Add parent directory to path for imports
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import config
 
-# Configure logger
+from neo4j import GraphDatabase
+import config
+from loguru import logger
+
 logger.remove()
 logger.add(sys.stderr, level="INFO")
+logger.add("neo4j_check.log", rotation="10 MB", level="DEBUG")
 
-def check_neo4j_connection():
-    """Check if Neo4j is available and we can connect to it"""
+def print_header(text):
+    """Print a header with dashes"""
+    print("\n" + "=" * 80)
+    print(f" {text}")
+    print("=" * 80)
+
+def connect_to_neo4j():
+    """Connect to Neo4j and return driver"""
     try:
-        # Create a driver
-        driver = neo4j.GraphDatabase.driver(
+        driver = GraphDatabase.driver(
             config.NEO4J_URI,
             auth=(config.NEO4J_USERNAME, config.NEO4J_PASSWORD)
         )
-
-        # Verify connection
-        with driver.session() as session:
-            result = session.run("RETURN 1 AS test")
-            record = result.single()
-            if record and record["test"] == 1:
-                logger.info("Successfully connected to Neo4j")
-                return driver
-            else:
-                logger.error("Neo4j connection test failed")
-                return None
+        logger.info(f"Connected to Neo4j at {config.NEO4J_URI}")
+        return driver
     except Exception as e:
         logger.error(f"Failed to connect to Neo4j: {str(e)}")
         return None
 
-def initialize_schema(driver):
-    """Initialize Neo4j schema with required constraints and indices"""
+def check_database_exists(driver, database_name):
+    """Check if database exists"""
+    logger.info(f"Checking if database '{database_name}' exists")
+    
     try:
-        with driver.session() as session:
-            # Check if constraints already exist
-            result = session.run("SHOW CONSTRAINTS")
-            constraints = [record["name"] for record in result]
+        # Connect to system database to check for existence of other databases
+        with driver.session(database="system") as session:
+            query = """
+            SHOW DATABASES
+            YIELD name
+            WHERE name = $database_name
+            RETURN count(*) > 0 AS exists
+            """
             
-            if "student_tenant_id_constraint" not in constraints:
-                logger.info("Creating constraints and indices...")
-                
-                # Create constraints
-                session.run("""
-                CREATE CONSTRAINT student_tenant_id_constraint 
-                IF NOT EXISTS 
-                FOR (s:Student) 
-                REQUIRE (s.tenant_id, s.id) IS UNIQUE
-                """)
-                
-                session.run("""
-                CREATE CONSTRAINT course_idea_tenant_id_constraint 
-                IF NOT EXISTS 
-                FOR (c:CourseIdea) 
-                REQUIRE (c.tenant_id, c.id) IS UNIQUE
-                """)
-                
-                session.run("""
-                CREATE CONSTRAINT question_tenant_id_constraint 
-                IF NOT EXISTS 
-                FOR (q:Question) 
-                REQUIRE (q.tenant_id, q.id) IS UNIQUE
-                """)
-                
-                session.run("""
-                CREATE CONSTRAINT weakness_pattern_id_constraint 
-                IF NOT EXISTS 
-                FOR (w:WeaknessPattern) 
-                REQUIRE w.id IS UNIQUE
-                """)
-                
-                # Create indices
-                session.run("""
-                CREATE INDEX student_tenant_idx
-                IF NOT EXISTS
-                FOR (s:Student)
-                ON (s.tenant_id)
-                """)
-                
-                session.run("""
-                CREATE INDEX course_idea_tenant_idx
-                IF NOT EXISTS
-                FOR (c:CourseIdea)
-                ON (c.tenant_id)
-                """)
-                
-                session.run("""
-                CREATE INDEX question_tenant_idx
-                IF NOT EXISTS
-                FOR (q:Question)
-                ON (q.tenant_id)
-                """)
-                
-                session.run("""
-                CREATE INDEX weakness_pattern_tenant_idx
-                IF NOT EXISTS
-                FOR (w:WeaknessPattern)
-                ON (w.tenant_id)
-                """)
-                
-                logger.info("Schema initialization complete")
+            result = session.run(query, database_name=database_name)
+            record = result.single()
+            
+            if record and record["exists"]:
+                logger.info(f"Database '{database_name}' exists")
+                return True
             else:
-                logger.info("Neo4j schema already initialized")
+                logger.info(f"Database '{database_name}' does not exist")
+                return False
                 
+    except Exception as e:
+        logger.error(f"Error checking database existence: {str(e)}")
+        return False
+
+def create_database(driver, database_name):
+    """Create database if it doesn't exist"""
+    logger.info(f"Creating database '{database_name}'")
+    
+    try:
+        with driver.session(database="system") as session:
+            query = f"CREATE DATABASE {database_name} IF NOT EXISTS"
+            session.run(query)
+            logger.info(f"Created database '{database_name}'")
             return True
     except Exception as e:
-        logger.error(f"Failed to initialize Neo4j schema: {str(e)}")
+        logger.error(f"Error creating database: {str(e)}")
+        return False
+
+def setup_database_schema(driver, database_name):
+    """Set up database schema"""
+    logger.info(f"Setting up schema for database '{database_name}'")
+    
+    try:
+        with driver.session(database=database_name) as session:
+            # Create constraints for uniqueness
+            constraints = [
+                "CREATE CONSTRAINT student_id IF NOT EXISTS FOR (s:Student) REQUIRE s.id IS UNIQUE",
+                "CREATE CONSTRAINT course_idea_id IF NOT EXISTS FOR (c:CourseIdea) REQUIRE c.id IS UNIQUE",
+                "CREATE CONSTRAINT question_id IF NOT EXISTS FOR (q:Question) REQUIRE q.id IS UNIQUE",
+                "CREATE CONSTRAINT weakness_pattern_id IF NOT EXISTS FOR (w:WeaknessPattern) REQUIRE w.id IS UNIQUE",
+                "CREATE CONSTRAINT tenant_id IF NOT EXISTS FOR (t:Tenant) REQUIRE t.id IS UNIQUE",
+                "CREATE CONSTRAINT raw_data_id IF NOT EXISTS FOR (r:RawData) REQUIRE r.id IS UNIQUE"
+            ]
+            
+            for constraint in constraints:
+                try:
+                    session.run(constraint)
+                    logger.debug(f"Applied constraint: {constraint}")
+                except Exception as e:
+                    logger.warning(f"Constraint already exists or error: {str(e)}")
+            
+            logger.info(f"Schema setup completed for database '{database_name}'")
+            return True
+    except Exception as e:
+        logger.error(f"Error setting up schema: {str(e)}")
         return False
 
 def main():
-    """Check and initialize Neo4j database"""
-    # Try to connect multiple times with a delay
-    retry_count = 0
-    max_retries = 5
-    retry_delay = 5  # seconds
+    """Main function"""
+    print_header("Neo4j Database Check")
     
-    while retry_count < max_retries:
-        driver = check_neo4j_connection()
-        if driver:
-            # Initialize schema
-            if initialize_schema(driver):
-                driver.close()
-                logger.info("Neo4j database check completed successfully")
-                return 0
-            else:
-                driver.close()
-                logger.error("Neo4j schema initialization failed")
-                return 1
+    driver = connect_to_neo4j()
+    if not driver:
+        logger.error("Failed to connect to Neo4j")
+        sys.exit(1)
+    
+    try:
+        database_name = config.NEO4J_DATABASE
+        logger.info(f"Using database name: {database_name}")
         
-        retry_count += 1
-        if retry_count < max_retries:
-            logger.info(f"Retrying in {retry_delay} seconds (attempt {retry_count}/{max_retries})")
-            time.sleep(retry_delay)
-            # Increase retry delay for next attempt
-            retry_delay *= 1.5
-    
-    logger.error("Failed to connect to Neo4j after multiple attempts")
-    return 1
+        exists = check_database_exists(driver, database_name)
+        
+        if not exists:
+            logger.info(f"Database '{database_name}' does not exist, creating...")
+            created = create_database(driver, database_name)
+            
+            if not created:
+                logger.error(f"Failed to create database '{database_name}'")
+                sys.exit(1)
+        
+        # Set up schema regardless of whether the database is new or existing
+        setup_database_schema(driver, database_name)
+        
+        logger.info("Database check and setup completed successfully")
+    finally:
+        driver.close()
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()
