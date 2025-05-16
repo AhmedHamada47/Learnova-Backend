@@ -19,7 +19,9 @@ Route::middleware([
 });
 
 // Include Course API Routes
-require __DIR__ . '/Tenant/courses-api.php';
+Route::middleware(['api', InitializeTenancyByDomain::class, PreventAccessFromCentralDomains::class])
+    ->prefix('api')
+    ->group(base_path('routes/Tenant/courses-api.php'));
 
 /*
 |--------------------------------------------------------------------------

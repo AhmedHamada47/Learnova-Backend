@@ -52,6 +52,12 @@ return [
         'Authorization'=>'Bearer {token}',
         'Accept-Language' => 'ar',
     ],
+    
+    // Handle parameters correctly to support various formats
+    'query_parameters' => [
+        'default' => 'query',
+        'alternatives' => ['q', 'search', 'searchquery', 'term'],
+    ],
 
     // By default, LRD group your routes by the first /path.
     // This is a set of regex to group your routes by prefix.
