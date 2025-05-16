@@ -20,6 +20,7 @@
         "rakutentech/laravel-request-docs": "^2.42",
         "spatie/laravel-medialibrary": "^11.12",
         "spatie/laravel-permission": "^6.16",
+        "spatie/laravel-query-builder": "^6.3",
         "spatie/laravel-settings": "^3.4",
         "spatie/laravel-translatable": "^6.11",
         "stancl/tenancy": "^3.9"

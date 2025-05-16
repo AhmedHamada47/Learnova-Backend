@@ -18,6 +18,8 @@ Route::middleware([
 //        ->name('student-answers');
 });
 
+// Include Course API Routes
+require __DIR__ . '/Tenant/courses-api.php';
 
 /*
 |--------------------------------------------------------------------------
