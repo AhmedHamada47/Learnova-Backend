@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Api\Tenant;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\CourseResource;
+use App\Http\Resources\EducationLevelResource;
+use App\Http\Resources\EducationCategoryResource;
 use App\Models\Tenant\Education\Course;
 use App\Models\Tenant\Education\EducationCategory;
 use App\Models\Tenant\Education\EducationLevel;
@@ -36,7 +39,8 @@ class CourseController extends Controller
                 'name',
                 'code',
             ])
-            ->with(['educationLevel', 'department'])
+            // Don't need to load relationships for the resource
+            // ->with(['educationLevel', 'department'])
             ->paginate($request->input('per_page', 15))
             ->appends($request->query());
 
@@ -44,10 +48,26 @@ class CourseController extends Controller
         $courses->getCollection()->each(function ($course) {
             $course->append('image');
         });
+        
+        // Transform using CourseResource
+        $resourceCollection = CourseResource::collection($courses->getCollection());
 
         return response()->json([
             'success' => true,
-            'data' => $courses,
+            'data' => [
+                'current_page' => $courses->currentPage(),
+                'data' => $resourceCollection,
+                'first_page_url' => $courses->url(1),
+                'from' => $courses->firstItem(),
+                'last_page' => $courses->lastPage(),
+                'last_page_url' => $courses->url($courses->lastPage()),
+                'next_page_url' => $courses->nextPageUrl(),
+                'path' => $courses->path(),
+                'per_page' => $courses->perPage(),
+                'prev_page_url' => $courses->previousPageUrl(),
+                'to' => $courses->lastItem(),
+                'total' => $courses->total(),
+            ],
         ]);
     }
 
@@ -62,21 +82,35 @@ class CourseController extends Controller
      */
     public function featured(Request $request): JsonResponse
     {
-        $limit = $request->input('limit', 8);
-        
-        $courses = Course::with(['educationLevel', 'department'])
+        $courses = Course::query() // Don't load unnecessary relationships
             ->latest()
-            ->take($limit)
-            ->get();
+            ->paginate($request->input('per_page', 8))
+            ->appends($request->query());
             
         // Load media for each course
-        $courses->each(function ($course) {
+        $courses->getCollection()->each(function ($course) {
             $course->append('image');
         });
 
+        // Transform using CourseResource
+        $resourceCollection = CourseResource::collection($courses->getCollection());
+
         return response()->json([
             'success' => true,
-            'data' => $courses,
+            'data' => [
+                'current_page' => $courses->currentPage(),
+                'data' => $resourceCollection,
+                'first_page_url' => $courses->url(1),
+                'from' => $courses->firstItem(),
+                'last_page' => $courses->lastPage(),
+                'last_page_url' => $courses->url($courses->lastPage()),
+                'next_page_url' => $courses->nextPageUrl(),
+                'path' => $courses->path(),
+                'per_page' => $courses->perPage(),
+                'prev_page_url' => $courses->previousPageUrl(),
+                'to' => $courses->lastItem(),
+                'total' => $courses->total(),
+            ],
         ]);
     }
 
@@ -88,14 +122,31 @@ class CourseController extends Controller
      *
      * @return JsonResponse
      */
-    public function educationLevels(): JsonResponse
+    public function educationLevels(Request $request): JsonResponse
     {
         $educationLevels = EducationLevel::with('category')
-            ->get();
+            ->paginate($request->input('per_page', 15))
+            ->appends($request->query());
+
+        // Transform using resource
+        $resourceCollection = EducationLevelResource::collection($educationLevels);
 
         return response()->json([
             'success' => true,
-            'data' => $educationLevels,
+            'data' => [
+                'current_page' => $educationLevels->currentPage(),
+                'data' => $resourceCollection,
+                'first_page_url' => $educationLevels->url(1),
+                'from' => $educationLevels->firstItem(),
+                'last_page' => $educationLevels->lastPage(),
+                'last_page_url' => $educationLevels->url($educationLevels->lastPage()),
+                'next_page_url' => $educationLevels->nextPageUrl(),
+                'path' => $educationLevels->path(),
+                'per_page' => $educationLevels->perPage(),
+                'prev_page_url' => $educationLevels->previousPageUrl(),
+                'to' => $educationLevels->lastItem(),
+                'total' => $educationLevels->total(),
+            ],
         ]);
     }
 
@@ -107,14 +158,31 @@ class CourseController extends Controller
      *
      * @return JsonResponse
      */
-    public function educationCategories(): JsonResponse
+    public function educationCategories(Request $request): JsonResponse
     {
         $educationCategories = EducationCategory::with('levels')
-            ->get();
+            ->paginate($request->input('per_page', 15))
+            ->appends($request->query());
+
+        // Transform using resource
+        $resourceCollection = EducationCategoryResource::collection($educationCategories);
 
         return response()->json([
             'success' => true,
-            'data' => $educationCategories,
+            'data' => [
+                'current_page' => $educationCategories->currentPage(),
+                'data' => $resourceCollection,
+                'first_page_url' => $educationCategories->url(1),
+                'from' => $educationCategories->firstItem(),
+                'last_page' => $educationCategories->lastPage(),
+                'last_page_url' => $educationCategories->url($educationCategories->lastPage()),
+                'next_page_url' => $educationCategories->nextPageUrl(),
+                'path' => $educationCategories->path(),
+                'per_page' => $educationCategories->perPage(),
+                'prev_page_url' => $educationCategories->previousPageUrl(),
+                'to' => $educationCategories->lastItem(),
+                'total' => $educationCategories->total(),
+            ],
         ]);
     }
 
@@ -155,7 +223,7 @@ class CourseController extends Controller
         
         // If query is empty, return all courses with pagination
         if (empty($query)) {
-            $courses = Course::with(['educationLevel', 'department'])
+            $courses = Course::query() // Don't load unnecessary relationships
                 ->paginate($request->input('per_page', 15))
                 ->appends($request->query());
                 
@@ -164,9 +232,25 @@ class CourseController extends Controller
                 $course->append('image');
             });
 
+            // Transform using CourseResource
+            $resourceCollection = CourseResource::collection($courses->getCollection());
+
             return response()->json([
                 'success' => true,
-                'data' => $courses,
+                'data' => [
+                    'current_page' => $courses->currentPage(),
+                    'data' => $resourceCollection,
+                    'first_page_url' => $courses->url(1),
+                    'from' => $courses->firstItem(),
+                    'last_page' => $courses->lastPage(),
+                    'last_page_url' => $courses->url($courses->lastPage()),
+                    'next_page_url' => $courses->nextPageUrl(),
+                    'path' => $courses->path(),
+                    'per_page' => $courses->perPage(),
+                    'prev_page_url' => $courses->previousPageUrl(),
+                    'to' => $courses->lastItem(),
+                    'total' => $courses->total(),
+                ],
             ]);
         }
         
@@ -176,7 +260,7 @@ class CourseController extends Controller
                 $queryBuilder->where(DB::raw('LOWER(name)'), 'LIKE', '%' . strtolower($query) . '%')
                     ->orWhere(DB::raw('LOWER(code)'), 'LIKE', '%' . strtolower($query) . '%');
             })
-            ->with(['educationLevel', 'department'])
+            // Don't load unnecessary relationships
             ->paginate($request->input('per_page', 15))
             ->appends($request->query());
             
@@ -185,9 +269,25 @@ class CourseController extends Controller
             $course->append('image');
         });
 
+        // Transform using CourseResource
+        $resourceCollection = CourseResource::collection($courses->getCollection());
+
         return response()->json([
             'success' => true,
-            'data' => $courses,
+            'data' => [
+                'current_page' => $courses->currentPage(),
+                'data' => $resourceCollection,
+                'first_page_url' => $courses->url(1),
+                'from' => $courses->firstItem(),
+                'last_page' => $courses->lastPage(),
+                'last_page_url' => $courses->url($courses->lastPage()),
+                'next_page_url' => $courses->nextPageUrl(),
+                'path' => $courses->path(),
+                'per_page' => $courses->perPage(),
+                'prev_page_url' => $courses->previousPageUrl(),
+                'to' => $courses->lastItem(),
+                'total' => $courses->total(),
+            ],
         ]);
     }
 
@@ -204,7 +304,7 @@ class CourseController extends Controller
     public function byEducationLevel(Request $request, $levelId): JsonResponse
     {
         $courses = Course::where('educational_level_id', $levelId)
-            ->with(['educationLevel', 'department'])
+            // Don't load unnecessary relationships
             ->paginate($request->input('per_page', 15))
             ->appends($request->query());
             
@@ -213,9 +313,25 @@ class CourseController extends Controller
             $course->append('image');
         });
 
+        // Transform using CourseResource
+        $resourceCollection = CourseResource::collection($courses->getCollection());
+
         return response()->json([
             'success' => true,
-            'data' => $courses,
+            'data' => [
+                'current_page' => $courses->currentPage(),
+                'data' => $resourceCollection,
+                'first_page_url' => $courses->url(1),
+                'from' => $courses->firstItem(),
+                'last_page' => $courses->lastPage(),
+                'last_page_url' => $courses->url($courses->lastPage()),
+                'next_page_url' => $courses->nextPageUrl(),
+                'path' => $courses->path(),
+                'per_page' => $courses->perPage(),
+                'prev_page_url' => $courses->previousPageUrl(),
+                'to' => $courses->lastItem(),
+                'total' => $courses->total(),
+            ],
         ]);
     }
 
@@ -235,13 +351,7 @@ class CourseController extends Controller
             return $this->search(request());
         }
         
-        $course = Course::with([
-            'educationLevel',
-            'department',
-            'materials' => function($query) {
-                $query->latest()->take(10);
-            }
-        ])->find($id);
+        $course = Course::find($id);
         
         if (!$course) {
             return response()->json([
@@ -254,9 +364,12 @@ class CourseController extends Controller
         // Load media
         $course->append('image');
 
+        // Transform using CourseResource
+        $resourceItem = new CourseResource($course);
+
         return response()->json([
             'success' => true,
-            'data' => $course,
+            'data' => $resourceItem,
         ]);
     }
 
@@ -268,19 +381,115 @@ class CourseController extends Controller
      *
      * @return JsonResponse
      */
-    public function all(): JsonResponse
+    public function all(Request $request): JsonResponse
     {
-        $courses = Course::with(['educationLevel', 'department'])
-            ->get();
+        $courses = Course::query() // Don't load unnecessary relationships
+            ->paginate($request->input('per_page', 15))
+            ->appends($request->query());
             
         // Load media for each course
-        $courses->each(function ($course) {
+        $courses->getCollection()->each(function ($course) {
             $course->append('image');
         });
 
+        // Transform using CourseResource
+        $resourceCollection = CourseResource::collection($courses->getCollection());
+
         return response()->json([
             'success' => true,
-            'data' => $courses,
+            'data' => [
+                'current_page' => $courses->currentPage(),
+                'data' => $resourceCollection,
+                'first_page_url' => $courses->url(1),
+                'from' => $courses->firstItem(),
+                'last_page' => $courses->lastPage(),
+                'last_page_url' => $courses->url($courses->lastPage()),
+                'next_page_url' => $courses->nextPageUrl(),
+                'path' => $courses->path(),
+                'per_page' => $courses->perPage(),
+                'prev_page_url' => $courses->previousPageUrl(),
+                'to' => $courses->lastItem(),
+                'total' => $courses->total(),
+            ],
+        ]);
+    }
+
+    /**
+     * Filter courses by multiple criteria
+     *
+     * @LRDpriority 9
+     * @LRDdescription Get courses filtered by education level, category, or other criteria
+     *
+     * @param Request $request
+     * @return JsonResponse
+     */
+    public function filter(Request $request): JsonResponse
+    {
+        // Use Spatie Query Builder for advanced filtering
+        $courses = QueryBuilder::for(Course::class)
+            ->allowedFilters([
+                // Exact filters
+                AllowedFilter::exact('id'),
+                AllowedFilter::exact('educational_level_id'),
+                AllowedFilter::exact('educational_department_id'),
+                AllowedFilter::exact('educational_category_id'),
+                
+                // Partial match filters
+                'name',
+                'code',
+                'description',
+                
+                // Relationship filters
+                AllowedFilter::callback('level_name', function ($query, $value) {
+                    $query->whereHas('educationLevel', function ($q) use ($value) {
+                        $q->where('name', 'LIKE', "%{$value}%");
+                    });
+                }),
+                AllowedFilter::callback('category_name', function ($query, $value) {
+                    $query->whereHas('educationLevel.category', function ($q) use ($value) {
+                        $q->where('name', 'LIKE', "%{$value}%");
+                    });
+                }),
+                AllowedFilter::callback('department_name', function ($query, $value) {
+                    $query->whereHas('department', function ($q) use ($value) {
+                        $q->where('name', 'LIKE', "%{$value}%");
+                    });
+                }),
+            ])
+            // Allow sorting
+            ->allowedSorts(['name', 'created_at'])
+            // Default sort
+            ->defaultSort('-created_at')
+            // Don't load relationships that aren't needed
+            // ->with(['educationLevel.category', 'department'])
+            // Paginate and append query string to pagination links
+            ->paginate($request->input('per_page', 15))
+            ->appends($request->query());
+
+        // Load media for each course
+        $courses->getCollection()->each(function ($course) {
+            $course->append('image');
+        });
+
+        // Transform using CourseResource
+        $resourceCollection = CourseResource::collection($courses->getCollection());
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'current_page' => $courses->currentPage(),
+                'data' => $resourceCollection,
+                'first_page_url' => $courses->url(1),
+                'from' => $courses->firstItem(),
+                'last_page' => $courses->lastPage(),
+                'last_page_url' => $courses->url($courses->lastPage()),
+                'next_page_url' => $courses->nextPageUrl(),
+                'path' => $courses->path(),
+                'per_page' => $courses->perPage(),
+                'prev_page_url' => $courses->previousPageUrl(),
+                'to' => $courses->lastItem(),
+                'total' => $courses->total(),
+            ],
         ]);
     }
 }

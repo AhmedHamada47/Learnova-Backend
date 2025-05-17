@@ -17,6 +17,15 @@ return [
          \Rakutentech\LaravelRequestDocs\NotFoundWhenProduction::class,
     ],
 
+    // Route path URL fixes for Laravel Request Docs
+    'route_path_fixes' => [
+        // Fix the duplicate path issue
+        'api/courses/filter/api/courses/filter' => 'api/courses/filter',
+        'api/courses/search/api/courses/search' => 'api/courses/search',
+        'api/courses/filter/api/courses/filter/api/courses/filter' => 'api/courses/filter',
+        'api/courses/search/api/courses/search/api/courses/search' => 'api/courses/search',
+    ],
+
     //Use only routes where ->uri start with next string Using Str::startWith( . e.g. - /api/mobile
     'only_route_uri_start_with' => '',
 
@@ -28,6 +37,9 @@ return [
         '#^sanctum#',
         '#^_ignition#',
         '#^_tt#',
+        // Hide duplicate paths
+        '#api/courses/filter/api/courses/filter#',
+        '#api/courses/search/api/courses/search#',
     ],
 
     'hide_meta_data' => false,
@@ -94,81 +106,81 @@ return [
                 'content' => [
                     'application/json' => [
                         'schema' => [
-                            'type' => 'object',
-                        ],
-                    ],
-                ],
+                            'type' => 'object'
+                        ]
+                    ]
+                ]
             ],
             '400' => [
                 'description' => 'Bad Request',
                 'content' => [
                     'application/json' => [
                         'schema' => [
-                            'type' => 'object',
-                        ],
-                    ],
-                ],
+                            'type' => 'object'
+                        ]
+                    ]
+                ]
             ],
             '401' => [
                 'description' => 'Unauthorized',
                 'content' => [
                     'application/json' => [
                         'schema' => [
-                            'type' => 'object',
-                        ],
-                    ],
-                ],
+                            'type' => 'object'
+                        ]
+                    ]
+                ]
             ],
             '403' => [
                 'description' => 'Forbidden',
                 'content' => [
                     'application/json' => [
                         'schema' => [
-                            'type' => 'object',
-                        ],
-                    ],
-                ],
+                            'type' => 'object'
+                        ]
+                    ]
+                ]
             ],
             '404' => [
                 'description' => 'Not Found',
                 'content' => [
                     'application/json' => [
                         'schema' => [
-                            'type' => 'object',
-                        ],
-                    ],
-                ],
+                            'type' => 'object'
+                        ]
+                    ]
+                ]
             ],
             '422' => [
                 'description' => 'Unprocessable Entity',
                 'content' => [
                     'application/json' => [
                         'schema' => [
-                            'type' => 'object',
-                        ],
-                    ],
-                ],
+                            'type' => 'object'
+                        ]
+                    ]
+                ]
             ],
             '500' => [
                 'description' => 'Internal Server Error',
                 'content' => [
                     'application/json' => [
                         'schema' => [
-                            'type' => 'object',
-                        ],
-                    ],
-                ],
+                            'type' => 'object'
+                        ]
+                    ]
+                ]
             ],
             'default' => [
                 'description' => 'Unexpected error',
                 'content' => [
                     'application/json' => [
                         'schema' => [
-                            'type' => 'object',
-                        ],
-                    ],
-                ],
-            ],
+                            'type' => 'object'
+                        ]
+                    ]
+                ]
+            ]
         ],
         //openapi export with security configuration,
         // if type set null then doc will exclude global security schema.
@@ -178,8 +190,8 @@ return [
             'type' => 'bearer',
             'name' => 'api_key',
             //Note: only works for "apikey" & "jwt", available options [query, header, cookie]
-            'position' => 'header',
-        ],
+            'position' => 'header'
+        ]
     ],
 
     //export request docs as json file from terminal

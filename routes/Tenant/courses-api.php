@@ -23,6 +23,9 @@ Route::middleware([
     // Search courses - MOVED TO THE TOP TO ENSURE HIGHER PRIORITY
     Route::get('/search/{any?}', [CourseController::class, 'search'])->where('any', '.*');
     
+    // Advanced filtering route
+    Route::get('/filter', [CourseController::class, 'filter']);
+    
     // List all courses (with filters and pagination)
     Route::get('/', [CourseController::class, 'index']);
     
