@@ -39,9 +39,10 @@ return new class extends Migration
         });
 
         DB::table('users')->insert([
-            'name' => 'م. عبدالرحمن مصطفى',
-            'email' => 'abdelrahman@gmail.com',
+            'name' => 'ادمن تجريبي',
+            'email' => 'admin@example.com',
             'password' => bcrypt('password'),
+            'role' => 'admin',
         ]);
     }
 
