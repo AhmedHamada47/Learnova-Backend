@@ -7,13 +7,11 @@ use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
 use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
 
 Route::middleware([
-    'api',
-    InitializeTenancyByDomain::class,
-    PreventAccessFromCentralDomains::class,
+'api'
 ])->group(function () {
     // Public routes
-    Route::post('/login', [AuthController::class, 'login']);
-    Route::post('/register', [AuthController::class, 'register']);
+    Route::post('/login', [AuthController::class, 'login'])->middleware(['guest:sanctum']);
+    Route::post('/register', [AuthController::class, 'register'])->middleware(['guest:sanctum']);
 
     // Protected routes
     Route::middleware('auth:sanctum')->group(function () {

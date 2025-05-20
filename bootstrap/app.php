@@ -64,6 +64,9 @@ return Application::configure(basePath: dirname(__DIR__))
             // Ensure LaravelRequestDocsMiddleware is correctly loaded
             \Rakutentech\LaravelRequestDocs\LaravelRequestDocsMiddleware::class,
         ]);
+        $middleware->validateCsrfTokens(except: [
+            'api/*',
+        ]);
         $middleware->group('universal', []);
     })
     ->withExceptions(function (Exceptions $exceptions) {
