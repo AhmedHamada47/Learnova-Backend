@@ -343,6 +343,7 @@ services:
         environment:
             SPARK_MODE: master
             SPARK_MASTER_WEBUI_PORT: 8081
+            SPARK_WORKER_WEBUI_PORT: 4040
             SPARK_RPC_AUTHENTICATION_ENABLED: no
             SPARK_RPC_ENCRYPTION_ENABLED: no
             SPARK_LOCAL_STORAGE_ENCRYPTION_ENABLED: no

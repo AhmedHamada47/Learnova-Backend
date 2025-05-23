@@ -45,8 +45,8 @@ FASTAPI_DEBUG = os.environ.get("FASTAPI_DEBUG", "true").lower() == "true"
 # ML model configuration
 CLUSTERING_N_CLUSTERS = 3  # Number of clusters for student grouping
 MIN_SAMPLES_PER_COURSE_IDEA = 5  # Minimum samples needed for a course idea to be included
-FEATURE_UPDATE_INTERVAL = 60 * 60  # Rebuild features every hour (in seconds)
-MODEL_UPDATE_INTERVAL = 24 * 60 * 60  # Retrain model every day (in seconds)
+FEATURE_UPDATE_INTERVAL = 60   # Rebuild features every hour (in seconds)
+MODEL_UPDATE_INTERVAL =  60 *60*24 # Retrain model every day (in seconds)
 BATCH_PROCESSING_INTERVAL = 7 * 24 * 60 * 60  # Process batches weekly (in seconds)
 BATCH_PROCESSING_MAX_RECORDS = 1000  # Maximum records to process in one batch
 SAVE_RAW_DATA = True  # Whether to save raw data in Neo4j for batch processing

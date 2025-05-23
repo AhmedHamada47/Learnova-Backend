@@ -50,9 +50,21 @@ class DebeziumKafkaConsumer:
                 try:
                     # Extract data from message
                     topic = message.topic
-                    value = message.value
+                    message_value = message.value
+                    
+                    if not message_value:
+                        continue
+                    
+                    # Extract payload from Debezium message format
+                    # Debezium messages have format: {"schema": {...}, "payload": {...}}
+                    if isinstance(message_value, dict) and 'payload' in message_value:
+                        value = message_value['payload']
+                    else:
+                        # Fallback for non-Debezium messages
+                        value = message_value
                     
                     if not value:
+                        logger.debug(f"Empty payload in message from topic {topic}")
                         continue
                     
                     # Parse tenant and table from topic
@@ -78,6 +90,7 @@ class DebeziumKafkaConsumer:
                     
                 except Exception as e:
                     logger.error(f"Error processing message: {str(e)}")
+                    logger.error(f"Message value was: {message.value}")
                     
         except Exception as e:
             logger.error(f"Error consuming messages: {str(e)}")
