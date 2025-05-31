@@ -1,0 +1,321 @@
+"""
+Recommendation Storage Component
+
+Handles storage and retrieval of quiz recommendations.
+"""
+
+import json
+from typing import Dict, Optional, Any, List
+from datetime import datetime
+from loguru import logger
+
+from services.neo4j_client import Neo4jClient
+
+
+class RecommendationStorage:
+    """
+    Manages storage and retrieval of quiz recommendations
+    """
+    
+    def __init__(self):
+        """Initialize the recommendation storage"""
+        self.neo4j_client = Neo4jClient()
+        logger.info("RecommendationStorage initialized")
+    
+    def store_recommendation(self, recommendation_id: str, data: Dict[str, Any]):
+        """
+        Store recommendation for future reference
+        
+        Args:
+            recommendation_id: Unique recommendation identifier
+            data: Recommendation data to store
+        """
+        try:
+            # Store in Neo4j
+            query = """
+            CREATE (r:QuizRecommendation {
+                id: $recommendation_id,
+                student_id: $student_id,
+                course_id: $course_id,
+                tenant_id: $tenant_id,
+                data: $data,
+                created_at: $timestamp
+            })
+            """
+            
+            self.neo4j_client.execute_query(query, {
+                'recommendation_id': recommendation_id,
+                'student_id': data['student_id'],
+                'course_id': data['course_id'],
+                'tenant_id': data['tenant_id'],
+                'data': json.dumps(data),
+                'timestamp': datetime.now().isoformat()
+            })
+            
+            logger.debug(f"Stored recommendation {recommendation_id}")
+            
+        except Exception as e:
+            logger.error(f"Error storing recommendation: {str(e)}")
+    
+    def get_recommendation(self, recommendation_id: str) -> Optional[Dict]:
+        """
+        Retrieve stored recommendation
+        
+        Args:
+            recommendation_id: Recommendation ID to retrieve
+            
+        Returns:
+            Recommendation data or None if not found
+        """
+        try:
+            query = """
+            MATCH (r:QuizRecommendation {id: $recommendation_id})
+            RETURN r.data as data
+            """
+            
+            result = self.neo4j_client.execute_query(query, {
+                'recommendation_id': recommendation_id
+            })
+            
+            if result:
+                return json.loads(result[0]['data'])
+            
+            return None
+            
+        except Exception as e:
+            logger.error(f"Error retrieving recommendation: {str(e)}")
+            return None
+    
+    def get_student_recommendations(self, student_id: str, tenant_id: str, 
+                                   limit: int = 10) -> List[Dict]:
+        """
+        Get recommendation history for a student
+        
+        Args:
+            student_id: Student ID
+            tenant_id: Tenant ID
+            limit: Maximum number of recommendations to return
+            
+        Returns:
+            List of recommendation summaries
+        """
+        try:
+            query = """
+            MATCH (r:QuizRecommendation {student_id: $student_id, tenant_id: $tenant_id})
+            RETURN r.id as recommendation_id, r.course_id as course_id, 
+                   r.created_at as created_at, r.data as data
+            ORDER BY r.created_at DESC
+            LIMIT $limit
+            """
+            
+            result = self.neo4j_client.execute_query(query, {
+                'student_id': student_id,
+                'tenant_id': tenant_id,
+                'limit': limit
+            })
+            
+            recommendations = []
+            for row in result:
+                data = json.loads(row['data'])
+                recommendations.append({
+                    'recommendation_id': row['recommendation_id'],
+                    'course_id': row['course_id'],
+                    'created_at': row['created_at'],
+                    'num_questions': len(data.get('questions', [])),
+                    'primary_purpose': data.get('objectives', {}).get('primary_purpose', 'unknown')
+                })
+            
+            return recommendations
+            
+        except Exception as e:
+            logger.error(f"Error getting student recommendations: {str(e)}")
+            return []
+    
+    def get_course_recommendations(self, course_id: str, tenant_id: str, 
+                                  limit: int = 50) -> List[Dict]:
+        """
+        Get recommendations for a specific course
+        
+        Args:
+            course_id: Course ID
+            tenant_id: Tenant ID
+            limit: Maximum number of recommendations to return
+            
+        Returns:
+            List of recommendation summaries
+        """
+        try:
+            query = """
+            MATCH (r:QuizRecommendation {course_id: $course_id, tenant_id: $tenant_id})
+            RETURN r.id as recommendation_id, r.student_id as student_id,
+                   r.created_at as created_at, r.data as data
+            ORDER BY r.created_at DESC
+            LIMIT $limit
+            """
+            
+            result = self.neo4j_client.execute_query(query, {
+                'course_id': course_id,
+                'tenant_id': tenant_id,
+                'limit': limit
+            })
+            
+            recommendations = []
+            for row in result:
+                data = json.loads(row['data'])
+                recommendations.append({
+                    'recommendation_id': row['recommendation_id'],
+                    'student_id': row['student_id'],
+                    'created_at': row['created_at'],
+                    'num_questions': len(data.get('questions', [])),
+                    'primary_purpose': data.get('objectives', {}).get('primary_purpose', 'unknown')
+                })
+            
+            return recommendations
+            
+        except Exception as e:
+            logger.error(f"Error getting course recommendations: {str(e)}")
+            return []
+    
+    def delete_recommendation(self, recommendation_id: str) -> bool:
+        """
+        Delete a stored recommendation
+        
+        Args:
+            recommendation_id: Recommendation ID to delete
+            
+        Returns:
+            True if deleted successfully, False otherwise
+        """
+        try:
+            query = """
+            MATCH (r:QuizRecommendation {id: $recommendation_id})
+            DELETE r
+            RETURN count(r) as deleted_count
+            """
+            
+            result = self.neo4j_client.execute_query(query, {
+                'recommendation_id': recommendation_id
+            })
+            
+            deleted_count = result[0]['deleted_count'] if result else 0
+            
+            if deleted_count > 0:
+                logger.debug(f"Deleted recommendation {recommendation_id}")
+                return True
+            else:
+                logger.warning(f"Recommendation {recommendation_id} not found for deletion")
+                return False
+                
+        except Exception as e:
+            logger.error(f"Error deleting recommendation: {str(e)}")
+            return False
+    
+    def cleanup_old_recommendations(self, days_old: int = 30) -> int:
+        """
+        Clean up recommendations older than specified days
+        
+        Args:
+            days_old: Number of days after which recommendations should be deleted
+            
+        Returns:
+            Number of recommendations deleted
+        """
+        try:
+            from datetime import timedelta
+            
+            cutoff_date = (datetime.now() - timedelta(days=days_old)).isoformat()
+            
+            query = """
+            MATCH (r:QuizRecommendation)
+            WHERE r.created_at < $cutoff_date
+            DELETE r
+            RETURN count(r) as deleted_count
+            """
+            
+            result = self.neo4j_client.execute_query(query, {
+                'cutoff_date': cutoff_date
+            })
+            
+            deleted_count = result[0]['deleted_count'] if result else 0
+            
+            if deleted_count > 0:
+                logger.info(f"Cleaned up {deleted_count} old recommendations")
+            
+            return deleted_count
+            
+        except Exception as e:
+            logger.error(f"Error cleaning up old recommendations: {str(e)}")
+            return 0
+    
+    def get_recommendation_stats(self, tenant_id: str, course_id: Optional[str] = None) -> Dict[str, Any]:
+        """
+        Get statistics about recommendations
+        
+        Args:
+            tenant_id: Tenant ID
+            course_id: Optional course ID to filter by
+            
+        Returns:
+            Dictionary with recommendation statistics
+        """
+        try:
+            if course_id:
+                query = """
+                MATCH (r:QuizRecommendation {tenant_id: $tenant_id, course_id: $course_id})
+                RETURN count(r) as total_recommendations,
+                       count(DISTINCT r.student_id) as unique_students,
+                       min(r.created_at) as earliest_recommendation,
+                       max(r.created_at) as latest_recommendation
+                """
+                params = {'tenant_id': tenant_id, 'course_id': course_id}
+            else:
+                query = """
+                MATCH (r:QuizRecommendation {tenant_id: $tenant_id})
+                RETURN count(r) as total_recommendations,
+                       count(DISTINCT r.student_id) as unique_students,
+                       count(DISTINCT r.course_id) as unique_courses,
+                       min(r.created_at) as earliest_recommendation,
+                       max(r.created_at) as latest_recommendation
+                """
+                params = {'tenant_id': tenant_id}
+            
+            result = self.neo4j_client.execute_query(query, params)
+            
+            if result:
+                stats = result[0]
+                return {
+                    'total_recommendations': stats['total_recommendations'],
+                    'unique_students': stats['unique_students'],
+                    'unique_courses': stats.get('unique_courses', 1 if course_id else 0),
+                    'earliest_recommendation': stats['earliest_recommendation'],
+                    'latest_recommendation': stats['latest_recommendation'],
+                    'course_id': course_id,
+                    'tenant_id': tenant_id
+                }
+            else:
+                return {
+                    'total_recommendations': 0,
+                    'unique_students': 0,
+                    'unique_courses': 0,
+                    'earliest_recommendation': None,
+                    'latest_recommendation': None,
+                    'course_id': course_id,
+                    'tenant_id': tenant_id
+                }
+                
+        except Exception as e:
+            logger.error(f"Error getting recommendation stats: {str(e)}")
+            return {
+                'total_recommendations': 0,
+                'unique_students': 0,
+                'unique_courses': 0,
+                'earliest_recommendation': None,
+                'latest_recommendation': None,
+                'course_id': course_id,
+                'tenant_id': tenant_id,
+                'error': str(e)
+            }
+
+
+# Export the class
+__all__ = ["RecommendationStorage"]

@@ -1,0 +1,23 @@
+{
+  "recommend_quiz": "Get Quiz Recommendation",
+  "recommend_quiz_desc": "Generate personalized quiz recommendations for a student",
+  "recommendation_created": "Quiz recommendation created successfully",
+  "no_questions_available": "No questions available for recommendation",
+  "estimated_time": "Estimated time: {minutes} minutes",
+  "question_count": "{count} questions",
+  "difficulty_easy": "Easy",
+  "difficulty_medium": "Medium",
+  "difficulty_hard": "Hard",
+  "purpose_remediation": "Remediation",
+  "purpose_reinforcement": "Reinforcement",
+  "purpose_stretch": "Challenge",
+  "purpose_exploration": "Exploration",
+  "focus_areas": "Focus Areas",
+  "recommendation_reasoning": "Recommendation Reasoning",
+  "explain_recommendation": "Explain Recommendation",
+  "selection_criteria": "Selection Criteria",
+  "expected_outcomes": "Expected Outcomes",
+  "study_tips": "Study Tips",
+  "quiz_history": "Quiz History",
+  "no_recommendations": "No recommendations found"
+}
