@@ -26,7 +26,7 @@ class CourseController extends Controller
      *
      * @LRDpriority 1
      * @LRDdescription Gets a paginated list of all courses with filtering options
-     * 
+     *
      * @param Request $request
      * @return JsonResponse
      */
@@ -48,7 +48,7 @@ class CourseController extends Controller
         $courses->getCollection()->each(function ($course) {
             $course->append('image');
         });
-        
+
         // Transform using CourseResource
         $resourceCollection = CourseResource::collection($courses->getCollection());
 
@@ -76,7 +76,7 @@ class CourseController extends Controller
      *
      * @LRDpriority 2
      * @LRDdescription Gets the most recent courses as featured courses
-     * 
+     *
      * @param Request $request
      * @return JsonResponse
      */
@@ -86,7 +86,7 @@ class CourseController extends Controller
             ->latest()
             ->paginate($request->input('per_page', 8))
             ->appends($request->query());
-            
+
         // Load media for each course
         $courses->getCollection()->each(function ($course) {
             $course->append('image');
@@ -217,16 +217,16 @@ class CourseController extends Controller
                 $query = reset($allParams);
             }
         }
-        
+
         // Ensure Arabic characters are handled correctly
         $query = trim($query);
-        
+
         // If query is empty, return all courses with pagination
         if (empty($query)) {
             $courses = Course::query() // Don't load unnecessary relationships
                 ->paginate($request->input('per_page', 15))
                 ->appends($request->query());
-                
+
             // Load media for each course
             $courses->getCollection()->each(function ($course) {
                 $course->append('image');
@@ -253,7 +253,7 @@ class CourseController extends Controller
                 ],
             ]);
         }
-        
+
         // Perform the search with case-insensitive matching
         $courses = Course::query()
             ->where(function ($queryBuilder) use ($query) {
@@ -263,7 +263,7 @@ class CourseController extends Controller
             // Don't load unnecessary relationships
             ->paginate($request->input('per_page', 15))
             ->appends($request->query());
-            
+
         // Load media for each course
         $courses->getCollection()->each(function ($course) {
             $course->append('image');
@@ -307,7 +307,7 @@ class CourseController extends Controller
             // Don't load unnecessary relationships
             ->paginate($request->input('per_page', 15))
             ->appends($request->query());
-            
+
         // Load media for each course
         $courses->getCollection()->each(function ($course) {
             $course->append('image');
@@ -350,9 +350,9 @@ class CourseController extends Controller
         if (!is_numeric($id) || strpos($id, 'search') !== false) {
             return $this->search(request());
         }
-        
+
         $course = Course::find($id);
-        
+
         if (!$course) {
             return response()->json([
                 'success' => false,
@@ -360,7 +360,7 @@ class CourseController extends Controller
                 'data' => null,
             ], 404);
         }
-        
+
         // Load media
         $course->append('image');
 
@@ -386,7 +386,7 @@ class CourseController extends Controller
         $courses = Course::query() // Don't load unnecessary relationships
             ->paginate($request->input('per_page', 15))
             ->appends($request->query());
-            
+
         // Load media for each course
         $courses->getCollection()->each(function ($course) {
             $course->append('image');
@@ -433,12 +433,12 @@ class CourseController extends Controller
                 AllowedFilter::exact('educational_level_id'),
                 AllowedFilter::exact('educational_department_id'),
                 AllowedFilter::exact('educational_category_id'),
-                
+
                 // Partial match filters
                 'name',
                 'code',
                 'description',
-                
+
                 // Relationship filters
                 AllowedFilter::callback('level_name', function ($query, $value) {
                     $query->whereHas('educationLevel', function ($q) use ($value) {
