@@ -44,6 +44,10 @@ return [
             'driver' => 'session',
             'provider' => 'central_users',
         ],
+        'api' => [
+            'driver' => 'sanctum',
+            'provider' => 'users',
+        ],
     ],
 
     /*
