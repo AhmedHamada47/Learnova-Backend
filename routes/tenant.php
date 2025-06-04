@@ -51,7 +51,7 @@ Route::middleware([
         return 'This is your multi-tenant application. The id of the current tenant is ' . tenant('id');
     });
     
-    // Language switch routes for tenant
+    // Language switch routes for tenant (with unique names)
     Route::get('language/{locale}', function ($locale) {
         // Only allow valid locales
         $allowedLocales = ['en', 'ar'];
@@ -67,16 +67,16 @@ Route::middleware([
         }
 
         return redirect()->back();
-    })->name('locale.switch');
+    })->name('tenant.locale.switch');
     
     // Alias routes
     Route::get('language-switch/{locale}', function ($locale) {
-        return redirect()->route('locale.switch', ['locale' => $locale]);
-    })->name('language.switch');
+        return redirect()->route('tenant.locale.switch', ['locale' => $locale]);
+    })->name('tenant.language.switch');
     
     Route::get('filament-language-switch/{locale}', function ($locale) {
         return \BezhanSalleh\FilamentLanguageSwitch\LanguageSwitch::trigger($locale);
-    })->name('filament-language-switch');
+    })->name('tenant.filament-language-switch');
 });
 Route::middleware([
     'web', // This includes session middleware
