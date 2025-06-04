@@ -21,9 +21,14 @@ class QuestionResource extends Resource
 
     protected static ?string $navigationGroup = 'Question Banks & Exams';
 
+    public static function getNavigationGroup(): ?string
+    {
+        return __('filament/navigation.question_banks_exams');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return __('question.question_bank');
+        return __('filament/navigation.question_bank');
     }
 
     public static function getLabel(): string

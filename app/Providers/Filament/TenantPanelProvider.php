@@ -22,7 +22,7 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
 use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
-use App\Filament\Components\LanguageSwitcher;
+use App\Http\Middleware\SetFilamentLocale;
 use Stancl\Tenancy\Middleware\ScopeSessions;
 
 class TenantPanelProvider extends PanelProvider
@@ -43,7 +43,6 @@ class TenantPanelProvider extends PanelProvider
                 Widgets\AccountWidget::class,
             ])
             ->middleware([
-
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
@@ -54,6 +53,7 @@ class TenantPanelProvider extends PanelProvider
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
+                SetFilamentLocale::class, // Add language middleware
             ])
             ->middleware(
                 [
@@ -67,18 +67,15 @@ class TenantPanelProvider extends PanelProvider
                 Authenticate::class,
             ])
             ->authGuard('web')
-            ->brandName(fn() => tenant()?->exists ? config('app.name') : 'Tenant Admin')
+            ->brandName(fn() => tenant()?->exists ? config('app.name') : __('filament/general.tenant_admin'))
             ->databaseNotifications()
             ->breadcrumbs(true)
             ->maxContentWidth('full')
             ->sidebarCollapsibleOnDesktop()
             ->spa()
             ->renderHook(
-                'panels::global-search.after',
-                fn () => view('filament-components.language-switcher', [
-                    'currentLocale' => app()->getLocale(),
-                    'locales' => config('app.locales'),
-                ])
+                'panels::head.end',
+                fn () => view('filament-components.rtl-support')
             );
     }
 }

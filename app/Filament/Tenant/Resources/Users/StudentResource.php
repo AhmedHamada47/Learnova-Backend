@@ -37,9 +37,14 @@ class StudentResource extends Resource
 
     protected static ?int $navigationSort = 3;
 
+    public static function getNavigationGroup(): ?string
+    {
+        return __('filament/navigation.users_management');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return __('Students');
+        return __('filament/navigation.students');
     }
 
     public static function getPluralModelLabel(): string
@@ -59,25 +64,25 @@ class StudentResource extends Resource
                 Section::make()
                     ->schema([
                         TextInput::make('name')
-                            ->label(__('name'))
+                            ->label(__('filament/fields.name'))
                             ->required()
                             ->maxLength(255),
 
                         TextInput::make('email')
-                            ->label(__('email'))
+                            ->label(__('filament/fields.email'))
                             ->email()
                             ->required()
                             ->maxLength(255)
                             ->unique(ignoreRecord: true),
 
                         TextInput::make('phone')
-                            ->label(__('phone'))
+                            ->label(__('filament/fields.phone'))
                             ->tel()
                             ->maxLength(255)
                             ->unique(ignoreRecord: true),
 
                         TextInput::make('password')
-                            ->label(__('password'))
+                            ->label(__('filament/fields.password'))
                             ->password()
                             ->dehydrateStateUsing(fn ($state) => Hash::make($state))
                             ->dehydrated(fn ($state) => filled($state))
@@ -87,10 +92,10 @@ class StudentResource extends Resource
                             ->default(UserType::STUDENT->value),
                     ]),
 
-                Section::make(__('profile_image'))
+                Section::make(__('filament/fields.profile_image'))
                     ->schema([
                         SpatieMediaLibraryFileUpload::make('avatar')
-                            ->label(__('avatar'))
+                            ->label(__('filament/fields.avatar'))
                             ->collection('avatars')
                             ->disk('tenant')
                             ->image()
@@ -99,13 +104,13 @@ class StudentResource extends Resource
                     ])
                     ->collapsible(),
 
-                Section::make(__('messages.extra_information'))
+                Section::make(__('filament/fields.extra_information'))
                     ->schema([
                         KeyValue::make('extra_info')
-                            ->label(__('extra_info'))
-                            ->keyLabel(__('extra_info_key'))
-                            ->valueLabel(__('extra_info_value'))
-                            ->addActionLabel(__('add_extra_info')),
+                            ->label(__('filament/fields.extra_info'))
+                            ->keyLabel(__('filament/fields.extra_info_key'))
+                            ->valueLabel(__('filament/fields.extra_info_value'))
+                            ->addActionLabel(__('filament/fields.add_extra_info')),
                     ])
                     ->collapsible()
                     ->collapsed(),
@@ -118,29 +123,29 @@ class StudentResource extends Resource
             ->columns([
                 // Changed from SpatieMediaLibraryImageColumn to regular ImageColumn
                 ImageColumn::make('avatar')
-                    ->label(__('avatar'))
+                    ->label(__('filament/fields.avatar'))
                     ->circular()
                     ->getStateUsing(function (User $record) {
                         return $record->avatar;
                     }),
 
                 TextColumn::make('name')
-                    ->label(__('name'))
+                    ->label(__('filament/fields.name'))
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('email')
-                    ->label(__('email'))
+                    ->label(__('filament/fields.email'))
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('phone')
-                    ->label(__('phone'))
+                    ->label(__('filament/fields.phone'))
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('created_at')
-                    ->label(__('created_at'))
+                    ->label(__('filament/fields.created_at'))
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
@@ -155,13 +160,13 @@ class StudentResource extends Resource
             ])
             ->actions([
                 Tables\Actions\EditAction::make()
-                    ->label(__('edit')),
+                    ->label(__('filament/actions.edit')),
 
                 Tables\Actions\ViewAction::make()
-                    ->label(__('view')),
+                    ->label(__('filament/actions.view')),
 
                 Tables\Actions\DeleteAction::make()
-                    ->label(__('delete')),
+                    ->label(__('filament/actions.delete')),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([

@@ -8,7 +8,7 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-// Language switch route with domain-specific naming
+// Language switch route - simple naming for all domains
 Route::get('language/{locale}', function ($locale) {
     // Only allow valid locales (either in config or our allowed list)
     $allowedLocales = ['en', 'ar'];
@@ -24,29 +24,14 @@ Route::get('language/{locale}', function ($locale) {
     }
 
     return redirect()->back();
-})->name('locale.change.' . request()->getHost());
+})->name('locale.switch');
 
 // Alias route for compatibility with different naming
 Route::get('language-switch/{locale}', function ($locale) {
-    return redirect()->route('locale.change.' . request()->getHost(), ['locale' => $locale]);
-})->name('language.switch.' . request()->getHost());
+    return redirect()->route('locale.switch', ['locale' => $locale]);
+})->name('language.switch');
 
-// Generate the event required by FilamentLanguageSwitch
+// Simple route for Filament compatibility
 Route::get('filament-language-switch/{locale}', function ($locale) {
-    // Only allow valid locales
-    $allowedLocales = ['en', 'ar'];
-
-    if (in_array($locale, $allowedLocales)) {
-        // Validate that the locale is a simple string (no weird encoded values)
-        if (strlen($locale) <= 10 && preg_match('/^[a-z]{2}(-[A-Z]{2})?$/', $locale)) {
-            Session::put('locale', $locale);
-            App::setLocale($locale);
-            // Set the FilamentLanguageSwitch cookie
-            cookie()->queue(cookie()->forever('filament_language_switch_locale', $locale));
-            // Trigger the FilamentLanguageSwitch event
-            event(new \BezhanSalleh\FilamentLanguageSwitch\Events\LocaleChanged($locale));
-        }
-    }
-
-    return redirect()->back();
-})->name('filament.language.switch.' . request()->getHost());
+    return \BezhanSalleh\FilamentLanguageSwitch\LanguageSwitch::trigger($locale);
+})->name('filament-language-switch');

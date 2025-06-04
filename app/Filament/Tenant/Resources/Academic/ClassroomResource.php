@@ -24,19 +24,24 @@ class ClassroomResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'name';
 
+    public static function getNavigationGroup(): ?string
+    {
+        return __('filament/navigation.academic');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return __('Classrooms');
+        return __('filament/navigation.classrooms');
     }
 
     public static function getPluralLabel(): string
     {
-        return __('Classrooms');
+        return __('filament/navigation.classrooms');
     }
 
     public static function getLabel(): string
     {
-        return __('Classroom');
+        return __('filament/navigation.classrooms');
     }
 
     public static function getNavigationBadge(): ?string

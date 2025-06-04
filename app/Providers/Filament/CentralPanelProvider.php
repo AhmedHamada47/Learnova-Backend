@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Models\Central\User;
+use App\Http\Middleware\SetFilamentLocale;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
@@ -18,7 +19,6 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
-use Stancl\Tenancy\Middleware\ScopeSessions;
 
 class CentralPanelProvider extends PanelProvider
 {
@@ -47,15 +47,21 @@ class CentralPanelProvider extends PanelProvider
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
+                SetFilamentLocale::class, // Add language middleware
             ])
             ->authMiddleware([
                 Authenticate::class,
             ])
             ->authGuard('central')
-            ->brandName('Central Administration')
+            ->brandName(fn() => __('filament/general.central_administration'))
             ->breadcrumbs(true)
             ->maxContentWidth('full')
             ->sidebarCollapsibleOnDesktop()
-            ->databaseNotifications();
+            ->databaseNotifications()
+            ->renderHook(
+                'panels::head.end',
+                fn () => view('filament-components.rtl-support')
+            );
     }
 }
+

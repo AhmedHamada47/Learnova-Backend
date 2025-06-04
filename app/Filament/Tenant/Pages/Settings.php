@@ -20,14 +20,19 @@ class Settings extends SettingsPage
 
     protected static string $settings = GeneralSettings::class;
 
+    public static function getNavigationGroup(): ?string
+    {
+        return __('filament/navigation.system');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return __('messages.settings');
+        return __('filament/general.settings');
     }
 
     public function getTitle(): string
     {
-        return __('messages.settings');
+        return __('filament/general.settings');
     }
 
     public function form(Form $form): Form

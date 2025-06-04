@@ -38,15 +38,14 @@ class ModeratorResource extends Resource
 
     protected static ?int $navigationSort = 1;
 
-    // Add this static method to fix the translatable issue
-    public static function getDefaultTranslatableLocale(): ?string
+    public static function getNavigationGroup(): ?string
     {
-        return app()->getLocale();
+        return __('filament/navigation.users_management');
     }
 
     public static function getNavigationLabel(): string
     {
-        return __('Moderators');
+        return __('filament/navigation.moderators');
     }
 
     public static function getPluralModelLabel(): string
@@ -63,28 +62,28 @@ class ModeratorResource extends Resource
     {
         return $form
             ->schema([
-                Section::make(__('personal_info'))
+                Section::make(__('filament/common.personal_info'))
                     ->schema([
                         TextInput::make('name')
-                            ->label(__('name'))
+                            ->label(__('filament/fields.name'))
                             ->required()
                             ->maxLength(255),
 
                         TextInput::make('email')
-                            ->label(__('email'))
+                            ->label(__('filament/fields.email'))
                             ->email()
                             ->required()
                             ->maxLength(255)
                             ->unique(ignoreRecord: true),
 
                         TextInput::make('phone')
-                            ->label(__('phone'))
+                            ->label(__('filament/fields.phone'))
                             ->tel()
                             ->maxLength(255)
                             ->unique(ignoreRecord: true),
 
                         TextInput::make('password')
-                            ->label(__('password'))
+                            ->label(__('filament/fields.password'))
                             ->password()
                             ->dehydrateStateUsing(fn ($state) => Hash::make($state))
                             ->dehydrated(fn ($state) => filled($state))
@@ -94,10 +93,10 @@ class ModeratorResource extends Resource
                             ->default(UserType::MODERATOR->value),
                     ]),
 
-                Section::make(__('profile_image'))
+                Section::make(__('filament/fields.profile_image'))
                     ->schema([
                         SpatieMediaLibraryFileUpload::make('avatar')
-                            ->label(__('avatar'))
+                            ->label(__('filament/fields.avatar'))
                             ->collection('avatars')
                             ->disk('tenant')
                             ->image()
@@ -106,23 +105,23 @@ class ModeratorResource extends Resource
                     ])
                     ->collapsible(),
 
-                Section::make(__('roles_permissions'))
+                Section::make(__('filament/fields.roles_permissions'))
                     ->schema([
                         Select::make('roles')
-                            ->label(__('roles'))
+                            ->label(__('filament/fields.roles'))
                             ->multiple()
                             ->preload()
                             ->relationship('roles', 'name'),
                     ])
                     ->collapsible(),
 
-                Section::make(__('extra_information'))
+                Section::make(__('filament/fields.extra_information'))
                     ->schema([
                         KeyValue::make('extra_info')
-                            ->label(__('extra_info'))
-                            ->keyLabel(__('extra_info_key'))
-                            ->valueLabel(__('extra_info_value'))
-                            ->addActionLabel(__('add_extra_info')),
+                            ->label(__('filament/fields.extra_info'))
+                            ->keyLabel(__('filament/fields.extra_info_key'))
+                            ->valueLabel(__('filament/fields.extra_info_value'))
+                            ->addActionLabel(__('filament/fields.add_extra_info')),
                     ])
                     ->collapsible()
                     ->collapsed(),
@@ -135,29 +134,29 @@ class ModeratorResource extends Resource
             ->columns([
                 // Changed from SpatieMediaLibraryImageColumn to regular ImageColumn
                 ImageColumn::make('avatar')
-                    ->label(__('avatar'))
+                    ->label(__('filament/fields.avatar'))
                     ->circular()
                     ->getStateUsing(function (User $record) {
                         return $record->avatar;
                     }),
 
                 TextColumn::make('name')
-                    ->label(__('name'))
+                    ->label(__('filament/fields.name'))
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('email')
-                    ->label(__('email'))
+                    ->label(__('filament/fields.email'))
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('phone')
-                    ->label(__('phone'))
+                    ->label(__('filament/fields.phone'))
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('created_at')
-                    ->label(__('created_at'))
+                    ->label(__('filament/fields.created_at'))
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
@@ -172,13 +171,13 @@ class ModeratorResource extends Resource
             ])
             ->actions([
                 Tables\Actions\EditAction::make()
-                    ->label(__('edit')),
+                    ->label(__('filament/actions.edit')),
 
                 Tables\Actions\ViewAction::make()
-                    ->label(__('view')),
+                    ->label(__('filament/actions.view')),
 
                 Tables\Actions\DeleteAction::make()
-                    ->label(__('delete')),
+                    ->label(__('filament/actions.delete')),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([

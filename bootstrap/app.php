@@ -61,6 +61,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->use([
             \App\Http\Middleware\CorsMiddleware::class,
             \App\Http\Middleware\SetLocale::class,
+            \App\Http\Middleware\SetFilamentLocale::class,
             // Ensure LaravelRequestDocsMiddleware is correctly loaded
             \Rakutentech\LaravelRequestDocs\LaravelRequestDocsMiddleware::class,
         ]);

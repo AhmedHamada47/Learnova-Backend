@@ -24,19 +24,24 @@ class BranchResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'name';
 
+    public static function getNavigationGroup(): ?string
+    {
+        return __('filament/navigation.academic');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return __('Branches');
+        return __('filament/navigation.branches');
     }
 
     public static function getPluralLabel(): string
     {
-        return __('Branches');
+        return __('filament/navigation.branches');
     }
 
     public static function getLabel(): string
     {
-        return __('Branch');
+        return __('filament/navigation.branches');
     }
 
    public static function getNavigationBadge(): ?string
@@ -51,24 +56,24 @@ class BranchResource extends Resource
                 Forms\Components\Section::make()
                     ->schema([
                         Forms\Components\TextInput::make('name')
-                            ->label(__('Name'))
+                            ->label(__('filament/fields.name'))
                             ->required()
                             ->maxLength(255),
 
                         Forms\Components\Textarea::make('address')
-                            ->label(__('Address'))
+                            ->label(__('filament/fields.address'))
                             ->nullable()
                             ->rows(3)
                             ->maxLength(255),
 
                         Forms\Components\TextInput::make('phone')
-                            ->label(__('Phone Number'))
+                            ->label(__('filament/fields.phone'))
                             ->tel()
                             ->nullable()
                             ->maxLength(255),
 
                         Forms\Components\TextInput::make('link')
-                            ->label(__('Location Link'))
+                            ->label(__('filament/fields.url'))
                             ->url()
                             ->nullable()
                             ->helperText(__('Google Maps or other location service link'))

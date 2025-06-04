@@ -6,6 +6,7 @@ export default defineConfig({
         laravel({
             input: [
                 'resources/css/app.css',
+                'resources/css/filament-rtl.css',
                 'resources/js/app.js',
                 'resources/css/filament/central/theme.css',
                 'resources/css/filament/tenant/theme.css',

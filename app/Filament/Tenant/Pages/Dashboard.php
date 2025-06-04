@@ -11,11 +11,11 @@ class Dashboard extends BaseDashboard
 
     public static function getNavigationLabel(): string
     {
-        return __('messages.dashboard');
+        return __('filament/common.dashboard');
     }
 
     public function getTitle(): string
     {
-        return __('messages.dashboard');
+        return __('filament/common.dashboard');
     }
 }

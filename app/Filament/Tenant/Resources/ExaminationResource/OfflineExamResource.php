@@ -26,19 +26,24 @@ class OfflineExamResource extends Resource
     protected static ?string $navigationGroup = 'Examination';
     protected static ?int $navigationSort = 2;
 
+    public static function getNavigationGroup(): ?string
+    {
+        return __('filament/navigation.examination');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return __('messages.offline-exams');
+        return __('filament/navigation.online_exams');
     }
 
     public static function getModelLabel(): string
     {
-        return __('messages.offline-exam');
+        return __('filament/navigation.online_exams');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return __('messages.offline-exams');
+        return __('filament/navigation.online_exams');
     }
 
     public static function form(Form $form): Form

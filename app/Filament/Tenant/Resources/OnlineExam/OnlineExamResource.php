@@ -21,9 +21,14 @@ class OnlineExamResource extends Resource
 
     protected static ?string $navigationGroup = 'Question Banks & Exams';
 
+    public static function getNavigationGroup(): ?string
+    {
+        return __('filament/navigation.question_banks_exams');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return __('online_exam.online_exams');
+        return __('filament/navigation.online_exams');
     }
 
     public static function getLabel(): string

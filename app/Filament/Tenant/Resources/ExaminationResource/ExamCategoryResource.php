@@ -19,14 +19,24 @@ class ExamCategoryResource extends Resource
     protected static ?string $navigationGroup = 'Examination';
     protected static ?int $navigationSort = 1;
 
+    public static function getNavigationGroup(): ?string
+    {
+        return __('filament/navigation.examination');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('filament/navigation.exam_categories');
+    }
+
     public static function getModelLabel(): string
     {
-        return __('messages.exam-category');
+        return __('filament/navigation.exam_categories');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return __('messages.exam-categories');
+        return __('filament/navigation.exam_categories');
     }
 
     public static function form(Form $form): Form

@@ -38,13 +38,14 @@ class AppServiceProvider extends ServiceProvider
         LanguageSwitch::configureUsing(function (LanguageSwitch $switch) {
             $switch
                 ->locales(['ar','en']) // Define supported locales
-                ->labels([ // Define custom labels for locales if needed
+                ->labels([ // Define custom labels for locales
                     'ar' => 'عربي',
                     'en' => 'English',
                 ])
-                ->visible(true) // Make the switch visible
+                ->visible(insidePanels: true, outsidePanels: false) // Make visible inside panels only
                 ->circular(false) // Make the switch rectangular
-                ->displayLocale('en'); // Display locale names in English
+                ->displayLocale('en') // Display locale names in English
+                ->renderHook('panels::global-search.after'); // Position after global search
         });
 
         if ($this->app->runningInConsole() &&
