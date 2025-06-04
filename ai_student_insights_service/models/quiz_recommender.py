@@ -283,33 +283,52 @@ class QuizRecommender:
     def _get_available_questions(self, course_id: str, tenant_id: str) -> List[Dict[str, Any]]:
         """Get available questions for a course"""
         try:
-            query = """
-            MATCH (c:Course {id: $course_id, tenant_id: $tenant_id})-[:HAS_CONCEPT]->(ci:CourseIdea)-[:HAS_QUESTION]->(q:Question)
-            RETURN q.id as question_id, ci.id as course_idea_id, ci.name as course_idea_name,
-                   q.difficulty_level as difficulty_level, q.question_type as question_type,
-                   q.estimated_time as estimated_time, q.tags as tags
-            """
-            
-            result = self.neo4j_client.execute_query(query, {
-                'course_id': course_id,
-                'tenant_id': tenant_id
-            })
-            
-            questions = []
-            for row in result:
-                questions.append({
-                    'question_id': row['question_id'],
-                    'course_idea_id': row['course_idea_id'],
-                    'course_idea_name': row['course_idea_name'],
-                    'difficulty_level': row['difficulty_level'],
-                    'question_type': row.get('question_type', 'multiple_choice'),
-                    'estimated_time': row.get('estimated_time', 120),
-                    'tags': row.get('tags', [])
+            with self.neo4j_client.driver.session() as session:
+                query = """
+                MATCH (q:Question)-[:BELONGS_TO]->(ci:CourseIdea {course_id: $course_id, tenant_id: $tenant_id})
+                RETURN q.question_id as question_id, 
+                       ci.course_idea_id as course_idea_id, 
+                       ci.name as course_idea_name,
+                       q.hardness as difficulty_level, 
+                       q.type as question_type,
+                       q.name as question_name
+                """
+                
+                result = session.run(query, {
+                    'course_id': course_id,
+                    'tenant_id': tenant_id
                 })
-            
-            logger.info(f"Found {len(questions)} available questions for course {course_id}")
-            return questions
-            
+                
+                questions = []
+                for record in result:
+                    # Convert hardness to difficulty level string
+                    hardness = record['difficulty_level']
+                    try:
+                        hardness_int = int(hardness) if hardness is not None else 2
+                    except (ValueError, TypeError):
+                        hardness_int = 2  # Default to medium if conversion fails
+                    
+                    if hardness_int <= 1:
+                        difficulty = 'easy'
+                    elif hardness_int <= 2:
+                        difficulty = 'medium'
+                    else:
+                        difficulty = 'hard'
+                    
+                    questions.append({
+                        'question_id': record['question_id'],
+                        'course_idea_id': record['course_idea_id'],
+                        'course_idea_name': record['course_idea_name'],
+                        'difficulty_level': difficulty,
+                        'question_type': record.get('question_type', 'multiple_choice'),
+                        'estimated_time': 120,  # Default 2 minutes per question
+                        'tags': [record.get('course_idea_name', '')],
+                        'question_name': record.get('question_name', f"Question {record['question_id']}")
+                    })
+                
+                logger.info(f"Found {len(questions)} available questions for course {course_id}")
+                return questions
+                
         except Exception as e:
             logger.error(f"Error getting available questions: {str(e)}")
             return []

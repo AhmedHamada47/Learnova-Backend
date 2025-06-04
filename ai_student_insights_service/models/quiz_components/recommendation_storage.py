@@ -31,28 +31,33 @@ class RecommendationStorage:
             data: Recommendation data to store
         """
         try:
-            # Store in Neo4j
-            query = """
-            CREATE (r:QuizRecommendation {
-                id: $recommendation_id,
-                student_id: $student_id,
-                course_id: $course_id,
-                tenant_id: $tenant_id,
-                data: $data,
-                created_at: $timestamp
-            })
-            """
-            
-            self.neo4j_client.execute_query(query, {
-                'recommendation_id': recommendation_id,
-                'student_id': data['student_id'],
-                'course_id': data['course_id'],
-                'tenant_id': data['tenant_id'],
-                'data': json.dumps(data),
-                'timestamp': datetime.now().isoformat()
-            })
-            
-            logger.debug(f"Stored recommendation {recommendation_id}")
+            with self.neo4j_client.driver.session() as session:
+                # Store in Neo4j
+                query = """
+                CREATE (r:QuizRecommendation {
+                    id: $recommendation_id,
+                    student_id: $student_id,
+                    course_id: $course_id,
+                    tenant_id: $tenant_id,
+                    data: $data,
+                    created_at: $timestamp
+                })
+                RETURN r
+                """
+                
+                result = session.run(query, {
+                    'recommendation_id': recommendation_id,
+                    'student_id': data['student_id'],
+                    'course_id': data['course_id'],
+                    'tenant_id': data['tenant_id'],
+                    'data': json.dumps(data),
+                    'timestamp': datetime.now().isoformat()
+                })
+                
+                if result.single():
+                    logger.debug(f"Stored recommendation {recommendation_id}")
+                else:
+                    logger.error(f"Failed to store recommendation {recommendation_id}")
             
         except Exception as e:
             logger.error(f"Error storing recommendation: {str(e)}")
@@ -68,20 +73,22 @@ class RecommendationStorage:
             Recommendation data or None if not found
         """
         try:
-            query = """
-            MATCH (r:QuizRecommendation {id: $recommendation_id})
-            RETURN r.data as data
-            """
-            
-            result = self.neo4j_client.execute_query(query, {
-                'recommendation_id': recommendation_id
-            })
-            
-            if result:
-                return json.loads(result[0]['data'])
-            
-            return None
-            
+            with self.neo4j_client.driver.session() as session:
+                query = """
+                MATCH (r:QuizRecommendation {id: $recommendation_id})
+                RETURN r.data as data
+                """
+                
+                result = session.run(query, {
+                    'recommendation_id': recommendation_id
+                })
+                
+                record = result.single()
+                if record:
+                    return json.loads(record['data'])
+                
+                return None
+                
         except Exception as e:
             logger.error(f"Error retrieving recommendation: {str(e)}")
             return None
@@ -100,33 +107,38 @@ class RecommendationStorage:
             List of recommendation summaries
         """
         try:
-            query = """
-            MATCH (r:QuizRecommendation {student_id: $student_id, tenant_id: $tenant_id})
-            RETURN r.id as recommendation_id, r.course_id as course_id, 
-                   r.created_at as created_at, r.data as data
-            ORDER BY r.created_at DESC
-            LIMIT $limit
-            """
-            
-            result = self.neo4j_client.execute_query(query, {
-                'student_id': student_id,
-                'tenant_id': tenant_id,
-                'limit': limit
-            })
-            
-            recommendations = []
-            for row in result:
-                data = json.loads(row['data'])
-                recommendations.append({
-                    'recommendation_id': row['recommendation_id'],
-                    'course_id': row['course_id'],
-                    'created_at': row['created_at'],
-                    'num_questions': len(data.get('questions', [])),
-                    'primary_purpose': data.get('objectives', {}).get('primary_purpose', 'unknown')
+            with self.neo4j_client.driver.session() as session:
+                query = """
+                MATCH (r:QuizRecommendation {student_id: $student_id, tenant_id: $tenant_id})
+                RETURN r.id as recommendation_id, r.course_id as course_id, 
+                       r.created_at as created_at, r.data as data
+                ORDER BY r.created_at DESC
+                LIMIT $limit
+                """
+                
+                result = session.run(query, {
+                    'student_id': student_id,
+                    'tenant_id': tenant_id,
+                    'limit': limit
                 })
-            
-            return recommendations
-            
+                
+                recommendations = []
+                for record in result:
+                    try:
+                        data = json.loads(record['data'])
+                        recommendations.append({
+                            'recommendation_id': record['recommendation_id'],
+                            'course_id': record['course_id'],
+                            'created_at': record['created_at'],
+                            'num_questions': len(data.get('questions', [])),
+                            'primary_purpose': data.get('objectives', {}).get('primary_purpose', 'unknown')
+                        })
+                    except json.JSONDecodeError as e:
+                        logger.error(f"Error parsing recommendation data: {e}")
+                        continue
+                
+                return recommendations
+                
         except Exception as e:
             logger.error(f"Error getting student recommendations: {str(e)}")
             return []
@@ -259,50 +271,51 @@ class RecommendationStorage:
             Dictionary with recommendation statistics
         """
         try:
-            if course_id:
-                query = """
-                MATCH (r:QuizRecommendation {tenant_id: $tenant_id, course_id: $course_id})
-                RETURN count(r) as total_recommendations,
-                       count(DISTINCT r.student_id) as unique_students,
-                       min(r.created_at) as earliest_recommendation,
-                       max(r.created_at) as latest_recommendation
-                """
-                params = {'tenant_id': tenant_id, 'course_id': course_id}
-            else:
-                query = """
-                MATCH (r:QuizRecommendation {tenant_id: $tenant_id})
-                RETURN count(r) as total_recommendations,
-                       count(DISTINCT r.student_id) as unique_students,
-                       count(DISTINCT r.course_id) as unique_courses,
-                       min(r.created_at) as earliest_recommendation,
-                       max(r.created_at) as latest_recommendation
-                """
-                params = {'tenant_id': tenant_id}
-            
-            result = self.neo4j_client.execute_query(query, params)
-            
-            if result:
-                stats = result[0]
-                return {
-                    'total_recommendations': stats['total_recommendations'],
-                    'unique_students': stats['unique_students'],
-                    'unique_courses': stats.get('unique_courses', 1 if course_id else 0),
-                    'earliest_recommendation': stats['earliest_recommendation'],
-                    'latest_recommendation': stats['latest_recommendation'],
-                    'course_id': course_id,
-                    'tenant_id': tenant_id
-                }
-            else:
-                return {
-                    'total_recommendations': 0,
-                    'unique_students': 0,
-                    'unique_courses': 0,
-                    'earliest_recommendation': None,
-                    'latest_recommendation': None,
-                    'course_id': course_id,
-                    'tenant_id': tenant_id
-                }
+            with self.neo4j_client.driver.session() as session:
+                if course_id:
+                    query = """
+                    MATCH (r:QuizRecommendation {tenant_id: $tenant_id, course_id: $course_id})
+                    RETURN count(r) as total_recommendations,
+                           count(DISTINCT r.student_id) as unique_students,
+                           min(r.created_at) as earliest_recommendation,
+                           max(r.created_at) as latest_recommendation
+                    """
+                    params = {'tenant_id': tenant_id, 'course_id': course_id}
+                else:
+                    query = """
+                    MATCH (r:QuizRecommendation {tenant_id: $tenant_id})
+                    RETURN count(r) as total_recommendations,
+                           count(DISTINCT r.student_id) as unique_students,
+                           count(DISTINCT r.course_id) as unique_courses,
+                           min(r.created_at) as earliest_recommendation,
+                           max(r.created_at) as latest_recommendation
+                    """
+                    params = {'tenant_id': tenant_id}
                 
+                result = session.run(query, params)
+                record = result.single()
+                
+                if record:
+                    return {
+                        'total_recommendations': record['total_recommendations'],
+                        'unique_students': record['unique_students'],
+                        'unique_courses': record.get('unique_courses', 1 if course_id else 0),
+                        'earliest_recommendation': record['earliest_recommendation'],
+                        'latest_recommendation': record['latest_recommendation'],
+                        'course_id': course_id,
+                        'tenant_id': tenant_id
+                    }
+                else:
+                    return {
+                        'total_recommendations': 0,
+                        'unique_students': 0,
+                        'unique_courses': 0,
+                        'earliest_recommendation': None,
+                        'latest_recommendation': None,
+                        'course_id': course_id,
+                        'tenant_id': tenant_id
+                    }
+                    
         except Exception as e:
             logger.error(f"Error getting recommendation stats: {str(e)}")
             return {

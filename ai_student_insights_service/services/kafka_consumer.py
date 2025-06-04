@@ -85,24 +85,36 @@ class DebeziumKafkaConsumer:
             if 'payload' in message_value:
                 payload = message_value['payload']
                 
-                # Extract operation type
-                op = payload.get('op')  # c=create, u=update, d=delete, r=read
-                
-                # Extract the actual data
-                if op in ['c', 'r']:  # Create or Read (snapshot)
-                    data = payload.get('after', {})
-                elif op == 'u':  # Update
-                    data = payload.get('after', {})
-                    data['_before'] = payload.get('before', {})
-                elif op == 'd':  # Delete
-                    data = payload.get('before', {})
+                # Check if this is a standard Debezium envelope with 'after'/'before' fields
+                if 'after' in payload or 'before' in payload or 'op' in payload:
+                    # Standard Debezium CDC envelope format
+                    # Extract operation type
+                    op = payload.get('op')  # c=create, u=update, d=delete, r=read
+                    
+                    # Extract the actual data
+                    if op in ['c', 'r']:  # Create or Read (snapshot)
+                        data = payload.get('after', {})
+                    elif op == 'u':  # Update
+                        data = payload.get('after', {})
+                        data['_before'] = payload.get('before', {})
+                    elif op == 'd':  # Delete
+                        data = payload.get('before', {})
+                    else:
+                        data = {}
+                    
+                    # Add metadata
+                    data['_op'] = op
+                    data['_source'] = payload.get('source', {})
+                    data['_ts_ms'] = payload.get('ts_ms')
                 else:
-                    data = {}
-                
-                # Add metadata
-                data['_op'] = op
-                data['_source'] = payload.get('source', {})
-                data['_ts_ms'] = payload.get('ts_ms')
+                    # Direct payload format - data is directly in payload
+                    logger.debug(f"Processing direct payload format for topic with payload keys: {list(payload.keys())}")
+                    data = payload.copy()
+                    # Add default operation type for direct payload
+                    data['_op'] = 'c'  # Assume create/insert operation
+                    data['_source'] = {}
+                    data['_ts_ms'] = None
+                    logger.debug(f"Extracted data keys: {list(data.keys())}")
                 
                 return data
             else:
@@ -156,6 +168,9 @@ class DebeziumKafkaConsumer:
                                 
                                 # Extract CDC data
                                 data = self._extract_cdc_data(message.value)
+                                
+                                # Debug: Log message processing
+                                logger.debug(f"Processing message from topic {message.topic}, offset {message.offset}")
                                 
                                 if not data:
                                     logger.debug(f"Empty data from topic {message.topic}")

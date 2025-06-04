@@ -73,7 +73,7 @@ async def identify_weakness_patterns(
         neo4j_client = req.state.neo4j_client
         
         # Get student performance data
-        performance_data = neo4j_client.get_all_students_performance(request.tenant_id)
+        performance_data = neo4j_client.get_all_students_performance(request.tenant_id, request.course_id)
         
         if not performance_data:
             response = translate_dict({
@@ -195,10 +195,32 @@ async def get_weakness_patterns(
     Retrieves previously identified weakness patterns from the database.
     """
     try:
-        # For now, return empty list as we don't have a method to retrieve patterns yet
-        # In production, this would query Neo4j for stored patterns
+        # Get Neo4j client from request state
+        neo4j_client = req.state.neo4j_client
         
-        return []
+        # Get patterns from database
+        patterns_data = neo4j_client.get_weakness_patterns(
+            tenant_id=tenant_id,
+            severity_min=severity_min,
+            limit=limit
+        )
+        
+        # Convert to response models
+        response_patterns = []
+        for pattern_data in patterns_data:
+            pattern = WeaknessPattern(
+                pattern_id=pattern_data['pattern_id'],
+                cluster=pattern_data['cluster'],
+                student_count=pattern_data['student_count'],
+                severity=pattern_data['severity'],
+                description=pattern_data['description'],
+                weak_course_ideas=pattern_data['weak_course_ideas'],
+                recommendations=pattern_data['recommendations'],
+                flagged=pattern_data['flagged']
+            )
+            response_patterns.append(pattern)
+        
+        return response_patterns
         
     except Exception as e:
         logger.error(f"Error retrieving weakness patterns: {str(e)}")

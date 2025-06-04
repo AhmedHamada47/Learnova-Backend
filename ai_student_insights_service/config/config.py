@@ -100,7 +100,7 @@ class ServiceConfig(BaseSettings):
     service_name: str = "ai-student-insights"
     environment: str = "development"
     debug: bool = True
-    log_level: str = "INFO"
+    log_level: str = "DEBUG"
     api_port: int = 8001
     api_host: str = "0.0.0.0"
     api_workers: int = 4

@@ -64,27 +64,53 @@ class StudentProfiler:
         
         # Query recent performance from Neo4j
         try:
-            query = """
-            MATCH (s:Student {id: $student_id, tenant_id: $tenant_id})-[a:ANSWERED]->(q:Question)
-            RETURN q.id as question_id, a.correct as correct, a.time_taken as time_taken,
-                   q.difficulty_level as difficulty_level, a.timestamp as timestamp
-            ORDER BY a.timestamp DESC
-            LIMIT 100
-            """
-            
-            result = self.neo4j_client.execute_query(query, {
-                'student_id': student_id,
-                'tenant_id': tenant_id
-            })
-            
-            if result:
-                # Build profile from recent data
-                df = pd.DataFrame(result)
-                df['student_id'] = student_id
-                profile = self._build_student_profiles(df).get(student_id, {})
-            else:
-                # Default profile for new students
-                profile = self._create_default_profile()
+            with self.neo4j_client.driver.session() as session:
+                query = """
+                MATCH (s:Student {user_id: $student_id, tenant_id: $tenant_id})-[a:ANSWERED]->(q:Question)
+                RETURN q.question_id as question_id, a.is_correct as correct, a.time_taken as time_taken,
+                       q.hardness as difficulty_level, a.created_at as timestamp
+                ORDER BY a.created_at DESC
+                LIMIT 100
+                """
+                
+                result = session.run(query, {
+                    'student_id': student_id,
+                    'tenant_id': tenant_id
+                })
+                
+                # Convert Neo4j result to list of dictionaries
+                performance_records = []
+                for record in result:
+                    # Convert hardness to difficulty level string
+                    hardness = record['difficulty_level']
+                    try:
+                        hardness_int = int(hardness) if hardness is not None else 2
+                    except (ValueError, TypeError):
+                        hardness_int = 2
+                    
+                    if hardness_int <= 1:
+                        difficulty = 'easy'
+                    elif hardness_int <= 2:
+                        difficulty = 'medium'
+                    else:
+                        difficulty = 'hard'
+                    
+                    performance_records.append({
+                        'question_id': record['question_id'],
+                        'correct': record['correct'],
+                        'time_taken': record['time_taken'],
+                        'difficulty_level': difficulty,
+                        'timestamp': record['timestamp']
+                    })
+                
+                if performance_records:
+                    # Build profile from recent data
+                    df = pd.DataFrame(performance_records)
+                    df['student_id'] = student_id
+                    profile = self._build_student_profiles(df).get(student_id, {})
+                else:
+                    # Default profile for new students
+                    profile = self._create_default_profile()
             
             # Cache the profile
             self.student_profiles[student_id] = profile

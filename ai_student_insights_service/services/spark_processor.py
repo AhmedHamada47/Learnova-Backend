@@ -5,7 +5,7 @@ Spark Streaming Service for Feature Engineering
 from pyspark.sql import SparkSession
 from pyspark.sql.functions import (
     col, window, avg, count, sum, stddev, min, max,
-    when, expr, collect_list, from_json, to_json
+    when, expr, collect_list, from_json, to_json, countDistinct
 )
 from pyspark.sql.types import (
     StructType, StructField, StringType, IntegerType,
@@ -240,8 +240,41 @@ class SparkProcessor:
                 logger.warning(f"No performance data found for tenant {tenant_id}")
                 return None
             
+            # Flatten the nested performance data structure
+            flattened_data = []
+            for student_record in performance_data:
+                student_id = student_record['student_id']
+                performance_list = student_record['performance_data']
+                
+                for perf_item in performance_list:
+                    # Handle cases where performance_data might be empty or None
+                    if perf_item and perf_item.get('course_idea_id'):
+                        # Helper function to extract Neo4j integer values
+                        def extract_neo4j_int(value, default=0):
+                            if isinstance(value, dict) and 'low' in value:
+                                return value['low']
+                            elif isinstance(value, (int, float)):
+                                return value
+                            else:
+                                return default
+                        
+                        flattened_data.append({
+                            'student_id': student_id,
+                            'course_idea_id': perf_item.get('course_idea_id'),
+                            'course_idea_name': perf_item.get('course_idea_name'),
+                            'course_id': perf_item.get('course_id'),
+                            'percentage': float(perf_item.get('percentage', 0)),
+                            'total_answers': extract_neo4j_int(perf_item.get('total_answers'), 0),
+                            'question_hardness': extract_neo4j_int(perf_item.get('question_hardness'), 1),
+                            'exam_id': perf_item.get('exam_id') or 'unknown'
+                        })
+            
+            if not flattened_data:
+                logger.warning(f"No flattened performance data for tenant {tenant_id}")
+                return None
+            
             # Convert to Spark DataFrame
-            df = self.spark.createDataFrame(performance_data)
+            df = self.spark.createDataFrame(flattened_data)
             
             # Calculate aggregated features per student and course idea
             features_df = df.groupBy("student_id", "course_idea_id").agg(
@@ -267,7 +300,9 @@ class SparkProcessor:
             )
             
             # Convert to Pandas for ML processing
-            return final_features.toPandas()
+            pandas_df = final_features.toPandas()
+            logger.info(f"Successfully processed {len(pandas_df)} feature records for tenant {tenant_id}")
+            return pandas_df
             
         except Exception as e:
             logger.error(f"Error processing batch data: {str(e)}")

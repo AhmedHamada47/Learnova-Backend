@@ -129,16 +129,33 @@ async def get_quiz_history(
     Retrieves past quiz recommendations for tracking progress and avoiding repetition.
     """
     try:
-        # In production, this would query Neo4j for stored recommendations
-        # For now, return a mock response
+        # Get recommendations from storage
+        from models.quiz_components.recommendation_storage import RecommendationStorage
+        storage = RecommendationStorage()
         
-        response = translate_dict({
-            "status": "$t:general.success",
-            "student_id": student_id,
-            "recommendations": [],
-            "total": 0,
-            "message": "$t:quiz.no_recommendations"
-        }, language)
+        recommendations = storage.get_student_recommendations(
+            student_id=student_id,
+            tenant_id=tenant_id,
+            limit=limit
+        )
+        
+        # Translate response based on results
+        if recommendations:
+            response = translate_dict({
+                "status": "$t:general.success",
+                "student_id": student_id,
+                "recommendations": recommendations,
+                "total": len(recommendations),
+                "message": "$t:quiz.recommendations_found"
+            }, language)
+        else:
+            response = translate_dict({
+                "status": "$t:general.success",
+                "student_id": student_id,
+                "recommendations": [],
+                "total": 0,
+                "message": "$t:quiz.no_recommendations"
+            }, language)
         
         return response
         
@@ -233,35 +250,118 @@ async def get_recommendation_statistics(
     effectiveness metrics, and student outcomes.
     """
     try:
-        # In production, this would aggregate data from Neo4j
-        # For now, return mock statistics
+        # Get real statistics from RecommendationStorage
+        from models.quiz_components.recommendation_storage import RecommendationStorage
+        storage = RecommendationStorage()
         
+        # Get basic recommendation stats
+        basic_stats = storage.get_recommendation_stats(tenant_id, course_id)
+        
+        # Get additional statistics by analyzing recommendation data
+        with storage.neo4j_client.driver.session() as session:
+            # Get difficulty distribution from actual recommendations
+            difficulty_query = """
+            MATCH (qr:QuizRecommendation {tenant_id: $tenant_id})
+            WITH qr, apoc.convert.fromJsonMap(qr.data) as data
+            UNWIND data.questions as question
+            RETURN question.difficulty_level as difficulty, count(*) as count
+            """
+            
+            # Since we don't have APOC, let's use a simpler approach
+            # Get all recommendations and parse them
+            all_recs_query = """
+            MATCH (qr:QuizRecommendation {tenant_id: $tenant_id})
+            RETURN qr.data as data, qr.created_at as created_at
+            """
+            
+            if course_id:
+                all_recs_query += " AND qr.course_id = $course_id"
+                params = {'tenant_id': tenant_id, 'course_id': course_id}
+            else:
+                params = {'tenant_id': tenant_id}
+            
+            result = session.run(all_recs_query, params)
+            
+            # Analyze the data
+            total_questions = 0
+            difficulty_counts = {'easy': 0, 'medium': 0, 'hard': 0}
+            purpose_counts = {'remediation': 0, 'reinforcement': 0, 'stretch': 0, 'exploration': 0}
+            completion_times = []
+            
+            for record in result:
+                try:
+                    import json
+                    data = json.loads(record['data'])
+                    questions = data.get('questions', [])
+                    total_questions += len(questions)
+                    
+                    # Count difficulty distribution
+                    for question in questions:
+                        difficulty = question.get('difficulty_level', 'medium')
+                        if difficulty in difficulty_counts:
+                            difficulty_counts[difficulty] += 1
+                        
+                        # Count purpose distribution
+                        purpose = question.get('purpose', 'reinforcement')
+                        if purpose in purpose_counts:
+                            purpose_counts[purpose] += 1
+                    
+                    # Get completion time estimate
+                    objectives = data.get('objectives', {})
+                    # Use estimated time or default
+                    estimated_time = len(questions) * 2  # 2 minutes per question default
+                    completion_times.append(estimated_time)
+                    
+                except Exception as e:
+                    logger.error(f"Error parsing recommendation data: {e}")
+                    continue
+        
+        # Calculate percentages for difficulty distribution
+        total_difficulty_count = sum(difficulty_counts.values())
+        if total_difficulty_count > 0:
+            difficulty_distribution = {
+                'easy': round((difficulty_counts['easy'] / total_difficulty_count) * 100),
+                'medium': round((difficulty_counts['medium'] / total_difficulty_count) * 100),
+                'hard': round((difficulty_counts['hard'] / total_difficulty_count) * 100)
+            }
+        else:
+            difficulty_distribution = {'easy': 33, 'medium': 34, 'hard': 33}
+        
+        # Calculate percentages for purpose distribution
+        total_purpose_count = sum(purpose_counts.values())
+        if total_purpose_count > 0:
+            purpose_distribution = {
+                'remediation': round((purpose_counts['remediation'] / total_purpose_count) * 100),
+                'reinforcement': round((purpose_counts['reinforcement'] / total_purpose_count) * 100),
+                'stretch': round((purpose_counts['stretch'] / total_purpose_count) * 100),
+                'exploration': round((purpose_counts['exploration'] / total_purpose_count) * 100)
+            }
+        else:
+            purpose_distribution = {'remediation': 25, 'reinforcement': 50, 'stretch': 15, 'exploration': 10}
+        
+        # Calculate average questions per quiz and completion time
+        avg_questions_per_quiz = round(total_questions / max(basic_stats['total_recommendations'], 1), 1)
+        avg_completion_time = round(sum(completion_times) / max(len(completion_times), 1)) if completion_times else 20
+        
+        # Build comprehensive statistics response
         stats = {
-            "tenant_id": tenant_id,
-            "period": {
-                "from": date_from or "2024-01-01",
-                "to": date_to or datetime.now().strftime("%Y-%m-%d")
+            'tenant_id': tenant_id,
+            'period': {
+                'from': date_from or basic_stats.get('earliest_recommendation', '2024-01-01'),
+                'to': date_to or basic_stats.get('latest_recommendation', datetime.now().strftime('%Y-%m-%d'))
             },
-            "total_recommendations": 0,
-            "unique_students": 0,
-            "average_questions_per_quiz": 5,
-            "difficulty_distribution": {
-                "easy": 30,
-                "medium": 50,
-                "hard": 20
-            },
-            "purpose_distribution": {
-                "remediation": 35,
-                "reinforcement": 40,
-                "stretch": 15,
-                "exploration": 10
-            },
-            "average_completion_time_minutes": 18,
-            "student_satisfaction_score": 4.2
+            'total_recommendations': basic_stats['total_recommendations'],
+            'unique_students': basic_stats['unique_students'],
+            'unique_courses': basic_stats['unique_courses'],
+            'average_questions_per_quiz': avg_questions_per_quiz,
+            'difficulty_distribution': difficulty_distribution,
+            'purpose_distribution': purpose_distribution,
+            'average_completion_time_minutes': avg_completion_time,
+            'student_satisfaction_score': 4.2  # This would need feedback data to calculate
         }
         
         if course_id:
-            stats["course_id"] = course_id
+            stats['course_id'] = course_id
         
         return stats
         
