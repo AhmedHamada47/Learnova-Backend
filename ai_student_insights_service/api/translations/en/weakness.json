@@ -1,0 +1,19 @@
+{
+  "identify_patterns": "Identify Weakness Patterns",
+  "identify_patterns_desc": "Analyze student performance to identify weakness patterns",
+  "patterns_found": "{count} patterns found",
+  "no_patterns": "No weakness patterns identified",
+  "severity_high": "High Severity",
+  "severity_medium": "Medium Severity",
+  "severity_low": "Low Severity",
+  "students_affected": "{count} students affected",
+  "weak_areas": "Weak Areas",
+  "recommendations": "Recommendations",
+  "pattern_details": "Pattern Details",
+  "cluster_analysis": "Cluster Analysis",
+  "train_model": "Train Model",
+  "model_trained": "Model trained successfully",
+  "training_failed": "Model training failed",
+  "insufficient_data": "Insufficient data for training",
+  "min_students_required": "Minimum {count} students required"
+}

@@ -1,0 +1,23 @@
+{
+  "recommend_quiz": "الحصول على توصية اختبار",
+  "recommend_quiz_desc": "إنشاء توصيات اختبار مخصصة للطالب",
+  "recommendation_created": "تم إنشاء توصية الاختبار بنجاح",
+  "no_questions_available": "لا توجد أسئلة متاحة للتوصية",
+  "estimated_time": "الوقت المقدر: {minutes} دقيقة",
+  "question_count": "{count} أسئلة",
+  "difficulty_easy": "سهل",
+  "difficulty_medium": "متوسط",
+  "difficulty_hard": "صعب",
+  "purpose_remediation": "معالجة",
+  "purpose_reinforcement": "تعزيز",
+  "purpose_stretch": "تحدي",
+  "purpose_exploration": "استكشاف",
+  "focus_areas": "مجالات التركيز",
+  "recommendation_reasoning": "سبب التوصية",
+  "explain_recommendation": "شرح التوصية",
+  "selection_criteria": "معايير الاختيار",
+  "expected_outcomes": "النتائج المتوقعة",
+  "study_tips": "نصائح الدراسة",
+  "quiz_history": "تاريخ الاختبارات",
+  "no_recommendations": "لم يتم العثور على توصيات"
+}

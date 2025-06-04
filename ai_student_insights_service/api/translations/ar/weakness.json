@@ -1,0 +1,19 @@
+{
+  "identify_patterns": "تحديد أنماط الضعف",
+  "identify_patterns_desc": "تحليل أداء الطلاب لتحديد أنماط الضعف",
+  "patterns_found": "تم العثور على {count} أنماط",
+  "no_patterns": "لم يتم تحديد أنماط ضعف",
+  "severity_high": "شدة عالية",
+  "severity_medium": "شدة متوسطة",
+  "severity_low": "شدة منخفضة",
+  "students_affected": "{count} طالب متأثر",
+  "weak_areas": "نقاط الضعف",
+  "recommendations": "التوصيات",
+  "pattern_details": "تفاصيل النمط",
+  "cluster_analysis": "تحليل العنقود",
+  "train_model": "تدريب النموذج",
+  "model_trained": "تم تدريب النموذج بنجاح",
+  "training_failed": "فشل تدريب النموذج",
+  "insufficient_data": "بيانات غير كافية للتدريب",
+  "min_students_required": "الحد الأدنى {count} طالب مطلوب"
+}

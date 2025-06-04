@@ -21,7 +21,8 @@ class CdcConnectorService
         'course_ideas',
         'online_passed_exams',
         'random_questions_groups',
-        'online_exam_student_answers'
+        'online_exam_student_answers',
+        'users'
     ];
 
     /**
