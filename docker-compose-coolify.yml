@@ -100,7 +100,7 @@ services:
 
   learning-analytics:
     build:
-      context: ./learning-analytics
+      context: ./ai_student_insights_service
       dockerfile: Dockerfile
     image: gp-ess-learning-analytics
     container_name: gp-ess-learning-analytics
