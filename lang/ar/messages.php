@@ -1,5 +1,20 @@
 <?php
 return[
+    'tenant' => 'اكاديمية',
+    'tenants' => 'الاكاديميات',
+    'domain' => 'النطاق',
+    'domains' => 'النطاقات',
+    'role' => 'الدور',
+    'user' => 'المستخدم',
+    'users' => 'المستخدمين',
+    'administration' => 'الإدارة',
+    'administrator' => 'المشرف',
+    'system'=> 'النظام',
+    'system_settings'=> 'إعدادات النظام',
+    'platform_name'=> 'اسم المنصة',
+    'platform_name_help'=> 'اسم الأكاديمية أو المنصة التعليمية',
+    'admin_email'=> 'البريد الإلكتروني للمشرف',
+    'admin_email_help'=> 'عنوان البريد الإلكتروني لمشرف المنصة، يستخدم للإشعارات وتنبيهات النظام',
     'unauthenticated' => 'يجب أن تكون مسجل الدخول للقيام بذلك.',
     'unauthorized' => 'غير مصرح لك بالقيام بذلك.',
     'bad_request' => 'طلب غير صالح.',
@@ -41,14 +56,14 @@ return[
     'sort_questions' => 'ترتيب الأسئلة',
     'manage_exam_items' => 'إدارة عناصر الامتحان',
     'warning' => 'تحذير',
-    
+
     // Exam Action Button Text
     'start_button' => 'بدء الاختبار',
     'continue_button' => 'متابعة الاختبار',
     'retry_button' => 'إعادة المحاولة',
     'revision_button' => 'مراجعة الإجابات',
     'unavailable_button' => 'غير متاح',
-    
+
     // Exam Action Descriptions
     'start_description' => 'يمكنك بدء هذا الاختبار الآن.',
     'continue_description' => 'لديك اختبار قيد التقدم. استمر من حيث توقفت.',
@@ -56,7 +71,7 @@ return[
     'revision_description' => 'يمكنك مراجعة إجاباتك لهذا الاختبار.',
     'unavailable_description' => 'هذا الاختبار غير متاح حالياً.',
     'null_description' => 'لا يوجد إجراء متاح لهذا الاختبار.',
-    
+
     'manage_exam_items_description' => 'إضافة وتنظيم الأسئلة الثابتة ومجموعات الأسئلة العشوائية لهذا الاختبار.',
     'exam_items_saved' => 'تم حفظ عناصر الاختبار بنجاح.',
     'easy' => 'سهل',

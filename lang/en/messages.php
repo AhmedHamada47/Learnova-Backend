@@ -1,5 +1,20 @@
 <?php
 return [
+    'tenant' => 'Tenant',
+    'tenants' => 'Tenants',
+    'user' => 'User',
+    'users' => 'Users',
+    'domain' => 'Domain',
+    'domains' => 'Domains',
+    'role' => 'Role',
+    'administration' => 'Administration',
+    'administrator' => 'Administrator',
+    'system' => 'System',
+    'system_settings'=> 'System Settings',
+    'platform_name'=> 'Platform Name',
+    'platform_name_help'=> 'Name of the academy or educational platform',
+    'admin_email'=> 'Admin Email',
+    'admin_email_help'=> 'Email address for the platform administrator, used for notifications and system alerts',
     'unauthenticated' => 'You must be logged in to do that.',
     'unauthorized' => 'You are not authorized to do that.',
     'bad_request' => 'Bad request.',
@@ -68,7 +83,7 @@ return [
     'retry_button' => 'Retry Exam',
     'revision_button' => 'Review Answers',
     'unavailable_button' => 'Unavailable',
-    
+
     // Exam Action Descriptions
     'start_description' => 'You can start this exam now.',
     'continue_description' => 'You have an ongoing exam. Continue where you left off.',

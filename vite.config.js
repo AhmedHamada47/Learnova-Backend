@@ -7,6 +7,7 @@ export default defineConfig({
             input: [
                 'resources/css/app.css',
                 'resources/css/filament-rtl.css',
+                'resources/css/filament-dashboard.css',
                 'resources/js/app.js',
                 'resources/css/filament/central/theme.css',
                 'resources/css/filament/tenant/theme.css',

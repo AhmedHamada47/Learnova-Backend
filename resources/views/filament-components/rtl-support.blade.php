@@ -61,6 +61,41 @@
                 [dir="rtl"] .fi-table td {
                     text-align: right;
                 }
+                
+                /* Dashboard specific RTL styles */
+                [dir="rtl"] .fi-dashboard-widgets {
+                    direction: rtl;
+                }
+                
+                [dir="rtl"] .fi-wi-stats-overview-stat-description-icon {
+                    margin-left: 0.25rem;
+                    margin-right: 0;
+                }
+                
+                [dir="rtl"] .dashboard-quick-actions-grid {
+                    direction: rtl;
+                }
+                
+                [dir="rtl"] .dashboard-action-card {
+                    text-align: right;
+                }
+                
+                [dir="rtl"] .dashboard-notification-item {
+                    border-left: none;
+                    border-right: 4px solid rgb(59 130 246);
+                }
+                
+                [dir="rtl"] .dashboard-notification-item.warning {
+                    border-right-color: rgb(245 158 11);
+                }
+                
+                [dir="rtl"] .dashboard-notification-item.danger {
+                    border-right-color: rgb(239 68 68);
+                }
+                
+                [dir="rtl"] .dashboard-notification-item.success {
+                    border-right-color: rgb(34 197 94);
+                }
             `;
             document.head.appendChild(style);
         } else {
@@ -97,5 +132,49 @@
     html, body {
         direction: rtl !important;
     }
+    
+    /* Load dashboard CSS for RTL */
+    .fi-dashboard-widgets {
+        direction: rtl;
+    }
 </style>
+@endif
+
+{{-- Load dashboard CSS only if manifest exists --}}
+@if(file_exists(public_path('build/manifest.json')))
+    @vite('resources/css/filament-dashboard.css')
+@else
+    {{-- Fallback inline styles when Vite assets not built --}}
+    <style>
+        /* Mobile-first responsive design */
+        @media (max-width: 640px) {
+            .fi-dashboard {
+                padding: 0.5rem;
+            }
+            
+            .fi-widget {
+                margin-bottom: 1rem;
+            }
+            
+            .fi-btn, .fi-icon-btn {
+                min-height: 44px;
+                min-width: 44px;
+            }
+        }
+        
+        /* Dashboard widgets spacing */
+        .fi-dashboard-widgets {
+            gap: 1.5rem;
+        }
+        
+        /* RTL Support */
+        [dir="rtl"] .fi-dashboard-widgets {
+            direction: rtl;
+        }
+        
+        [dir="rtl"] .fi-wi-stats-overview-stat-description-icon {
+            margin-left: 0.25rem;
+            margin-right: 0;
+        }
+    </style>
 @endif

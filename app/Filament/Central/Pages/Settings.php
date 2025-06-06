@@ -20,6 +20,10 @@ class Settings extends SettingsPage
     {
         return __('messages.settings');
     }
+    public static function getNavigationGroup(): string
+    {
+        return __('messages.system');
+    }
 
     public function getTitle(): string
     {

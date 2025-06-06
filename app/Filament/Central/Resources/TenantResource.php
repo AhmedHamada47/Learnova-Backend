@@ -23,7 +23,14 @@ class TenantResource extends Resource
     {
         return __('messages.tenants');
     }
-
+    public static function getNavigationPluralLabel(): string
+    {
+        return __('messages.tenants');
+    }
+    public static function getNavigationGroup(): ?string
+    {
+        return __('messages.administration');
+    }
     public static function getModelLabel(): string
     {
         return __('messages.tenant');

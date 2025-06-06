@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    'analytics' => [
+        'url' => env('ANALYTICS_API_URL', 'http://localhost:8001'),
+        'timeout' => env('ANALYTICS_API_TIMEOUT', 10),
+        'cache_timeout' => env('ANALYTICS_CACHE_TIMEOUT', 300),
+    ],
+
 ];

@@ -23,7 +23,14 @@ class UserResource extends Resource
     {
         return __('messages.users');
     }
-
+    public static function getNavigationPluralLabel(): string
+    {
+        return __('messages.users');
+    }
+    public static function getNavigationGroup(): ?string
+    {
+        return __('messages.administration');
+    }
     public static function getModelLabel(): string
     {
         return __('messages.user');

@@ -1,0 +1,285 @@
+/* Filament Dashboard Responsive Enhancements */
+
+/* Mobile-first responsive design */
+@media (max-width: 640px) {
+    /* Mobile optimizations */
+    .fi-dashboard {
+        padding: 0.5rem;
+    }
+    
+    .fi-widget {
+        margin-bottom: 1rem;
+    }
+    
+    .fi-widget .fi-section-content {
+        padding: 1rem;
+    }
+    
+    /* Touch-friendly buttons */
+    .fi-btn, .fi-icon-btn {
+        min-height: 44px;
+        min-width: 44px;
+    }
+    
+    /* Mobile navigation */
+    .fi-sidebar {
+        width: 100%;
+    }
+    
+    /* Charts responsive behavior */
+    .fi-wi-chart canvas {
+        max-height: 200px !important;
+    }
+    
+    /* Stats overview mobile layout */
+    .fi-wi-stats-overview .fi-wi-stats-overview-stat {
+        padding: 0.75rem;
+    }
+    
+    .fi-wi-stats-overview-stat-value {
+        font-size: 1.25rem;
+    }
+}
+
+/* Tablet optimizations */
+@media (min-width: 641px) and (max-width: 1024px) {
+    .fi-dashboard {
+        padding: 1rem;
+    }
+    
+    .fi-wi-chart canvas {
+        max-height: 300px !important;
+    }
+}
+
+/* Desktop optimizations */
+@media (min-width: 1025px) {
+    .fi-dashboard {
+        padding: 1.5rem;
+    }
+    
+    .fi-wi-chart canvas {
+        max-height: 400px !important;
+    }
+}
+
+/* RTL Support for Arabic */
+[dir="rtl"] {
+    .fi-dashboard-widgets {
+        direction: rtl;
+    }
+    
+    .fi-widget .fi-section-content {
+        text-align: right;
+    }
+    
+    .fi-wi-stats-overview-stat-description-icon {
+        margin-left: 0.25rem;
+        margin-right: 0;
+    }
+    
+    .fi-btn-group .fi-btn:first-child {
+        border-radius: 0 0.375rem 0.375rem 0;
+    }
+    
+    .fi-btn-group .fi-btn:last-child {
+        border-radius: 0.375rem 0 0 0.375rem;
+    }
+}
+
+/* Widget spacing and grid improvements */
+.fi-dashboard-widgets {
+    gap: 1.5rem;
+}
+
+@media (max-width: 640px) {
+    .fi-dashboard-widgets {
+        gap: 1rem;
+    }
+}
+
+/* Custom widget styles */
+.dashboard-welcome-widget {
+    background: linear-gradient(135deg, rgb(99 102 241 / 0.1) 0%, rgb(168 85 247 / 0.1) 100%);
+    border: 1px solid rgb(99 102 241 / 0.2);
+}
+
+.dashboard-quick-actions-grid {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+
+@media (max-width: 640px) {
+    .dashboard-quick-actions-grid {
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 0.75rem;
+    }
+}
+
+.dashboard-action-card {
+    transition: all 0.2s ease-in-out;
+    border: 1px solid rgb(229 231 235);
+    background: white;
+}
+
+.dashboard-action-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgb(0 0 0 / 0.1);
+}
+
+.dark .dashboard-action-card {
+    background: rgb(31 41 55);
+    border-color: rgb(75 85 99);
+}
+
+/* Notification widget styles */
+.dashboard-notification-item {
+    border-left: 4px solid rgb(59 130 246);
+    background: rgb(239 246 255 / 0.5);
+}
+
+.dashboard-notification-item.warning {
+    border-left-color: rgb(245 158 11);
+    background: rgb(254 252 232 / 0.5);
+}
+
+.dashboard-notification-item.danger {
+    border-left-color: rgb(239 68 68);
+    background: rgb(254 242 242 / 0.5);
+}
+
+.dashboard-notification-item.success {
+    border-left-color: rgb(34 197 94);
+    background: rgb(240 253 244 / 0.5);
+}
+
+/* Chart responsive improvements */
+.fi-wi-chart .chart-container {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+}
+
+.fi-wi-chart canvas {
+    width: 100% !important;
+    height: auto !important;
+}
+
+/* Stats overview responsive text */
+@media (max-width: 640px) {
+    .fi-wi-stats-overview-stat-label {
+        font-size: 0.75rem;
+    }
+    
+    .fi-wi-stats-overview-stat-value {
+        font-size: 1.125rem;
+    }
+    
+    .fi-wi-stats-overview-stat-description {
+        font-size: 0.6875rem;
+    }
+}
+
+/* Loading states */
+.fi-widget[wire\:loading] {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+.fi-widget[wire\:loading]::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 20px;
+    height: 20px;
+    margin: -10px 0 0 -10px;
+    border: 2px solid rgb(99 102 241);
+    border-radius: 50%;
+    border-top-color: transparent;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+    .fi-widget {
+        border: 2px solid currentColor;
+    }
+    
+    .dashboard-action-card {
+        border: 2px solid currentColor;
+    }
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+    .dashboard-action-card {
+        transition: none;
+    }
+    
+    .dashboard-action-card:hover {
+        transform: none;
+    }
+    
+    .fi-widget[wire\:loading]::after {
+        animation: none;
+    }
+}
+
+/* Focus improvements for accessibility */
+.dashboard-action-card:focus {
+    outline: 2px solid rgb(99 102 241);
+    outline-offset: 2px;
+}
+
+/* Print styles */
+@media print {
+    .fi-sidebar,
+    .fi-header,
+    .dashboard-quick-actions-grid {
+        display: none;
+    }
+    
+    .fi-widget {
+        break-inside: avoid;
+        margin-bottom: 1rem;
+    }
+    
+    .fi-wi-chart canvas {
+        max-height: none !important;
+    }
+}
+
+/* Avatar size constraints */
+.welcome-widget-avatar {
+    width: 48px !important;
+    height: 48px !important;
+    min-width: 48px !important;
+    min-height: 48px !important;
+    max-width: 48px !important;
+    max-height: 48px !important;
+    flex-shrink: 0;
+}
+
+.welcome-widget-avatar img,
+.welcome-widget-avatar div {
+    width: 48px !important;
+    height: 48px !important;
+    max-width: 48px !important;
+    max-height: 48px !important;
+}
+
+/* Ensure avatar containers don't grow */
+.avatar-container {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    flex-grow: 0;
+}
