@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Spatie\QueryBuilder\AllowedFilter;
+use Spatie\QueryBuilder\AllowedSort;
 use Spatie\QueryBuilder\QueryBuilder;
 
 /**
@@ -32,16 +33,26 @@ class CourseController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $courses = QueryBuilder::for(Course::class)
-            ->allowedFilters([
-                AllowedFilter::exact('educational_level_id'),
-                AllowedFilter::exact('educational_department_id'),
-                'name',
-                'code',
-            ])
-            // Don't need to load relationships for the resource
-            // ->with(['educationLevel', 'department'])
-            ->paginate($request->input('per_page', 15))
+        $query = Course::query();
+
+        // Manual filtering
+        if ($request->has('educational_level_id') && $request->educational_level_id) {
+            $query->where('educational_level_id', $request->educational_level_id);
+        }
+        
+        if ($request->has('educational_department_id') && $request->educational_department_id) {
+            $query->where('educational_department_id', $request->educational_department_id);
+        }
+        
+        if ($request->has('name') && $request->name) {
+            $query->where('name', 'LIKE', '%' . $request->name . '%');
+        }
+        
+        if ($request->has('code') && $request->code) {
+            $query->where('code', 'LIKE', '%' . $request->code . '%');
+        }
+
+        $courses = $query->paginate($request->input('per_page', 15))
             ->appends($request->query());
 
         // Load media for each course
@@ -82,7 +93,7 @@ class CourseController extends Controller
      */
     public function featured(Request $request): JsonResponse
     {
-        $courses = Course::query() // Don't load unnecessary relationships
+        $courses = Course::query()
             ->latest()
             ->paginate($request->input('per_page', 8))
             ->appends($request->query());
@@ -193,74 +204,59 @@ class CourseController extends Controller
      * @LRDdescription Search for courses by name or code
      *
      * @param Request $request
+     * @param string|null $searchTerm Optional route parameter for search term
      * @return JsonResponse
      */
-    public function search(Request $request): JsonResponse
+    public function search(Request $request, $searchTerm = null): JsonResponse
     {
-        // Check all possible query parameter names and extract the search term
-        $query = '';
-        if ($request->has('query')) {
-            $query = $request->input('query');
-        } elseif ($request->has('q')) {
-            $query = $request->input('q');
-        } elseif ($request->has('search')) {
-            $query = $request->input('search');
-        } elseif ($request->has('searchquery')) {
-            $query = $request->input('searchquery');
-        } elseif ($request->has('term')) {
-            $query = $request->input('term');
-        } else {
-            // Get all query parameters as a string if specific parameters don't exist
-            $allParams = $request->query();
-            if (!empty($allParams)) {
-                // Just use the first parameter value as the search term
-                $query = reset($allParams);
-            }
-        }
-
-        // Ensure Arabic characters are handled correctly
-        $query = trim($query);
-
-        // If query is empty, return all courses with pagination
+        // Priority 1: Use route parameter if provided
+        $query = $searchTerm;
+        
+        // Priority 2: Check query parameters if no route parameter
         if (empty($query)) {
-            $courses = Course::query() // Don't load unnecessary relationships
-                ->paginate($request->input('per_page', 15))
-                ->appends($request->query());
+            $query = $request->input('query') 
+                ?? $request->input('q') 
+                ?? $request->input('search') 
+                ?? $request->input('searchquery') 
+                ?? $request->input('term')
+                ?? '';
+        }
+        
+        // Clean and decode the search term
+        $query = trim(urldecode($query));
 
-            // Load media for each course
-            $courses->getCollection()->each(function ($course) {
-                $course->append('image');
-            });
-
-            // Transform using CourseResource
-            $resourceCollection = CourseResource::collection($courses->getCollection());
-
+        // If no search term provided, return empty results with message
+        if (empty($query)) {
             return response()->json([
                 'success' => true,
+                'message' => 'Please provide a search term',
                 'data' => [
-                    'current_page' => $courses->currentPage(),
-                    'data' => $resourceCollection,
-                    'first_page_url' => $courses->url(1),
-                    'from' => $courses->firstItem(),
-                    'last_page' => $courses->lastPage(),
-                    'last_page_url' => $courses->url($courses->lastPage()),
-                    'next_page_url' => $courses->nextPageUrl(),
-                    'path' => $courses->path(),
-                    'per_page' => $courses->perPage(),
-                    'prev_page_url' => $courses->previousPageUrl(),
-                    'to' => $courses->lastItem(),
-                    'total' => $courses->total(),
+                    'current_page' => 1,
+                    'data' => [],
+                    'first_page_url' => null,
+                    'from' => null,
+                    'last_page' => 1,
+                    'last_page_url' => null,
+                    'next_page_url' => null,
+                    'path' => $request->url(),
+                    'per_page' => 15,
+                    'prev_page_url' => null,
+                    'to' => null,
+                    'total' => 0,
                 ],
+                'search_term' => '',
+                'search_info' => 'Use: /api/courses/search/[term] or /api/courses/search?q=[term]'
             ]);
         }
 
         // Perform the search with case-insensitive matching
+        // Only search in columns that exist (name and code)
         $courses = Course::query()
             ->where(function ($queryBuilder) use ($query) {
                 $queryBuilder->where(DB::raw('LOWER(name)'), 'LIKE', '%' . strtolower($query) . '%')
                     ->orWhere(DB::raw('LOWER(code)'), 'LIKE', '%' . strtolower($query) . '%');
             })
-            // Don't load unnecessary relationships
+            ->orderBy('name')
             ->paginate($request->input('per_page', 15))
             ->appends($request->query());
 
@@ -288,6 +284,13 @@ class CourseController extends Controller
                 'to' => $courses->lastItem(),
                 'total' => $courses->total(),
             ],
+            'search_term' => $query,
+            'results_count' => $courses->total(),
+            'search_info' => [
+                'searched_in' => ['name', 'code'],
+                'case_sensitive' => false,
+                'partial_match' => true
+            ]
         ]);
     }
 
@@ -304,7 +307,6 @@ class CourseController extends Controller
     public function byEducationLevel(Request $request, $levelId): JsonResponse
     {
         $courses = Course::where('educational_level_id', $levelId)
-            // Don't load unnecessary relationships
             ->paginate($request->input('per_page', 15))
             ->appends($request->query());
 
@@ -383,7 +385,7 @@ class CourseController extends Controller
      */
     public function all(Request $request): JsonResponse
     {
-        $courses = Course::query() // Don't load unnecessary relationships
+        $courses = Course::query()
             ->paginate($request->input('per_page', 15))
             ->appends($request->query());
 
@@ -415,54 +417,72 @@ class CourseController extends Controller
     }
 
     /**
-     * Filter courses by multiple criteria
+     * Filter courses by multiple criteria using Spatie QueryBuilder
      *
      * @LRDpriority 9
-     * @LRDdescription Get courses filtered by education level, category, or other criteria
+     * @LRDdescription Get courses filtered by education level, category, or other criteria using advanced QueryBuilder
      *
      * @param Request $request
      * @return JsonResponse
      */
     public function filter(Request $request): JsonResponse
     {
-        // Use Spatie Query Builder for advanced filtering
         $courses = QueryBuilder::for(Course::class)
             ->allowedFilters([
-                // Exact filters
+                // Exact filters for IDs
                 AllowedFilter::exact('id'),
                 AllowedFilter::exact('educational_level_id'),
                 AllowedFilter::exact('educational_department_id'),
                 AllowedFilter::exact('educational_category_id'),
+                
+                // Alternative parameter names for flexibility
+                AllowedFilter::exact('level_id', 'educational_level_id'),
+                AllowedFilter::exact('category_id', 'educational_department_id'),
+                AllowedFilter::exact('department_id', 'educational_department_id'),
 
-                // Partial match filters
-                'name',
-                'code',
-                'description',
+                // Partial match filters for text fields
+                AllowedFilter::partial('name'),
+                AllowedFilter::partial('code'),
 
-                // Relationship filters
+                // Custom callback filters for advanced filtering
                 AllowedFilter::callback('level_name', function ($query, $value) {
                     $query->whereHas('educationLevel', function ($q) use ($value) {
                         $q->where('name', 'LIKE', "%{$value}%");
                     });
                 }),
+                
                 AllowedFilter::callback('category_name', function ($query, $value) {
                     $query->whereHas('educationLevel.category', function ($q) use ($value) {
                         $q->where('name', 'LIKE', "%{$value}%");
                     });
                 }),
+                
                 AllowedFilter::callback('department_name', function ($query, $value) {
                     $query->whereHas('department', function ($q) use ($value) {
                         $q->where('name', 'LIKE', "%{$value}%");
                     });
                 }),
+
+                // Date range filters
+                AllowedFilter::scope('created_after'),
+                AllowedFilter::scope('created_before'),
             ])
-            // Allow sorting
-            ->allowedSorts(['name', 'created_at'])
-            // Default sort
+            ->allowedSorts([
+                'id',
+                'name',
+                'code',
+                'created_at',
+                'updated_at',
+                AllowedSort::field('latest', 'created_at'),
+                AllowedSort::field('oldest', 'created_at'),
+                AllowedSort::field('alphabetical', 'name'),
+            ])
+            ->allowedIncludes([
+                'educationLevel',
+                'department',
+                'educationLevel.category'
+            ])
             ->defaultSort('-created_at')
-            // Don't load relationships that aren't needed
-            // ->with(['educationLevel.category', 'department'])
-            // Paginate and append query string to pagination links
             ->paginate($request->input('per_page', 15))
             ->appends($request->query());
 
@@ -473,6 +493,32 @@ class CourseController extends Controller
 
         // Transform using CourseResource
         $resourceCollection = CourseResource::collection($courses->getCollection());
+
+        // Get applied filters for debugging (simplified)
+        $appliedFilters = [];
+        
+        // Check for Spatie format filters
+        foreach ($request->query() as $key => $value) {
+            if (str_starts_with($key, 'filter') && is_array($value)) {
+                foreach ($value as $filterKey => $filterValue) {
+                    if (!empty($filterValue)) {
+                        $appliedFilters[$filterKey] = $filterValue;
+                    }
+                }
+            }
+        }
+        
+        // Check for legacy format filters  
+        $legacyFilters = [
+            'educational_level_id', 'educational_department_id', 'educational_category_id',
+            'level_id', 'category_id', 'department_id', 'name', 'code'
+        ];
+        
+        foreach ($legacyFilters as $filter) {
+            if ($request->has($filter) && !empty($request->input($filter))) {
+                $appliedFilters[$filter] = $request->input($filter);
+            }
+        }
 
         return response()->json([
             'success' => true,
@@ -490,6 +536,7 @@ class CourseController extends Controller
                 'to' => $courses->lastItem(),
                 'total' => $courses->total(),
             ],
+            'filters_applied' => $appliedFilters,
         ]);
     }
 }
