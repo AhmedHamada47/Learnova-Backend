@@ -74,6 +74,39 @@ class AIQuizService
     }
 
     /**
+     * Get all quiz recommendations for a tenant
+     */
+    public function getAllRecommendations(int $tenantId, int $limit = 50, int $offset = 0): array
+    {
+        $cacheKey = "ai_quiz:all_recommendations:{$tenantId}:{$limit}:{$offset}";
+        
+        return Cache::remember($cacheKey, $this->cacheTimeout, function () use ($tenantId, $limit, $offset) {
+            try {
+                $url = "{$this->baseUrl}/api/v1/quiz/recommendations/tenant/{$tenantId}";
+                $params = ['limit' => $limit, 'offset' => $offset];
+
+                $response = Http::timeout($this->timeout)
+                    ->withHeaders(['accept-language' => app()->getLocale()])
+                    ->get($url, $params);
+
+                if ($response->successful()) {
+                    return $response->json();
+                }
+
+                return $this->getDefaultAllRecommendationsResponse();
+                
+            } catch (Exception $e) {
+                Log::error('AI service connection failed for all quiz recommendations', [
+                    'error' => $e->getMessage(),
+                    'tenant_id' => $tenantId
+                ]);
+
+                return $this->getDefaultAllRecommendationsResponse();
+            }
+        });
+    }
+
+    /**
      * Get quiz recommendation history for a student
      */
     public function getRecommendationHistory(int $studentId, int $tenantId, int $limit = 10): array
@@ -277,6 +310,16 @@ class AIQuizService
             'focus_areas' => [],
             'recommendation_reasoning' => $message,
             'created_at' => now()->toISOString()
+        ];
+    }
+
+    private function getDefaultAllRecommendationsResponse(): array
+    {
+        return [
+            'recommendations' => [],
+            'total_count' => 0,
+            'has_more' => false,
+            'message' => 'لم يتم العثور على توصيات' // No recommendations found
         ];
     }
 

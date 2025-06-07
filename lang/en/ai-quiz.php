@@ -83,5 +83,20 @@ return [
         'no_explanation_body' => 'Explanation is not available for this recommendation',
         'recommendations_deleted' => 'Recommendations deleted',
         'recommendations_deleted_body' => ':count recommendations deleted successfully',
+        'service_unavailable' => 'AI Service Unavailable',
+    ],
+    
+    'analytics' => [
+        'title' => 'Quiz Recommendations Analytics',
+        'heading' => 'Quiz Recommendations Analytics Dashboard',
+        'loading' => 'Loading analytics data...',
+        'no_data' => 'No data available',
+        'unknown_course' => 'Unknown Course',
+        'chart_labels' => [
+            'difficulty_distribution' => 'Difficulty Distribution',
+            'purpose_distribution' => 'Purpose Distribution',
+            'weekly_trends' => 'Weekly Trends',
+            'course_performance' => 'Course Performance',
+        ],
     ],
 ];
