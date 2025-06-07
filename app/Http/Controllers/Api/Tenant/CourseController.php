@@ -429,11 +429,10 @@ class CourseController extends Controller
     {
         $courses = QueryBuilder::for(Course::class)
             ->allowedFilters([
-                // Exact filters for IDs
+                // Exact filters for IDs (only existing columns)
                 AllowedFilter::exact('id'),
                 AllowedFilter::exact('educational_level_id'),
                 AllowedFilter::exact('educational_department_id'),
-                AllowedFilter::exact('educational_category_id'),
                 
                 // Alternative parameter names for flexibility
                 AllowedFilter::exact('level_id', 'educational_level_id'),
@@ -444,24 +443,24 @@ class CourseController extends Controller
                 AllowedFilter::partial('name'),
                 AllowedFilter::partial('code'),
 
-                // Custom callback filters for advanced filtering
-                AllowedFilter::callback('level_name', function ($query, $value) {
-                    $query->whereHas('educationLevel', function ($q) use ($value) {
-                        $q->where('name', 'LIKE', "%{$value}%");
-                    });
-                }),
+                // Custom callback filters for advanced filtering (commented out until relationships are confirmed)
+                // AllowedFilter::callback('level_name', function ($query, $value) {
+                //     $query->whereHas('educationLevel', function ($q) use ($value) {
+                //         $q->where('name', 'LIKE', "%{$value}%");
+                //     });
+                // }),
                 
-                AllowedFilter::callback('category_name', function ($query, $value) {
-                    $query->whereHas('educationLevel.category', function ($q) use ($value) {
-                        $q->where('name', 'LIKE', "%{$value}%");
-                    });
-                }),
+                // AllowedFilter::callback('category_name', function ($query, $value) {
+                //     $query->whereHas('educationLevel.category', function ($q) use ($value) {
+                //         $q->where('name', 'LIKE', "%{$value}%");
+                //     });
+                // }),
                 
-                AllowedFilter::callback('department_name', function ($query, $value) {
-                    $query->whereHas('department', function ($q) use ($value) {
-                        $q->where('name', 'LIKE', "%{$value}%");
-                    });
-                }),
+                // AllowedFilter::callback('department_name', function ($query, $value) {
+                //     $query->whereHas('department', function ($q) use ($value) {
+                //         $q->where('name', 'LIKE', "%{$value}%");
+                //     });
+                // }),
 
                 // Date range filters
                 AllowedFilter::scope('created_after'),
@@ -478,9 +477,10 @@ class CourseController extends Controller
                 AllowedSort::field('alphabetical', 'name'),
             ])
             ->allowedIncludes([
-                'educationLevel',
-                'department',
-                'educationLevel.category'
+                // Only include relationships that exist
+                // 'educationLevel',
+                // 'department',
+                // 'educationLevel.category'
             ])
             ->defaultSort('-created_at')
             ->paginate($request->input('per_page', 15))
@@ -510,7 +510,7 @@ class CourseController extends Controller
         
         // Check for legacy format filters  
         $legacyFilters = [
-            'educational_level_id', 'educational_department_id', 'educational_category_id',
+            'educational_level_id', 'educational_department_id',
             'level_id', 'category_id', 'department_id', 'name', 'code'
         ];
         
