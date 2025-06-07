@@ -21,5 +21,10 @@
   "error": "خطأ",
   "success": "نجاح",
   "warning": "تحذير",
-  "info": "معلومات"
+  "info": "معلومات",
+  "invalid_tenant_id": "تنسيق معرف المؤسسة غير صحيح",
+  "invalid_date_format": "تنسيق التاريخ غير صحيح. استخدم تنسيق ISO (YYYY-MM-DD)",
+  "service_unavailable": "الخدمة غير متاحة مؤقتاً",
+  "database_error": "خطأ في الاتصال بقاعدة البيانات",
+  "internal_error": "خطأ داخلي في الخادم"
 }
