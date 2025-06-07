@@ -73,6 +73,24 @@ class AuthServiceProvider extends ServiceProvider
                 return true;
             }
         });
+
+        // Define AI admin access gate
+        Gate::define('access-ai-admin', function ($user) {
+            // Only moderators and instructors can access AI admin features
+            return in_array($user->type, ['moderator', 'instructor']);
+        });
+
+        // Define AI training management gate (more restrictive)
+        Gate::define('manage-ai-training', function ($user) {
+            // Only moderators can manage AI training
+            return $user->type === 'moderator';
+        });
+
+        // Define AI analytics access gate
+        Gate::define('access-ai-analytics', function ($user) {
+            // Moderators and instructors can access AI analytics
+            return in_array($user->type, ['moderator', 'instructor']);
+        });
     }
 
     /**

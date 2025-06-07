@@ -61,22 +61,33 @@ async def health_check(
         try:
             if req.state.neo4j_client and req.state.neo4j_client.driver:
                 with req.state.neo4j_client.driver.session() as session:
-                    session.run("RETURN 1")
-                services_status.append(ServiceStatus(
-                    name="neo4j",
-                    status=translate_dict({"status": "$t:general.connected"}, language)["status"]
-                ))
+                    result = session.run("RETURN 1 as test")
+                    test_result = result.single()
+                    if test_result and test_result['test'] == 1:
+                        services_status.append(ServiceStatus(
+                            name="neo4j",
+                            status="connected",
+                            message="Database connection active"
+                        ))
+                    else:
+                        services_status.append(ServiceStatus(
+                            name="neo4j",
+                            status="error",
+                            message="Database query failed"
+                        ))
+                        overall_status = "unhealthy"
             else:
                 services_status.append(ServiceStatus(
                     name="neo4j",
-                    status=translate_dict({"status": "$t:general.disconnected"}, language)["status"]
+                    status="disconnected",
+                    message="Neo4j client not initialized or driver not available"
                 ))
                 overall_status = "degraded"
         except Exception as e:
             services_status.append(ServiceStatus(
                 name="neo4j",
-                status=translate_dict({"status": "$t:general.error"}, language)["status"],
-                message=str(e)
+                status="error",
+                message=f"Neo4j connection error: {str(e)}"
             ))
             overall_status = "unhealthy"
         

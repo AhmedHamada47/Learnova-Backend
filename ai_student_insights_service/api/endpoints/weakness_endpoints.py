@@ -198,6 +198,22 @@ async def get_weakness_patterns(
         # Get Neo4j client from request state
         neo4j_client = req.state.neo4j_client
         
+        # Check if Neo4j client is available
+        if neo4j_client is None:
+            logger.error("Neo4j client is not available")
+            raise HTTPException(
+                status_code=503, 
+                detail="Database service is not available. Please check service status."
+            )
+        
+        # Check if the method exists
+        if not hasattr(neo4j_client, 'get_weakness_patterns'):
+            logger.error(f"Neo4j client does not have 'get_weakness_patterns' method. Available methods: {[method for method in dir(neo4j_client) if not method.startswith('_')]}")
+            raise HTTPException(
+                status_code=500,
+                detail="Database client method not available"
+            )
+        
         # Get patterns from database
         patterns_data = neo4j_client.get_weakness_patterns(
             tenant_id=tenant_id,
@@ -222,8 +238,13 @@ async def get_weakness_patterns(
         
         return response_patterns
         
+    except HTTPException:
+        # Re-raise HTTP exceptions
+        raise
     except Exception as e:
         logger.error(f"Error retrieving weakness patterns: {str(e)}")
+        logger.error(f"Neo4j client type: {type(req.state.neo4j_client)}")
+        logger.error(f"Neo4j client value: {req.state.neo4j_client}")
         raise HTTPException(status_code=500, detail=str(e))
 
 

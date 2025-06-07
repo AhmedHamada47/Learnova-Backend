@@ -30,6 +30,11 @@ Route::middleware(['api', InitializeTenancyByDomain::class, PreventAccessFromCen
     ->prefix('api')
     ->group(base_path('routes/Tenant/material-api.php'));
 
+// Include AI API Routes
+Route::group([], function () {
+    require base_path('routes/Tenant/ai-api.php');
+});
+
 /*
 |--------------------------------------------------------------------------
 | Tenant Routes

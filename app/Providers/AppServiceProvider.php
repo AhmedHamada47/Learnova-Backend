@@ -9,6 +9,9 @@ use BezhanSalleh\FilamentLanguageSwitch\LanguageSwitch;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -48,6 +51,9 @@ class AppServiceProvider extends ServiceProvider
                 ->renderHook('panels::global-search.after'); // Position after global search
         });
 
+        // Configure custom rate limiters for AI API endpoints
+        $this->configureRateLimiters();
+
         if ($this->app->runningInConsole() &&
             env('AUTO_REGISTER_CDC', true) &&
             !$this->app->runningUnitTests() &&
@@ -72,5 +78,86 @@ class AppServiceProvider extends ServiceProvider
                 });
             }
         }
+    }
+
+    /**
+     * Configure custom rate limiters for AI API endpoints
+     */
+    private function configureRateLimiters(): void
+    {
+        // Student AI API rate limiter - 60 requests per minute
+        RateLimiter::for('student-ai-api', function (Request $request) {
+            return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip())
+                ->response(function () {
+                    return response()->json([
+                        'success' => false,
+                        'message' => __('api.rate_limit_exceeded'),
+                        'error_code' => 'RATE_LIMIT_EXCEEDED',
+                        'retry_after' => 60
+                    ], 429);
+                });
+        });
+
+        // Admin AI API rate limiter - 120 requests per minute for admin users
+        RateLimiter::for('admin-ai-api', function (Request $request) {
+            return Limit::perMinute(120)->by($request->user()?->id ?: $request->ip())
+                ->response(function () {
+                    return response()->json([
+                        'success' => false,
+                        'message' => __('api.admin_rate_limit_exceeded'),
+                        'error_code' => 'ADMIN_RATE_LIMIT_EXCEEDED',
+                        'retry_after' => 60
+                    ], 429);
+                });
+        });
+
+        // Quick practice rate limiter - 20 requests per hour
+        RateLimiter::for('quick-practice', function (Request $request) {
+            return Limit::perHour(20)->by($request->user()?->id ?: $request->ip())
+                ->response(function () {
+                    return response()->json([
+                        'success' => false,
+                        'message' => __('api.quick_practice_rate_limit_exceeded'),
+                        'error_code' => 'QUICK_PRACTICE_RATE_LIMIT_EXCEEDED',
+                        'retry_after' => 3600
+                    ], 429);
+                });
+        });
+
+        // Health check rate limiter - 30 requests per minute
+        RateLimiter::for('health-check', function (Request $request) {
+            return Limit::perMinute(30)->by($request->ip())
+                ->response(function () {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Health check rate limit exceeded',
+                        'retry_after' => 60
+                    ], 429);
+                });
+        });
+
+        // Public AI endpoints rate limiter - 10 requests per minute
+        RateLimiter::for('public-ai', function (Request $request) {
+            return Limit::perMinute(10)->by($request->ip())
+                ->response(function () {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Public API rate limit exceeded',
+                        'retry_after' => 60
+                    ], 429);
+                });
+        });
+
+        // Webhook rate limiter - 100 requests per minute
+        RateLimiter::for('webhook', function (Request $request) {
+            return Limit::perMinute(100)->by($request->ip())
+                ->response(function () {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Webhook rate limit exceeded',
+                        'retry_after' => 60
+                    ], 429);
+                });
+        });
     }
 }
