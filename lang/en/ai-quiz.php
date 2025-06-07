@@ -19,6 +19,9 @@ return [
         'created' => 'Created',
         'completed' => 'Completed',
         'pending' => 'Pending',
+        'focus_areas' => 'Focus Areas',
+        'reasoning' => 'AI Reasoning',
+        'estimated_time' => 'Estimated Time',
     ],
     
     'actions' => [

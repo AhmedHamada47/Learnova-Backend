@@ -101,6 +101,32 @@
                             </div>
                         </div>
                         
+                        @if(!empty($recommendation['focus_areas']))
+                            <div class="mt-4">
+                                <dt class="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">
+                                    {{ __('ai-quiz.labels.focus_areas') }}
+                                </dt>
+                                <dd class="flex flex-wrap gap-2">
+                                    @foreach($recommendation['focus_areas'] as $focusArea)
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                                            {{ $focusArea }}
+                                        </span>
+                                    @endforeach
+                                </dd>
+                            </div>
+                        @endif
+                        
+                        @if(!empty($recommendation['reasoning']))
+                            <div class="mt-4">
+                                <dt class="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">
+                                    {{ __('ai-quiz.labels.reasoning') }}
+                                </dt>
+                                <dd class="text-sm text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-700 rounded-md p-3">
+                                    {{ $recommendation['reasoning'] }}
+                                </dd>
+                            </div>
+                        @endif
+                        
                         <div class="mt-4 flex justify-between items-center text-sm text-gray-500 dark:text-gray-400">
                             <span>
                                 {{ __('ai-quiz.labels.created') }}: {{ \Carbon\Carbon::parse($recommendation['created_at'])->diffForHumans() }}

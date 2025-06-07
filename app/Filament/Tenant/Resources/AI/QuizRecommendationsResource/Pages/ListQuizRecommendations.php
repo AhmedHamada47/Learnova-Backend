@@ -4,6 +4,7 @@ namespace App\Filament\Tenant\Resources\AI\QuizRecommendationsResource\Pages;
 
 use App\Filament\Tenant\Resources\AI\QuizRecommendationsResource;
 use App\Models\Tenant\Education\Course;
+use App\Models\Tenant\Education\CourseIdea;
 use App\Models\Tenant\Users\User;
 use App\Enums\UserType;
 use Filament\Resources\Pages\Page;
@@ -23,10 +24,12 @@ class ListQuizRecommendations extends Page
     public Collection $quizRecommendations;
     public Collection $students;
     public Collection $courses;
+    public Collection $courseIdeas;
     
     public function mount(): void
     {
         $this->loadStudentsAndCourses();
+        $this->loadCourseIdeas();
         $this->loadQuizRecommendations();
     }
     
@@ -55,6 +58,23 @@ class ListQuizRecommendations extends Page
             
             $this->students = collect([]);
             $this->courses = collect([]);
+        }
+    }
+    
+    protected function loadCourseIdeas(): void
+    {
+        try {
+            // Load all course ideas for mapping focus areas
+            $this->courseIdeas = CourseIdea::with('course')
+                ->select('id', 'name', 'course_id')
+                ->get()
+                ->keyBy('id');
+        } catch (\Exception $e) {
+            Log::error('Failed to load course ideas for quiz recommendations', [
+                'error' => $e->getMessage()
+            ]);
+            
+            $this->courseIdeas = collect([]);
         }
     }
     
@@ -107,10 +127,39 @@ class ListQuizRecommendations extends Page
         }
     }
     
+    /**
+     * Get course idea names from focus area IDs
+     */
+    protected function getCourseIdeaNames(array $focusAreaIds): array
+    {
+        if (empty($focusAreaIds)) {
+            return [];
+        }
+        
+        $names = [];
+        foreach ($focusAreaIds as $id) {
+            // Handle both string and numeric IDs
+            $courseIdeaId = is_numeric($id) ? (int) $id : null;
+            
+            if ($courseIdeaId && $this->courseIdeas->has($courseIdeaId)) {
+                $courseIdea = $this->courseIdeas->get($courseIdeaId);
+                $names[] = $courseIdea->name;
+            } else {
+                // Fallback for non-numeric or missing IDs
+                $names[] = is_string($id) ? $id : "Topic {$id}";
+            }
+        }
+        
+        return $names;
+    }
+    
     protected function formatRecommendation(array $recommendation, $student): array
     {
         $courseId = (int) ($recommendation['course_id'] ?? 0);
         $course = $this->courses->get($courseId);
+        
+        // Resolve focus areas from IDs to names
+        $focusAreas = $this->getCourseIdeaNames($recommendation['focus_areas'] ?? []);
         
         return [
             'recommendation_id' => $recommendation['recommendation_id'] ?? 'unknown',
@@ -119,14 +168,15 @@ class ListQuizRecommendations extends Page
             'student_email' => $student->email,
             'course_id' => $courseId,
             'course_name' => $course ? $course->name : 'Unknown Course',
-            'question_count' => count($recommendation['questions'] ?? []),
+            'question_count' => $recommendation['num_questions'] ?? count($recommendation['questions'] ?? []),
             'difficulty_level' => $recommendation['difficulty_level'] ?? 'mixed',
-            'purpose' => $recommendation['purpose'] ?? 'practice',
+            'purpose' => $recommendation['primary_purpose'] ?? $recommendation['purpose'] ?? 'practice',
             'accuracy_score' => $recommendation['accuracy_score'] ?? null,
             'completed_at' => $recommendation['completed_at'] ?? null,
             'created_at' => $recommendation['created_at'] ?? now()->toISOString(),
-            'estimated_time' => $recommendation['estimated_completion_time_minutes'] ?? 0,
-            'focus_areas' => $recommendation['focus_areas'] ?? [],
+            'estimated_time' => $recommendation['estimated_completion_time'] ?? $recommendation['estimated_completion_time_minutes'] ?? 0,
+            'focus_areas' => $focusAreas,
+            'focus_areas_raw' => $recommendation['focus_areas'] ?? [],
             'reasoning' => $recommendation['recommendation_reasoning'] ?? '',
             'questions' => $recommendation['questions'] ?? []
         ];
@@ -271,6 +321,7 @@ class ListQuizRecommendations extends Page
                 ->color('gray')
                 ->action(function () {
                     $this->loadStudentsAndCourses();
+                    $this->loadCourseIdeas();
                     $this->loadQuizRecommendations();
                     
                     Notification::make()

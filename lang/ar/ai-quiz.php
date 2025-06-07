@@ -19,6 +19,9 @@ return [
         'created' => 'تم الإنشاء',
         'completed' => 'مكتمل',
         'pending' => 'في الانتظار',
+        'focus_areas' => 'مجالات التركيز',
+        'reasoning' => 'المنطق الذكي',
+        'estimated_time' => 'الوقت المقدر',
     ],
     
     'actions' => [

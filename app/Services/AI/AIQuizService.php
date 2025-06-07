@@ -76,29 +76,56 @@ class AIQuizService
     /**
      * Get all quiz recommendations for a tenant
      */
-    public function getAllRecommendations(int $tenantId, int $limit = 50, int $offset = 0): array
-    {
-        $cacheKey = "ai_quiz:all_recommendations:{$tenantId}:{$limit}:{$offset}";
+    public function getAllRecommendations(
+        int $tenantId, 
+        int $limit = 50, 
+        int $offset = 0, 
+        int $courseId = null, 
+        string $dateFrom = null, 
+        string $dateTo = null
+    ): array {
+        $cacheKey = "ai_quiz:tenant_recommendations:{$tenantId}:{$limit}:{$offset}:" . md5($courseId . $dateFrom . $dateTo);
         
-        return Cache::remember($cacheKey, $this->cacheTimeout, function () use ($tenantId, $limit, $offset) {
+        return Cache::remember($cacheKey, $this->cacheTimeout, function () use ($tenantId, $limit, $offset, $courseId, $dateFrom, $dateTo) {
             try {
-                $url = "{$this->baseUrl}/api/v1/quiz/recommendations/tenant/{$tenantId}";
+                // Updated to use the correct API endpoint
+                $url = "{$this->baseUrl}/api/v1/quiz/tenant/{$tenantId}/recommendations";
                 $params = ['limit' => $limit, 'offset' => $offset];
+                
+                // Add optional filters
+                if ($courseId) $params['course_id'] = $courseId;
+                if ($dateFrom) $params['date_from'] = $dateFrom;
+                if ($dateTo) $params['date_to'] = $dateTo;
 
                 $response = Http::timeout($this->timeout)
                     ->withHeaders(['accept-language' => app()->getLocale()])
                     ->get($url, $params);
 
                 if ($response->successful()) {
-                    return $response->json();
+                    $data = $response->json();
+                    
+                    Log::info('Successfully retrieved tenant quiz recommendations', [
+                        'tenant_id' => $tenantId,
+                        'count' => count($data['recommendations'] ?? []),
+                        'total_count' => $data['total_count'] ?? 0
+                    ]);
+                    
+                    return $data;
                 }
+
+                Log::warning('AI service returned non-successful response for tenant recommendations', [
+                    'tenant_id' => $tenantId,
+                    'status' => $response->status(),
+                    'response' => $response->body()
+                ]);
 
                 return $this->getDefaultAllRecommendationsResponse();
                 
             } catch (Exception $e) {
-                Log::error('AI service connection failed for all quiz recommendations', [
+                Log::error('AI service connection failed for tenant quiz recommendations', [
                     'error' => $e->getMessage(),
-                    'tenant_id' => $tenantId
+                    'tenant_id' => $tenantId,
+                    'url' => "{$this->baseUrl}/api/v1/quiz/tenant/{$tenantId}/recommendations"
                 ]);
 
                 return $this->getDefaultAllRecommendationsResponse();
@@ -253,6 +280,25 @@ class AIQuizService
     {
         $patterns = [
             "ai_quiz:history:{$tenantId}:{$studentId}:*",
+            "ai_quiz:stats:{$tenantId}:*",
+            "ai_quiz:tenant_recommendations:{$tenantId}:*"
+        ];
+
+        foreach ($patterns as $pattern) {
+            $keys = Cache::getRedis()->keys($pattern);
+            if (!empty($keys)) {
+                Cache::getRedis()->del($keys);
+            }
+        }
+    }
+    
+    /**
+     * Clear all recommendation cache for a tenant
+     */
+    public function clearTenantRecommendationCache(int $tenantId): void
+    {
+        $patterns = [
+            "ai_quiz:tenant_recommendations:{$tenantId}:*",
             "ai_quiz:stats:{$tenantId}:*"
         ];
 
@@ -316,9 +362,17 @@ class AIQuizService
     private function getDefaultAllRecommendationsResponse(): array
     {
         return [
+            'tenant_id' => '1',
             'recommendations' => [],
+            'pagination' => [
+                'limit' => 50,
+                'offset' => 0,
+                'total_count' => 0,
+                'has_next' => false,
+                'has_previous' => false
+            ],
+            'filters_applied' => [],
             'total_count' => 0,
-            'has_more' => false,
             'message' => 'لم يتم العثور على توصيات' // No recommendations found
         ];
     }
