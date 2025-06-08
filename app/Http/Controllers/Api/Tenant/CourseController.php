@@ -301,7 +301,7 @@ class CourseController extends Controller
      * @LRDdescription Get courses filtered by education level ID
      *
      * @param Request $request
-     * @param string|int $levelId
+     * @param mixed $levelId
      * @return JsonResponse
      */
     public function byEducationLevel(Request $request, $levelId): JsonResponse
@@ -343,17 +343,53 @@ class CourseController extends Controller
      * @LRDpriority 7
      * @LRDdescription Get detailed information about a specific course
      *
-     * @param mixed $id
+     * @param mixed $id Route parameter (string) that will be validated and converted to int
      * @return JsonResponse
      */
     public function show($id): JsonResponse
     {
-        // First check if this is a search request in disguise
-        if (!is_numeric($id) || strpos($id, 'search') !== false) {
-            return $this->search(request());
+        // Enhanced validation for the show method
+        // Laravel routes pass parameters as strings, so we accept mixed and validate
+        
+        // Check if this is obviously not a numeric ID
+        if (!is_numeric($id)) {
+            // Check if it contains search-related patterns
+            if (
+                strpos((string)$id, 'search') !== false || 
+                strpos((string)$id, 'query') !== false || 
+                strpos((string)$id, '=') !== false ||
+                preg_match('/[^\d]/', (string)$id) // Contains non-digit characters
+            ) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Invalid course ID format. Course ID must be a numeric value.',
+                    'data' => null,
+                    'debug_info' => [
+                        'received_id' => $id,
+                        'received_type' => gettype($id),
+                        'suggestion' => 'Use /api/courses/search for searching courses'
+                    ]
+                ], 400);
+            }
         }
 
-        $course = Course::find($id);
+        // Convert to integer for safe database query
+        $courseId = (int) $id;
+        
+        // Additional validation: ensure the converted ID is positive
+        if ($courseId <= 0) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Course ID must be a positive integer.',
+                'data' => null,
+                'debug_info' => [
+                    'received_id' => $id,
+                    'converted_id' => $courseId
+                ]
+            ], 400);
+        }
+
+        $course = Course::find($courseId);
 
         if (!$course) {
             return response()->json([
@@ -442,25 +478,6 @@ class CourseController extends Controller
                 // Partial match filters for text fields
                 AllowedFilter::partial('name'),
                 AllowedFilter::partial('code'),
-
-                // Custom callback filters for advanced filtering (commented out until relationships are confirmed)
-                // AllowedFilter::callback('level_name', function ($query, $value) {
-                //     $query->whereHas('educationLevel', function ($q) use ($value) {
-                //         $q->where('name', 'LIKE', "%{$value}%");
-                //     });
-                // }),
-                
-                // AllowedFilter::callback('category_name', function ($query, $value) {
-                //     $query->whereHas('educationLevel.category', function ($q) use ($value) {
-                //         $q->where('name', 'LIKE', "%{$value}%");
-                //     });
-                // }),
-                
-                // AllowedFilter::callback('department_name', function ($query, $value) {
-                //     $query->whereHas('department', function ($q) use ($value) {
-                //         $q->where('name', 'LIKE', "%{$value}%");
-                //     });
-                // }),
 
                 // Date range filters
                 AllowedFilter::scope('created_after'),

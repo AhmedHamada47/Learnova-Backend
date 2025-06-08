@@ -13,26 +13,7 @@ Route::get('/user', function (Request $request) {
     return $request->user();
 })->middleware('auth:sanctum');
 
-// Explicit route definitions for the problematic paths
-Route::get('api/courses/filter/api/courses/filter', function (Request $request) {
-    $controller = new CourseController();
-    return $controller->filter($request);
-});
-
-Route::get('api/courses/filter/api/courses/filter/api/courses/filter', function (Request $request) {
-    $controller = new CourseController();
-    return $controller->filter($request);
-});
-
-Route::get('api/courses/search/api/courses/search', function (Request $request) {
-    $controller = new CourseController();
-    return $controller->search($request);
-});
-
-Route::get('api/courses/search/api/courses/search/api/courses/search', function (Request $request) {
-    $controller = new CourseController();
-    return $controller->search($request);
-});
+// Clean API routes - removed duplicate problematic paths
 
 // For Laravel Request Docs discovery of material endpoints
 Route::get('api/materials/course/{courseId}', [MaterialController::class, 'getContent']);

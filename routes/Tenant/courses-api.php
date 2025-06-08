@@ -20,14 +20,12 @@ Route::middleware([
     InitializeTenancyByDomain::class,
     PreventAccessFromCentralDomains::class,
 ])->prefix('courses')->group(function () {
-    // Search courses - MOVED TO THE TOP TO ENSURE HIGHER PRIORITY
-    Route::get('/search/{any?}', [CourseController::class, 'search'])->where('any', '.*');
+    // Search courses - HIGHEST PRIORITY with stricter routing
+    Route::get('/search', [CourseController::class, 'search']);
+    Route::get('/search/{searchTerm}', [CourseController::class, 'search'])->where('searchTerm', '[^/]+');
     
     // Advanced filtering route
     Route::get('/filter', [CourseController::class, 'filter']);
-    
-    // List all courses (with filters and pagination)
-    Route::get('/', [CourseController::class, 'index']);
     
     // Get featured courses
     Route::get('/featured', [CourseController::class, 'featured']);
@@ -42,8 +40,11 @@ Route::middleware([
     Route::get('/education-categories', [CourseController::class, 'educationCategories']);
     
     // Get courses by education level
-    Route::get('/by-level/{levelId}', [CourseController::class, 'byEducationLevel']);
+    Route::get('/by-level/{levelId}', [CourseController::class, 'byEducationLevel'])->where('levelId', '[0-9]+');
     
-    // Get course details - this should be last as it's a catch-all
+    // List all courses (with filters and pagination)
+    Route::get('/', [CourseController::class, 'index']);
+    
+    // Get course details - LAST with strict numeric constraint
     Route::get('/{id}', [CourseController::class, 'show'])->where('id', '[0-9]+');
 });
