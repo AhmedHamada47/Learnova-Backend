@@ -27,7 +27,7 @@ class Neo4jClient:
 
     def initialize_driver(self):
         """Initialize Neo4j driver with retry logic"""
-        max_retries = 5
+        max_retries = 10  # Increased from 5
         retry_delay = 5
 
         for attempt in range(max_retries):
@@ -43,9 +43,13 @@ class Neo4jClient:
 
                 # Verify connection
                 with self.driver.session() as session:
-                    session.run("RETURN 1")
+                    result = session.run("RETURN 1 as test")
+                    test_result = result.single()
+                    if test_result is None or test_result['test'] != 1:
+                        raise Exception("Neo4j connection test failed")
 
-                logger.info("Neo4j driver initialized successfully")
+                logger.info(f"Neo4j driver initialized successfully on attempt {attempt + 1}")
+                logger.info(f"Connected to Neo4j at {settings.neo4j.uri} with database '{settings.neo4j.database}'")
 
                 # Initialize async driver
                 self.async_driver = AsyncGraphDatabase.driver(
@@ -58,19 +62,25 @@ class Neo4jClient:
 
                 return
 
-            except ServiceUnavailable:
-                logger.error(f"Neo4j service unavailable. Attempt {attempt + 1}/{max_retries}")
+            except ServiceUnavailable as e:
+                logger.error(f"Neo4j service unavailable on attempt {attempt + 1}/{max_retries}: {str(e)}")
                 if attempt < max_retries - 1:
+                    logger.info(f"Retrying in {retry_delay} seconds...")
                     time.sleep(retry_delay)
                 else:
-                    raise
+                    logger.error(f"Failed to connect to Neo4j at {settings.neo4j.uri} after {max_retries} attempts")
+                    logger.error("Please check if Neo4j service is running and accessible")
+                    raise Exception(f"Neo4j connection failed after {max_retries} attempts: {str(e)}")
 
             except Exception as e:
-                logger.error(f"Failed to initialize Neo4j driver: {str(e)}")
+                logger.error(f"Failed to initialize Neo4j driver on attempt {attempt + 1}/{max_retries}: {str(e)}")
+                logger.error(f"Connection details - URI: {settings.neo4j.uri}, Username: {settings.neo4j.username}, Database: {settings.neo4j.database}")
                 if attempt < max_retries - 1:
+                    logger.info(f"Retrying in {retry_delay} seconds...")
                     time.sleep(retry_delay)
                 else:
-                    raise
+                    logger.error(f"All Neo4j connection attempts failed. Last error: {str(e)}")
+                    raise Exception(f"Neo4j initialization failed after {max_retries} attempts: {str(e)}")
 
     def _ensure_constraints(self):
         """Create unique constraints for deduplication"""

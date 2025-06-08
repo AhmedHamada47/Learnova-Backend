@@ -63,4 +63,16 @@ return [
     
     // Page title
     'manage_exam_items_for' => 'Manage Exam Items for: :exam',
+    
+    // API messages for get_questions endpoint
+    'api' => [
+        'exam' => [
+            'unauthorized' => 'You are not authorized to take this exam',
+            'not_available' => 'This exam is not available for taking at this time',
+            'questions_retrieved' => 'Exam questions retrieved successfully',
+            'questions_error' => 'An error occurred while retrieving exam questions',
+            'session_created' => 'Exam session created successfully',
+            'session_error' => 'Failed to create exam session',
+        ],
+    ],
 ];

@@ -188,6 +188,141 @@ class RecommendationStorage:
             logger.error(f"Error getting course recommendations: {str(e)}")
             return []
     
+    def get_tenant_recommendations(self, tenant_id: str, limit: int = 50, 
+                                  offset: int = 0, course_id: Optional[str] = None,
+                                  date_from: Optional[str] = None, 
+                                  date_to: Optional[str] = None) -> Dict[str, Any]:
+        """
+        Get all recommendations for a specific tenant with pagination and filtering
+        
+        Args:
+            tenant_id: Tenant ID
+            limit: Maximum number of recommendations to return (1-100)
+            offset: Number of recommendations to skip for pagination
+            course_id: Optional course ID to filter by
+            date_from: Optional start date filter (ISO format)
+            date_to: Optional end date filter (ISO format)
+            
+        Returns:
+            Dictionary containing recommendations list and pagination metadata
+        """
+        try:
+            with self.neo4j_client.driver.session() as session:
+                # Build query with optional filters
+                base_query = "MATCH (r:QuizRecommendation {tenant_id: $tenant_id})"
+                where_conditions = []
+                params = {'tenant_id': tenant_id, 'limit': limit, 'offset': offset}
+                
+                # Add course filter if provided
+                if course_id:
+                    where_conditions.append("r.course_id = $course_id")
+                    params['course_id'] = course_id
+                
+                # Add date filters if provided
+                if date_from:
+                    where_conditions.append("r.created_at >= $date_from")
+                    params['date_from'] = date_from
+                
+                if date_to:
+                    where_conditions.append("r.created_at <= $date_to")
+                    params['date_to'] = date_to
+                
+                # Construct complete query
+                if where_conditions:
+                    query = f"{base_query} WHERE {' AND '.join(where_conditions)}"
+                else:
+                    query = base_query
+                
+                # First get total count for pagination metadata
+                count_query = f"{query} RETURN count(r) as total_count"
+                count_result = session.run(count_query, params)
+                total_count = count_result.single()['total_count']
+                
+                # Get paginated recommendations
+                data_query = f"""{query}
+                RETURN r.id as recommendation_id, r.student_id as student_id,
+                       r.course_id as course_id, r.created_at as created_at, 
+                       r.data as data
+                ORDER BY r.created_at DESC
+                SKIP $offset
+                LIMIT $limit
+                """
+                
+                result = session.run(data_query, params)
+                
+                recommendations = []
+                for record in result:
+                    try:
+                        data = json.loads(record['data'])
+                        
+                        # Calculate estimated completion time
+                        num_questions = len(data.get('questions', []))
+                        estimated_time = data.get('estimated_completion_time_minutes', num_questions * 2)
+                        
+                        recommendations.append({
+                            'recommendation_id': record['recommendation_id'],
+                            'student_id': record['student_id'],
+                            'course_id': record['course_id'],
+                            'created_at': record['created_at'],
+                            'num_questions': num_questions,
+                            'primary_purpose': data.get('objectives', {}).get('primary_purpose', 'unknown'),
+                            'estimated_completion_time': estimated_time,
+                            'focus_areas': data.get('focus_areas', []),
+                            'difficulty_level': data.get('difficulty_level', 'medium')
+                        })
+                    except json.JSONDecodeError as e:
+                        logger.error(f"Error parsing recommendation data: {e}")
+                        continue
+                
+                # Build pagination metadata
+                pagination = {
+                    'limit': limit,
+                    'offset': offset,
+                    'total_count': total_count,
+                    'has_next': (offset + limit) < total_count,
+                    'has_previous': offset > 0,
+                    'next_offset': offset + limit if (offset + limit) < total_count else None,
+                    'previous_offset': max(0, offset - limit) if offset > 0 else None
+                }
+                
+                # Build filters applied metadata
+                filters_applied = {
+                    'tenant_id': tenant_id,
+                    'course_id': course_id,
+                    'date_from': date_from,
+                    'date_to': date_to
+                }
+                
+                return {
+                    'recommendations': recommendations,
+                    'pagination': pagination,
+                    'filters_applied': filters_applied,
+                    'total_count': total_count
+                }
+                
+        except Exception as e:
+            logger.error(f"Error getting tenant recommendations: {str(e)}")
+            return {
+                'recommendations': [],
+                'pagination': {
+                    'limit': limit,
+                    'offset': offset,
+                    'total_count': 0,
+                    'has_next': False,
+                    'has_previous': False,
+                    'next_offset': None,
+                    'previous_offset': None
+                },
+                'filters_applied': {
+                    'tenant_id': tenant_id,
+                    'course_id': course_id,
+                    'date_from': date_from,
+                    'date_to': date_to
+                },
+                'total_count': 0,
+                'error': str(e)
+            }
+    
     def delete_recommendation(self, recommendation_id: str) -> bool:
         """
         Delete a stored recommendation
