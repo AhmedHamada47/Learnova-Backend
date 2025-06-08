@@ -116,43 +116,23 @@ class OnlineExamController extends Controller
             $exams = $query->orderBy('start_at', 'asc')
                           ->paginate($perPage, ['*'], 'page', $page);
 
-            // Transform the data
+            // Transform the data - simplified version with only required fields
             $transformedExams = $exams->getCollection()->map(function ($exam) {
-                $status = $this->examProgressService->getExamStatus($exam);
-                $actionPreferences = $this->examProgressService->getActionPreferences();
-                $actionPreference = $actionPreferences[$status] ?? $actionPreferences['none'];
-
                 return [
-                    'id' => $exam->id,
                     'name' => $exam->name,
                     'description' => $exam->description,
                     'question_number' => $exam->question_number,
-                    'duration_in_seconds' => $exam->duration_in_seconds,
                     'duration_formatted' => $this->formatDuration($exam->duration_in_seconds),
                     'allowed_chances' => $exam->allowed_chances,
-                    'min_percentage' => $exam->min_percentage,
-                    'start_at' => $exam->start_at?->format('Y-m-d H:i:s'),
-                    'end_at' => $exam->end_at?->format('Y-m-d H:i:s'),
-                    'start_at_formatted' => $exam->start_at?->format('M d, Y \a\t H:i'),
-                    'end_at_formatted' => $exam->end_at?->format('M d, Y \a\t H:i'),
                     'course' => [
-                        'id' => $exam->course->id,
                         'name' => $exam->course->name,
-                        'code' => $exam->course->code,
                     ],
                     'education_level' => [
-                        'id' => $exam->educationLevel->id,
                         'name' => $exam->educationLevel->name,
                     ],
                     'exam_category' => [
-                        'id' => $exam->examCategory->id,
                         'name' => $exam->examCategory->name,
                     ],
-                    'status' => $status,
-                    'status_info' => $actionPreference,
-                    'can_take_exam' => $this->canStudentTakeExam($exam, $status),
-                    'time_until_start' => $this->getTimeUntilStart($exam),
-                    'time_until_end' => $this->getTimeUntilEnd($exam),
                 ];
             });
 
@@ -1047,32 +1027,19 @@ class OnlineExamController extends Controller
                 'exam_name' => $exam->name,
                 'exam_type' => 'online',
                 'course' => [
-                    'id' => $exam->course->id,
                     'name' => $exam->course->name,
-                    'code' => $exam->course->code,
                 ],
                 'education_level' => [
-                    'id' => $exam->educationLevel->id,
                     'name' => $exam->educationLevel->name,
                 ],
                 'exam_category' => [
-                    'id' => $exam->examCategory->id,
                     'name' => $exam->examCategory->name,
                 ],
                 'semester' => [
-                    'id' => $passedExam->semester->id,
                     'name' => $passedExam->semester->name,
                 ],
-                'student_percentage' => round($passedExam->student_percentage, 2),
-                'min_percentage' => $exam->min_percentage,
+                'student_percentage' => round($passedExam->student_percentage, 0),
                 'status' => $isPassed ? 'passed' : 'failed',
-                'is_passed' => $isPassed,
-                'attempt_number' => $passedExam->current_student_chance,
-                'total_attempts' => $passedExam->student_total_chance,
-                'completed_at' => $passedExam->end_at?->format('Y-m-d H:i:s'),
-                'completed_at_formatted' => $passedExam->end_at?->format('M d, Y \a\t H:i'),
-                'duration_taken' => $this->calculateExamDuration($passedExam),
-                'can_view_answers' => $this->canViewAnswers($exam, $passedExam),
             ];
         });
     }
@@ -1122,27 +1089,19 @@ class OnlineExamController extends Controller
                 'exam_name' => $exam->name,
                 'exam_type' => 'offline',
                 'course' => [
-                    'id' => $exam->course->id,
                     'name' => $exam->course->name,
-                    'code' => $exam->course->code,
                 ],
                 'education_level' => [
-                    'id' => $exam->educationLevel->id,
                     'name' => $exam->educationLevel->name,
                 ],
                 'exam_category' => [
-                    'id' => $exam->examCategory->id,
                     'name' => $exam->examCategory->name,
                 ],
-                'student_percentage' => round($percentage, 2),
-                'min_percentage' => $exam->min_percentage ?? 50,
+                'semester' => [
+                    'name' => 'N/A', // Offline exams might not have semester info
+                ],
+                'student_percentage' => round($percentage, 0),
                 'status' => $isPassed ? 'passed' : 'failed',
-                'is_passed' => $isPassed,
-                'student_awarded_mark' => $answer->student_awarded_mark,
-                'total_marks' => $totalMarks,
-                'completed_at' => $answer->created_at?->format('Y-m-d H:i:s'),
-                'completed_at_formatted' => $answer->created_at?->format('M d, Y \a\t H:i'),
-                'can_view_answers' => false, // Offline exams typically don't show detailed answers
             ];
         });
     }
