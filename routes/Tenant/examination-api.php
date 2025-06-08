@@ -1,9 +1,19 @@
 <?php
 
 use App\Http\Controllers\Api\Tenant\Examination\OnlineExamController;
+use App\Models\Tenant\Examination\OnlineExamStudentAnswer;
 use Illuminate\Support\Facades\Route;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
 use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
+
+// Configure route model bindings
+Route::bind('studentAnswer', function ($value) {
+    return OnlineExamStudentAnswer::with([
+        'question.choices',
+        'question.courseIdea:id,name',
+        'onlinePassedExam.onlineExam'
+    ])->findOrFail($value);
+});
 
 Route::middleware([
     'api',
@@ -37,5 +47,9 @@ Route::middleware([
 
         // Get questions for an online exam
         Route::post('online-exams/{exam}/questions', [OnlineExamController::class, 'getQuestions']);
+
+        // Submit answer for a specific student answer
+        Route::post('submit-answer/{studentAnswer}', [OnlineExamController::class, 'submitAnswer'])
+            ->where('studentAnswer', '[0-9]+');
     });
 });

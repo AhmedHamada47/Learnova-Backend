@@ -2,8 +2,10 @@
 
 namespace App\Providers;
 
+use App\Models\Tenant\Examination\OnlineExamStudentAnswer;
 use App\Policies\ExamCategoryPolicy;
 use App\Policies\OnlineExamPolicy;
+use App\Policies\StudentExamPolicy;
 use App\Services\Tenant\CDC\CdcConnectorService;
 use BezhanSalleh\FilamentLanguageSwitch\LanguageSwitch;
 use Illuminate\Contracts\Console\Kernel;
@@ -37,6 +39,7 @@ class AppServiceProvider extends ServiceProvider
         }
         Gate::Policy("ExamCategory", ExamCategoryPolicy::class);
         Gate::Policy("OnlineExam", OnlineExamPolicy::class);
+        Gate::policy(OnlineExamStudentAnswer::class, StudentExamPolicy::class);
 
         LanguageSwitch::configureUsing(function (LanguageSwitch $switch) {
             $switch

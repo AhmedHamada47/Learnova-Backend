@@ -290,4 +290,69 @@ class StudentExamPolicy
 
         return true;
     }
+
+    /**
+     * Determine whether the user can submit an answer for a specific student answer.
+     *
+     * @param User $user
+     * @param \App\Models\Tenant\Examination\OnlineExamStudentAnswer $studentAnswer
+     * @return bool
+     */
+    public function submitAnswer(User $user, $studentAnswer): bool
+    {
+//        // User must own this student answer
+        if ($studentAnswer->user_id !== $user->id) {
+            return false;
+        }
+
+        // Only students can submit answers
+//        if ($user->type !== UserType::STUDENT->value) {
+//            return false;
+//        }
+
+        // Answer must not be already submitted
+//        if ($studentAnswer->answer !== null) {
+//            return false;
+//        }
+
+        // Get the associated exam session
+        $passedExam = $studentAnswer->onlinePassedExam;
+        if (!$passedExam) {
+            return false;
+        }
+
+        // Exam session must not be finished
+        if ($passedExam->is_finished) {
+            return false;
+        }
+
+        // Get the exam
+        $exam = $passedExam->onlineExam;
+        if (!$exam) {
+            return false;
+        }
+
+        // Exam must be published
+        if (!$exam->is_published) {
+            return false;
+        }
+
+        // Check time restrictions
+        $now = now();
+
+        // If exam has end time and it has already ended
+        if ($exam->end_at && $now->gt($exam->end_at)) {
+            return false;
+        }
+
+        // Check if exam session has exceeded duration
+        if ($exam->duration_in_seconds > 0) {
+            $timePassed = $now->diffInSeconds($passedExam->start_at);
+            if ($timePassed >= $exam->duration_in_seconds) {
+                return false;
+            }
+        }
+
+        return true;
+    }
 }
