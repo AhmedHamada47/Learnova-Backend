@@ -6,6 +6,8 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Exception;
+use App\Models\Tenant\Education\Course;
+use App\Models\Tenant\Education\CourseIdea;
 
 class AIWeaknessService
 {
@@ -15,9 +17,149 @@ class AIWeaknessService
 
     public function __construct()
     {
-        $this->baseUrl = config('services.ai_student_insights.url', 'http://localhost:8001');
-        $this->timeout = config('services.ai_student_insights.timeout', 10);
-        $this->cacheTimeout = config('services.ai_student_insights.cache_timeout', 300); // 5 minutes
+        $this->baseUrl = config('services.ai_student_insights.url', env('AI_STUDENT_INSIGHTS', 'http://localhost:8001'));
+        $this->timeout = config('services.ai_student_insights.timeout', env('AI_API_TIMEOUT', 10));
+        $this->cacheTimeout = config('services.ai_student_insights.cache_timeout', env('AI_CACHE_TIMEOUT', 300)); // 5 minutes
+    }
+
+    /**
+     * Get student-specific weakness analysis with entity names resolved
+     * 
+     * @param int $tenantId Tenant ID
+     * @param int $studentId Student ID
+     * @return array Student weakness analysis data with resolved entity names
+     */
+    public function getStudentWeaknessesWithNames(int $tenantId, int $studentId): array
+    {
+        try {
+            // Get raw data from AI service
+            $weaknessData = $this->getStudentWeaknesses($tenantId, $studentId);
+            
+            if (empty($weaknessData) || empty($weaknessData['weaknesses'])) {
+                return $weaknessData;
+            }
+            
+            // Extract course idea IDs from weaknesses
+            $courseIdeaIds = [];
+            foreach ($weaknessData['weaknesses'] as $weakness) {
+                if (isset($weakness['course_idea_id']) && is_numeric($weakness['course_idea_id'])) {
+                    $courseIdeaIds[] = $weakness['course_idea_id'];
+                }
+                // Also check for array of course ideas
+                if (isset($weakness['course_ideas']) && is_array($weakness['course_ideas'])) {
+                    foreach ($weakness['course_ideas'] as $ideaId) {
+                        if (is_numeric($ideaId)) {
+                            $courseIdeaIds[] = $ideaId;
+                        }
+                    }
+                }
+            }
+            
+            // Remove duplicates
+            $courseIdeaIds = array_unique($courseIdeaIds);
+            
+            // Bulk resolve course idea IDs to names
+            $courseIdeaNames = [];
+            if (!empty($courseIdeaIds)) {
+                $courseIdeaNames = CourseIdea::whereIn('id', $courseIdeaIds)
+                    ->pluck('name', 'id')
+                    ->toArray();
+            }
+            
+            // Replace IDs with names in response
+            foreach ($weaknessData['weaknesses'] as &$weakness) {
+                // Replace single course_idea_id
+                if (isset($weakness['course_idea_id']) && isset($courseIdeaNames[$weakness['course_idea_id']])) {
+                    $weakness['course_idea_name'] = $courseIdeaNames[$weakness['course_idea_id']];
+                }
+                
+                // Replace array of course_ideas
+                if (isset($weakness['course_ideas']) && is_array($weakness['course_ideas'])) {
+                    $weakness['course_idea_names'] = [];
+                    foreach ($weakness['course_ideas'] as $ideaId) {
+                        if (isset($courseIdeaNames[$ideaId])) {
+                            $weakness['course_idea_names'][] = $courseIdeaNames[$ideaId];
+                        }
+                    }
+                }
+                
+                // Replace area if it's an ID
+                if (isset($weakness['area']) && is_numeric($weakness['area']) && isset($courseIdeaNames[$weakness['area']])) {
+                    $weakness['area'] = $courseIdeaNames[$weakness['area']];
+                }
+            }
+            
+            Log::info('Student weakness data retrieved with entity resolution', [
+                'tenant_id' => $tenantId,
+                'student_id' => $studentId,
+                'weaknesses_count' => count($weaknessData['weaknesses']),
+                'resolved_entities' => count($courseIdeaNames)
+            ]);
+            
+            return $weaknessData;
+            
+        } catch (Exception $e) {
+            Log::error('Error retrieving student weakness data with names', [
+                'error' => $e->getMessage(),
+                'tenant_id' => $tenantId,
+                'student_id' => $studentId
+            ]);
+            
+            // Fallback to original method
+            return $this->getStudentWeaknesses($tenantId, $studentId);
+        }
+    }
+
+    /**
+     * Get student-specific weakness analysis
+     * 
+     * @param int $tenantId Tenant ID
+     * @param int $studentId Student ID
+     * @return array Student weakness analysis data
+     */
+    public function getStudentWeaknesses(int $tenantId, int $studentId): array
+    {
+        $cacheKey = "ai_weakness:student:{$tenantId}:{$studentId}";
+        
+        return Cache::remember($cacheKey, $this->cacheTimeout, function () use ($tenantId, $studentId) {
+            try {
+                $url = "{$this->baseUrl}/api/v1/weakness/student/{$tenantId}/{$studentId}";
+
+                $response = Http::timeout($this->timeout)
+                    ->withHeaders(['accept-language' => app()->getLocale()])
+                    ->get($url);
+
+                if ($response->successful()) {
+                    $result = $response->json();
+                    
+                    Log::debug('Student weakness data retrieved successfully', [
+                        'tenant_id' => $tenantId,
+                        'student_id' => $studentId,
+                        'weaknesses_count' => count($result['weaknesses'] ?? [])
+                    ]);
+                    
+                    return $result;
+                }
+
+                Log::warning('AI API failed for student weakness data', [
+                    'status' => $response->status(),
+                    'response' => $response->body(),
+                    'tenant_id' => $tenantId,
+                    'student_id' => $studentId
+                ]);
+
+                return $this->getDefaultStudentWeaknessResponse($studentId);
+                
+            } catch (Exception $e) {
+                Log::error('AI service connection failed for student weakness data', [
+                    'error' => $e->getMessage(),
+                    'tenant_id' => $tenantId,
+                    'student_id' => $studentId
+                ]);
+
+                return $this->getDefaultStudentWeaknessResponse($studentId);
+            }
+        });
     }
 
     /**
@@ -138,167 +280,6 @@ class AIWeaknessService
     }
 
     /**
-     * Get student-specific weakness analysis
-     * 
-     * @param int $tenantId Tenant ID
-     * @param int $studentId Student ID
-     * @return array Student weakness analysis data
-     */
-    public function getStudentWeaknesses(int $tenantId, int $studentId): array
-    {
-        $cacheKey = "ai_weakness:student:{$tenantId}:{$studentId}";
-        
-        return Cache::remember($cacheKey, $this->cacheTimeout, function () use ($tenantId, $studentId) {
-            try {
-                $url = "{$this->baseUrl}/api/v1/weakness/student/{$tenantId}/{$studentId}";
-
-                $response = Http::timeout($this->timeout)
-                    ->withHeaders(['accept-language' => app()->getLocale()])
-                    ->get($url);
-
-                if ($response->successful()) {
-                    $result = $response->json();
-                    
-                    Log::debug('Student weakness data retrieved successfully', [
-                        'tenant_id' => $tenantId,
-                        'student_id' => $studentId,
-                        'weaknesses_count' => count($result['weaknesses'] ?? [])
-                    ]);
-                    
-                    return $result;
-                }
-
-                Log::warning('AI API failed for student weakness data', [
-                    'status' => $response->status(),
-                    'response' => $response->body(),
-                    'tenant_id' => $tenantId,
-                    'student_id' => $studentId
-                ]);
-
-                return $this->getDefaultStudentWeaknessResponse($studentId);
-                
-            } catch (Exception $e) {
-                Log::error('AI service connection failed for student weakness data', [
-                    'error' => $e->getMessage(),
-                    'tenant_id' => $tenantId,
-                    'student_id' => $studentId
-                ]);
-
-                return $this->getDefaultStudentWeaknessResponse($studentId);
-            }
-        });
-    }
-
-    /**
-     * Get weakness patterns by severity level
-     * 
-     * @param int $tenantId Tenant ID
-     * @param int $severity Severity level (1-10)
-     * @return array Patterns filtered by severity
-     */
-    public function getPatternsBySeverity(int $tenantId, int $severity): array
-    {
-        return $this->getPatterns($tenantId, $severity);
-    }
-
-    /**
-     * Get critical weakness patterns (severity >= 7)
-     * 
-     * @param int $tenantId Tenant ID
-     * @return array Critical weakness patterns
-     */
-    public function getCriticalPatterns(int $tenantId): array
-    {
-        return $this->getPatterns($tenantId, 7, 20);
-    }
-
-    /**
-     * Get weakness patterns for a specific course
-     * 
-     * @param int $tenantId Tenant ID
-     * @param int $courseId Course ID
-     * @return array Course-specific weakness patterns
-     */
-    public function getCourseWeaknessPatterns(int $tenantId, int $courseId): array
-    {
-        $cacheKey = "ai_weakness:course_patterns:{$tenantId}:{$courseId}";
-        
-        return Cache::remember($cacheKey, $this->cacheTimeout, function () use ($tenantId, $courseId) {
-            // Get all patterns and filter by course-related weaknesses
-            $allPatterns = $this->getPatterns($tenantId, null, 50);
-            
-            // Filter patterns that contain course-related weaknesses
-            $coursePatterns = array_filter($allPatterns, function ($pattern) use ($courseId) {
-                // This would need to be enhanced based on actual API response structure
-                // For now, return all patterns as we don't have course filtering in the API
-                return true;
-            });
-            
-            return array_values($coursePatterns);
-        });
-    }
-
-    /**
-     * Get weakness statistics for tenant
-     * 
-     * @param int $tenantId Tenant ID
-     * @return array Weakness statistics summary
-     */
-    public function getWeaknessStatistics(int $tenantId): array
-    {
-        $cacheKey = "ai_weakness:stats:{$tenantId}";
-        
-        return Cache::remember($cacheKey, $this->cacheTimeout, function () use ($tenantId) {
-            $patterns = $this->getPatterns($tenantId, null, 100);
-            
-            $stats = [
-                'total_patterns' => count($patterns),
-                'critical_patterns' => 0,
-                'moderate_patterns' => 0,
-                'low_patterns' => 0,
-                'total_students_affected' => 0,
-                'most_common_weaknesses' => [],
-                'severity_distribution' => [
-                    'critical' => 0,
-                    'moderate' => 0,
-                    'low' => 0
-                ]
-            ];
-            
-            foreach ($patterns as $pattern) {
-                $severity = $pattern['severity'] ?? 1;
-                $studentCount = $pattern['student_count'] ?? 0;
-                
-                $stats['total_students_affected'] += $studentCount;
-                
-                if ($severity >= 7) {
-                    $stats['critical_patterns']++;
-                    $stats['severity_distribution']['critical']++;
-                } elseif ($severity >= 4) {
-                    $stats['moderate_patterns']++;
-                    $stats['severity_distribution']['moderate']++;
-                } else {
-                    $stats['low_patterns']++;
-                    $stats['severity_distribution']['low']++;
-                }
-                
-                // Collect common weaknesses
-                $weakCourseIdeas = $pattern['weak_course_ideas'] ?? [];
-                foreach ($weakCourseIdeas as $weakness) {
-                    if (!in_array($weakness, $stats['most_common_weaknesses'])) {
-                        $stats['most_common_weaknesses'][] = $weakness;
-                    }
-                }
-            }
-            
-            // Limit most common weaknesses to top 10
-            $stats['most_common_weaknesses'] = array_slice($stats['most_common_weaknesses'], 0, 10);
-            
-            return $stats;
-        });
-    }
-
-    /**
      * Clear weakness patterns cache for tenant
      * 
      * @param int $tenantId Tenant ID
@@ -343,24 +324,6 @@ class AIWeaknessService
             'tenant_id' => $tenantId,
             'student_id' => $studentId
         ]);
-    }
-
-    /**
-     * Validate tenant access
-     * 
-     * @param int $tenantId Tenant ID
-     * @return bool True if tenant has valid access
-     */
-    public function validateTenantAccess(int $tenantId): bool
-    {
-        // Add tenant validation logic here
-        // For now, basic validation that tenant ID is positive
-        if ($tenantId <= 0) {
-            Log::warning('Invalid tenant ID provided', ['tenant_id' => $tenantId]);
-            return false;
-        }
-        
-        return true;
     }
 
     /**
