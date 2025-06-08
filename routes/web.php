@@ -28,7 +28,7 @@ Route::get('language/{locale}', function ($locale) {
 
 // Alias route for compatibility with different naming
 Route::get('language-switch/{locale}', function ($locale) {
-    return redirect()->route('locale.switch', ['locale' => $locale]);
+//     return redirect()->route('locale.switch', ['locale' => $locale]); // Commented out duplicate route
 })->name('language.switch');
 
 // Simple route for Filament compatibility

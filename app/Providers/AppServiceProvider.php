@@ -40,15 +40,17 @@ class AppServiceProvider extends ServiceProvider
 
         LanguageSwitch::configureUsing(function (LanguageSwitch $switch) {
             $switch
-                ->locales(['ar','en']) // Define supported locales
-                ->labels([ // Define custom labels for locales
-                    'ar' => 'عربي',
+                ->locales(['en', 'ar'])
+                ->labels([
                     'en' => 'English',
+                    'ar' => 'العربية',
                 ])
-                ->visible(insidePanels: true, outsidePanels: false) // Make visible inside panels only
-                ->circular(false) // Make the switch rectangular
-                ->displayLocale('en') // Display locale names in English
-                ->renderHook('panels::global-search.after'); // Position after global search
+                ->flags([
+                    'en' => asset('images/flags/us.svg'),
+                    'ar' => asset('images/flags/sa.svg'),
+                ])
+                ->circular()
+                ->visible(fn() => true);
         });
 
         // Configure custom rate limiters for AI API endpoints

@@ -582,6 +582,107 @@ class OnlineExamController extends Controller
     }
 
     /**
+     * Get exam questions for a specific exam.
+     * Only available to students registered for the course.
+     *
+     * @param Request $request
+     * @param int $examId
+     * @return JsonResponse
+     */
+    public function getQuestions(Request $request, int $examId): JsonResponse
+    {
+        try {
+            $student = $request->user();
+            if (!$student) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'User not authenticated'
+                ], 401);
+            }
+
+            // Find the exam
+            $exam = OnlineExam::with(['course:id,name,code'])->findOrFail($examId);
+
+            // Check if student is registered for this course
+            $isRegistered = StudentCourseEnrollment::where('user_id', $student->id)
+                ->where('course_id', $exam->course_id)
+                ->where('status', 'active')
+                ->exists();
+
+            if (!$isRegistered) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'You are not registered for this course.',
+                ], 403);
+            }
+
+            // Check if exam is available (published and within time window)
+            $status = $this->examProgressService->getExamStatus($exam);
+            if (!$this->canStudentTakeExam($exam, $status)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'This exam is not currently available.',
+                    'exam_status' => $status,
+                ], 403);
+            }
+
+            // Get exam questions with choices
+            $questions = \App\Models\Tenant\Examination\OnlineExamQuestion::with([
+                'question:id,name,text,type,explanation_text',
+                'question.choices:id,question_id,text'
+            ])
+            ->where('online_exam_id', $examId)
+            ->orderBy('question_order')
+            ->get();
+
+            // Transform questions data (hide correct answers during exam)
+            $transformedQuestions = $questions->map(function ($examQuestion, $index) {
+                $question = $examQuestion->question;
+                
+                return [
+                    'id' => $question->id,
+                    'question_number' => $index + 1,
+                    'question_order' => $examQuestion->question_order,
+                    'name' => $question->name,
+                    'text' => $question->text,
+                    'type' => $question->type,
+                    'question_mark' => $examQuestion->question_mark,
+                    'choices' => $question->choices ? $question->choices->map(function ($choice) {
+                        return [
+                            'id' => $choice->id,
+                            'text' => $choice->text,
+                            // Don't reveal correct answers during exam
+                        ];
+                    }) : [],
+                ];
+            });
+
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'exam' => [
+                        'id' => $exam->id,
+                        'name' => $exam->name,
+                        'description' => $exam->description,
+                        'duration_in_seconds' => $exam->duration_in_seconds,
+                        'duration_formatted' => $this->formatDuration($exam->duration_in_seconds),
+                        'question_number' => $exam->question_number,
+                        'total_marks' => $questions->sum('question_mark'),
+                    ],
+                    'questions' => $transformedQuestions,
+                    'total_questions' => $questions->count(),
+                ]
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Error retrieving exam questions: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
      * Get student answers for a specific exam attempt.
      *
      * @param Request $request

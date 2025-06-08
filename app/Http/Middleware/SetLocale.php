@@ -1,4 +1,6 @@
 <?php
+    // Note: This middleware should be tenancy-aware
+    // Consider checking tenant context for locale preferences
 
 namespace App\Http\Middleware;
 
