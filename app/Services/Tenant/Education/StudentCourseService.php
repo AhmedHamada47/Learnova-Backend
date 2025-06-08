@@ -3,7 +3,7 @@
 namespace App\Services\Tenant\Education;
 
 use App\Models\Tenant\Education\Course;
-use App\Models\Tenant\Education\TeacherCourse;
+use App\Models\Tenant\Education\StudentCourseEnrollment;
 use App\Models\Tenant\Education\EducationSemester;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -116,7 +116,7 @@ class StudentCourseService
     {
         $passedCourseIds = $this->getPassedCourseIds($student);
 
-        $registrations = TeacherCourse::where('user_id', $student->id)
+        $registrations = StudentCourseEnrollment::where('user_id', $student->id)
             ->with(['course', 'semester'])
             ->orderBy('created_at', 'desc')
             ->paginate($perPage);
@@ -304,9 +304,10 @@ class StudentCourseService
      */
     private function checkExistingEnrollments(int $studentId, array $courseIds, int $semesterId): void
     {
-        $existingEnrollments = TeacherCourse::where('user_id', $studentId)
+        $existingEnrollments = StudentCourseEnrollment::where('user_id', $studentId)
             ->where('semester_id', $semesterId)
             ->whereIn('course_id', $courseIds)
+            ->where('status', 'active')
             ->pluck('course_id')
             ->toArray();
 
@@ -377,10 +378,12 @@ class StudentCourseService
         try {
             $newEnrollments = [];
             foreach ($courseIds as $courseId) {
-                $enrollment = TeacherCourse::create([
+                $enrollment = StudentCourseEnrollment::create([
                     'user_id' => $studentId,
                     'course_id' => $courseId,
                     'semester_id' => $semesterId,
+                    'status' => 'active',
+                    'enrollment_date' => now()->toDateString(),
                 ]);
 
                 $newEnrollments[] = $enrollment;
@@ -445,8 +448,9 @@ class StudentCourseService
      */
     private function getStudentRegisteredCourseIds(int $studentId, int $semesterId): array
     {
-        return TeacherCourse::where('user_id', $studentId)
+        return StudentCourseEnrollment::where('user_id', $studentId)
             ->where('semester_id', $semesterId)
+            ->where('status', 'active')
             ->pluck('course_id')
             ->toArray();
     }

@@ -20,6 +20,7 @@ class TenantDatabaseSeeder extends Seeder
             \Database\Seeders\tenant\CourseIdeaSeeder::class,
             \Database\Seeders\tenant\CourseMaterialSeeder::class,
             \Database\Seeders\tenant\TeacherCourseSeeder::class,
+            \Database\Seeders\tenant\StudentCourseEnrollmentSeeder::class,
 
             // Academic facilities
             \Database\Seeders\tenant\BranchSeeder::class,
