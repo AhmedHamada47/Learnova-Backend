@@ -21,6 +21,109 @@ class OnlineExamController extends Controller
     }
 
     /**
+     * Get questions for an online exam based on student's current status.
+     *
+     * @param OnlineExam $exam
+     * @return JsonResponse
+     */
+    public function getQuestions(OnlineExam $exam): JsonResponse
+    {
+        try {
+            // Check if the current user can access questions for this exam
+//            if (!\Gate::allows('accessQuestions', $exam)) {
+//                return response()->json([
+//                    'success' => false,
+//                    'message' => __('examination.api.exam.unauthorized'),
+//                    'data' => null,
+//                ], 403);
+//            }
+
+            // Get the exam status
+            $status = $this->examProgressService->getExamStatus($exam);
+
+            // Handle unavailable status
+            if ($status === 'unavailable' || $status === 'none') {
+                return response()->json([
+                    'success' => false,
+                    'message' => __('examination.api.exam.not_available'),
+                    'data' => [
+                        'status' => $status,
+                        'exam_id' => $exam->id,
+                    ],
+                ], 403);
+            }
+
+            // Generate questions based on status
+            $questionData = $this->examProgressService->generateQuestionsForExam($exam, $status);
+
+            // For start/retry status, create a new student session
+            $studentAnswerIds = [];
+            $passedExamId = null;
+
+            if (in_array($status, ['start', 'retry'])) {
+                $passedExam = $this->examProgressService->createStudentExamSession(
+                    $exam,
+                    $questionData['question_mark_pairs']
+                );
+
+                // Get the created student answer IDs
+                $studentAnswers = $passedExam->onlineExamStudentAnswers;
+                $studentAnswerIds = $studentAnswers->pluck('id')->toArray();
+                $passedExamId = $passedExam->id;
+            } else {
+                // For continue/revision, use existing answer IDs
+                $studentAnswerIds = $questionData['student_answer_ids'] ?? [];
+
+                // Get the passed exam ID from the latest session
+                // Use direct query since we removed the helper method
+                $latestPassedExam = \App\Models\Tenant\Examination\OnlinePassedExam::where([
+                    'user_id' => auth()->id(),
+                    'online_exam_id' => $exam->id,
+                ])->latest('id')->first();
+                $passedExamId = $latestPassedExam?->id;
+            }
+
+            // Prepare response data with embedded student answer IDs
+            $responseData = [
+                'exam_id' => $exam->id,
+                'exam_name' => $exam->name,
+                'status' => $status,
+                'passed_exam_id' => $passedExamId,
+                'total_marks' => $questionData['total_marks'],
+                'duration_in_seconds' => $exam->duration_in_seconds,
+                'questions' => $questionData['questions'], // Student answer IDs now embedded within each question
+                'question_mark_pairs' => $questionData['question_mark_pairs'],
+                'exam_settings' => [
+                    'show_correct_answers_directly' => $exam->show_correct_answers_directly,
+                    'show_explanation' => $exam->show_explanation,
+                    'show_student_answers_after_finish' => $exam->show_student_answers_after_finish,
+                    'show_correct_answers_after_finish' => $exam->show_correct_answers_after_finish,
+                ],
+            ];
+
+            return response()->json([
+                'success' => true,
+                'message' => __('examination.api.exam.questions_retrieved'),
+                'data' => $responseData,
+            ]);
+
+        } catch (\Exception $e) {
+            \Log::error('Error retrieving exam questions', [
+                'exam_id' => $exam->id,
+                'user_id' => auth()->id(),
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => __('examination.api.exam.questions_error'),
+                'data' => null,
+            ], 500);
+        }
+    }
+
+    /**
      * Get available exams for authenticated student.
      * Only shows exams for courses the student is registered for.
      *
@@ -310,75 +413,7 @@ class OnlineExamController extends Controller
 
         return $this->retrieveExamDetails($validated['id'], $student);
     }
-
-    /**
-     * Get student's exam statistics.
-     *
-     * @param Request $request
-     * @return JsonResponse
-     */
-    public function getExamStatistics(Request $request): JsonResponse
-    {
-        try {
-            $student = $request->user();
-            if (!$student) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'User not authenticated'
-                ], 401);
-            }
-
-            // Get student's registered course IDs
-            $registeredCourseIds = StudentCourseEnrollment::where('user_id', $student->id)
-                ->where('status', 'active')
-                ->pluck('course_id')
-                ->toArray();
-
-            if (empty($registeredCourseIds)) {
-                return response()->json([
-                    'success' => true,
-                    'data' => [
-                        'total_available_exams' => 0,
-                        'upcoming_exams' => 0,
-                        'active_exams' => 0,
-                        'ended_exams' => 0,
-                        'registered_courses' => 0,
-                    ]
-                ]);
-            }
-
-            $now = Carbon::now();
-
-            // Get all available exams for student
-            $allExams = OnlineExam::where('is_published', true)
-                ->whereIn('course_id', $registeredCourseIds)
-                ->get();
-
-            $totalExams = $allExams->count();
-            $upcomingExams = $allExams->where('start_at', '>', $now)->count();
-            $activeExams = $allExams->where('start_at', '<=', $now)
-                                  ->where('end_at', '>=', $now)->count();
-            $endedExams = $allExams->where('end_at', '<', $now)->count();
-
-            return response()->json([
-                'success' => true,
-                'data' => [
-                    'total_available_exams' => $totalExams,
-                    'upcoming_exams' => $upcomingExams,
-                    'active_exams' => $activeExams,
-                    'ended_exams' => $endedExams,
-                    'registered_courses' => count($registeredCourseIds),
-                ]
-            ]);
-
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Error retrieving exam statistics: ' . $e->getMessage(),
-            ], 500);
-        }
-    }
-
+    
     /**
      * Get completed exams for authenticated student.
      * Shows both online and offline exams that the student has completed.
@@ -737,7 +772,7 @@ class OnlineExamController extends Controller
             $exam = OnlineExam::with([
                 'educationLevel:id,name', 
                 'examCategory:id,name', 
-                'course:id,name,code'
+                'course:id,name'
             ])->findOrFail($id);
 
             // Check if student is registered for this course
@@ -756,7 +791,7 @@ class OnlineExamController extends Controller
 
             // Get the exam status
             $status = $this->examProgressService->getExamStatus($exam);
-            
+
             // Get the action preference for the status
             $actionPreferences = $this->examProgressService->getActionPreferences();
             $actionPreference = $actionPreferences[$status] ?? $actionPreferences['none'];

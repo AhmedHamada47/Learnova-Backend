@@ -7,7 +7,7 @@ return [
     'welcome_student' => 'Welcome back, Student!',
     'welcome_instructor' => 'Welcome back, Instructor!',
     'welcome_moderator' => 'Welcome back, Moderator!',
-    
+
     // Central Admin Dashboard
     'tenant_overview' => 'Tenant Overview',
     'system_statistics' => 'System Statistics',
@@ -38,7 +38,7 @@ return [
     'moderators' => 'Moderators',
     'instructors' => 'Instructors',
     'students' => 'Students',
-    
+
     // Tenant Dashboard
     'quick_actions' => 'Quick Actions',
     'notifications_announcements' => 'Notifications & Announcements',
@@ -46,7 +46,7 @@ return [
     'mark_read' => 'Mark as read',
     'high_priority' => 'High Priority',
     'valid_until' => 'Valid until',
-    
+
     // Student Dashboard
     'my_performance' => 'My Performance',
     'overall_performance' => 'Overall Performance',
@@ -66,7 +66,7 @@ return [
     'chemistry' => 'Chemistry',
     'biology' => 'Biology',
     'english' => 'English',
-    
+
     // Quick Actions
     'actions' => [
         'view_courses' => 'View Courses',
@@ -82,7 +82,7 @@ return [
         'manage_exams' => 'Manage Exams',
         'system_overview' => 'System Overview',
     ],
-    
+
     // Stats keys
     'stats' => [
         'courses_enrolled' => 'Courses Enrolled',
@@ -93,8 +93,9 @@ return [
         'pending_reviews' => 'Pending Reviews',
         'total_users' => 'Total Users',
         'active_courses' => 'Active Courses',
+        'total_courses'=> 'Total Courses',
         'pending_approvals' => 'Pending Approvals',
-        
+
         // New stats keys
         'enrolled_courses' => 'Enrolled Courses',
         'completed_courses' => ':count completed',
@@ -121,13 +122,13 @@ return [
         'total_exams' => 'Total Exams',
         'created_exams_desc' => 'System-wide',
     ],
-    
+
     // Widget headings
     'my_learning_stats' => 'My Learning Statistics',
     'my_teaching_stats' => 'My Teaching Statistics',
     'system_statistics' => 'System Statistics',
     'overview_statistics' => 'Overview Statistics',
-    
+
     // Chart labels
     'charts' => [
         'learning_progress' => 'Learning Progress',
@@ -140,7 +141,7 @@ return [
         'weekly_learning_progress' => 'Weekly learning progress over time',
         'average_student_scores' => 'Average student scores in my courses',
     ],
-    
+
     // Notifications
     'notifications' => [
         'system_maintenance' => 'System Maintenance',
@@ -148,7 +149,7 @@ return [
         'new_features' => 'New Features Available',
         'new_features_desc' => 'Check out the latest updates and improvements',
     ],
-    
+
     // Announcements
     'announcements' => [
         'welcome_new_semester' => 'Welcome to New Semester!',
@@ -156,12 +157,12 @@ return [
         'exam_schedule' => 'Exam Schedule Released',
         'exam_schedule_desc' => 'Final examination schedule has been published. Please check your course pages for specific dates and times.',
     ],
-    
+
     // Recent Activities
     'recent_activities' => 'Recent Activities',
     'no_recent_activities' => 'No recent activities to show',
     'view_all_activities' => 'View All Activities',
-    
+
     // Activity Types
     'activities' => [
         'completed_quiz' => 'Completed Quiz',

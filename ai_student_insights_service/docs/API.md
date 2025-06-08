@@ -116,6 +116,47 @@ GET /quiz/explain/{recommendation_id}
 }
 ```
 
+#### Get Tenant Quiz Recommendations
+```http
+GET /quiz/tenant/{tenant_id}/recommendations
+```
+
+**Query Parameters:**
+- `limit` (integer, optional): Maximum recommendations to return (1-100, default: 50)
+- `offset` (integer, optional): Skip recommendations for pagination (default: 0)
+- `course_id` (string, optional): Filter by specific course
+- `date_from` (string, optional): Start date filter (ISO format)
+- `date_to` (string, optional): End date filter (ISO format)
+
+**Response:**
+```json
+{
+  "tenant_id": "1",
+  "recommendations": [
+    {
+      "recommendation_id": "qr-123",
+      "student_id": "45",
+      "course_id": "2",
+      "created_at": "2024-01-15T10:30:00",
+      "num_questions": 5,
+      "primary_purpose": "reinforcement",
+      "estimated_completion_time": 15,
+      "focus_areas": ["algebra", "equations"],
+      "difficulty_level": "medium"
+    }
+  ],
+  "pagination": {
+    "limit": 50,
+    "offset": 0,
+    "total_count": 25,
+    "has_next": false,
+    "has_previous": false
+  },
+  "total_count": 25,
+  "message": "Found 25 quiz recommendations for tenant"
+}
+```
+
 ### 2. Health & Monitoring
 
 #### Health Check
