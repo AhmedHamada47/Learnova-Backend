@@ -19,13 +19,5 @@
   "expected_outcomes": "Expected Outcomes",
   "study_tips": "Study Tips",
   "quiz_history": "Quiz History",
-  "no_recommendations": "No recommendations found",
-  "tenant_recommendations": "Tenant Quiz Recommendations",
-  "tenant_recommendations_found": "Found {count} quiz recommendations for tenant",
-  "tenant_recommendations_found_filtered": "Found {count} quiz recommendations for tenant filtered by course {course_id}",
-  "tenant_no_recommendations": "No quiz recommendations found for this tenant",
-  "filtered_by_course": "Filtered by course: {course_id}",
-  "filtered_by_date": "Filtered by date range: {from} to {to}",
-  "pagination_info": "Showing {offset}-{limit} of {total} results",
-  "recommendations_found": "Quiz recommendations found successfully"
+  "no_recommendations": "No recommendations found"
 }

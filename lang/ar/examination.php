@@ -63,16 +63,4 @@ return [
     
     // Page title
     'manage_exam_items_for' => 'إدارة عناصر الاختبار لـ: :exam',
-    
-    // API messages for get_questions endpoint
-    'api' => [
-        'exam' => [
-            'unauthorized' => 'غير مصرح لك بالدخول إلى هذا الاختبار',
-            'not_available' => 'هذا الاختبار غير متاح للدخول في الوقت الحالي',
-            'questions_retrieved' => 'تم استرجاع أسئلة الاختبار بنجاح',
-            'questions_error' => 'حدث خطأ أثناء استرجاع أسئلة الاختبار',
-            'session_created' => 'تم إنشاء جلسة الاختبار بنجاح',
-            'session_error' => 'فشل في إنشاء جلسة الاختبار',
-        ],
-    ],
 ];

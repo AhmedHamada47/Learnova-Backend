@@ -34,8 +34,6 @@ Route::middleware([
 
         // POST method (ID in request body) - Get specific exam details
         Route::post('online-exams', [OnlineExamController::class, 'getExamById']);
-
-        // Get questions for an online exam
-        Route::post('online-exams/{exam}/questions', [OnlineExamController::class, 'getQuestions']);
     });
+
 });

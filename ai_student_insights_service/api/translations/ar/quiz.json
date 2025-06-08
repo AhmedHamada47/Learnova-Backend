@@ -19,13 +19,5 @@
   "expected_outcomes": "النتائج المتوقعة",
   "study_tips": "نصائح الدراسة",
   "quiz_history": "تاريخ الاختبارات",
-  "no_recommendations": "لم يتم العثور على توصيات",
-  "tenant_recommendations": "توصيات اختبارات المؤسسة",
-  "tenant_recommendations_found": "تم العثور على {count} توصية اختبار للمؤسسة",
-  "tenant_recommendations_found_filtered": "تم العثور على {count} توصية اختبار للمؤسسة مفلترة حسب المادة {course_id}",
-  "tenant_no_recommendations": "لم يتم العثور على توصيات اختبار لهذه المؤسسة",
-  "filtered_by_course": "مفلتر حسب المادة: {course_id}",
-  "filtered_by_date": "مفلتر حسب النطاق الزمني: من {from} إلى {to}",
-  "pagination_info": "عرض {offset}-{limit} من {total} نتيجة",
-  "recommendations_found": "تم العثور على توصيات الاختبار بنجاح"
+  "no_recommendations": "لم يتم العثور على توصيات"
 }

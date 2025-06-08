@@ -52,28 +52,20 @@ async def lifespan(app: FastAPI):
     
     try:
         # Initialize clients
-        logger.info("Initializing Neo4j client...")
         neo4j_client = Neo4jClient()
         update_service_health("neo4j", True)
-        logger.info("Neo4j client initialized successfully")
         
-        logger.info("Initializing MinIO client...")
         minio_client = MinioClient()
         update_service_health("minio", True)
-        logger.info("MinIO client initialized successfully")
         
         if settings.service.enable_real_time_processing:
-            logger.info("Initializing Kafka consumer...")
             kafka_consumer = DebeziumKafkaConsumer()
             kafka_consumer.register_callback('_all', handle_cdc_event)
             kafka_consumer.start_async()
             update_service_health("kafka", True)
-            logger.info("Kafka consumer initialized successfully")
             
-            logger.info("Initializing Spark processor...")
             spark_processor = SparkProcessor()
             update_service_health("spark", True)
-            logger.info("Spark processor initialized successfully")
         
         # Start background tasks
         asyncio.create_task(calculate_model_drift_task())
@@ -82,19 +74,7 @@ async def lifespan(app: FastAPI):
         
     except Exception as e:
         logger.error(f"Error during startup: {str(e)}")
-        logger.error(f"Error type: {type(e).__name__}")
-        
-        # Log specific service initialization failures
-        if "Neo4j" in str(e):
-            logger.error("Neo4j initialization failed. The AI service will start in limited mode.")
-            logger.error("Please ensure Neo4j is running and accessible at the configured URI.")
-            update_service_health("neo4j", False)
-            neo4j_client = None  # Set to None so the service can handle gracefully
-        else:
-            update_service_health("startup", False)
-        
-        # Don't fail startup completely - let the service start in degraded mode
-        logger.warning("Service starting in degraded mode due to initialization failures")
+        update_service_health("startup", False)
     
     yield
     
@@ -161,11 +141,6 @@ async def global_exception_handler(request: Request, exc: Exception):
 def handle_cdc_event(event_data: Dict[str, Any]):
     """Handle CDC events from Kafka"""
     try:
-        # Check if Neo4j client is available
-        if neo4j_client is None:
-            logger.warning("Neo4j client not available, skipping CDC event processing")
-            return
-        
         # Store raw event in Neo4j
         neo4j_client.store_raw_event(event_data)
         

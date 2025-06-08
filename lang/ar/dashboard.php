@@ -7,7 +7,7 @@ return [
     'welcome_student' => 'أهلاً بعودتك، طالب!',
     'welcome_instructor' => 'أهلاً بعودتك، مدرس!',
     'welcome_moderator' => 'أهلاً بعودتك، مشرف!',
-
+    
     // Central Admin Dashboard
     'tenant_overview' => 'نظرة عامة على المؤسسات',
     'system_statistics' => 'إحصائيات النظام',
@@ -38,7 +38,7 @@ return [
     'moderators' => 'المشرفون',
     'instructors' => 'المدرسون',
     'students' => 'الطلاب',
-
+    
     // Tenant Dashboard
     'quick_actions' => 'الإجراءات السريعة',
     'notifications_announcements' => 'الإشعارات والإعلانات',
@@ -46,7 +46,7 @@ return [
     'mark_read' => 'تحديد كمقروء',
     'high_priority' => 'أولوية عالية',
     'valid_until' => 'صالح حتى',
-
+    
     // Student Dashboard
     'my_performance' => 'أدائي',
     'overall_performance' => 'الأداء العام',
@@ -66,7 +66,7 @@ return [
     'chemistry' => 'الكيمياء',
     'biology' => 'الأحياء',
     'english' => 'الإنجليزية',
-
+    
     // Quick Actions
     'actions' => [
         'view_courses' => 'عرض الدورات',
@@ -82,7 +82,7 @@ return [
         'manage_exams' => 'إدارة الامتحانات',
         'system_overview' => 'نظرة عامة على النظام',
     ],
-
+    
     // Stats keys
     'stats' => [
         'courses_enrolled' => 'الدورات المسجلة',
@@ -94,8 +94,7 @@ return [
         'total_users' => 'إجمالي المستخدمين',
         'active_courses' => 'الدورات النشطة',
         'pending_approvals' => 'الموافقات المعلقة',
-        'total_courses'=> 'إجمالي الدورات',
-
+        
         // New stats keys
         'enrolled_courses' => 'الدورات المسجلة',
         'completed_courses' => ':count مكتملة',
@@ -122,13 +121,13 @@ return [
         'total_exams' => 'إجمالي الامتحانات',
         'created_exams_desc' => 'على مستوى النظام',
     ],
-
+    
     // Widget headings
     'my_learning_stats' => 'إحصائيات تعلمي',
     'my_teaching_stats' => 'إحصائيات تدريسي',
     'system_statistics' => 'إحصائيات النظام',
     'overview_statistics' => 'إحصائيات عامة',
-
+    
     // Chart labels
     'charts' => [
         'learning_progress' => 'تقدم التعلم',
@@ -141,7 +140,7 @@ return [
         'weekly_learning_progress' => 'تقدم التعلم الأسبوعي عبر الوقت',
         'average_student_scores' => 'متوسط درجات الطلاب في دوراتي',
     ],
-
+    
     // Notifications
     'notifications' => [
         'system_maintenance' => 'صيانة النظام',
@@ -149,7 +148,7 @@ return [
         'new_features' => 'ميزات جديدة متاحة',
         'new_features_desc' => 'اطلع على آخر التحديثات والتحسينات',
     ],
-
+    
     // Announcements
     'announcements' => [
         'welcome_new_semester' => 'أهلاً بالفصل الدراسي الجديد!',
@@ -157,12 +156,12 @@ return [
         'exam_schedule' => 'جدول الامتحانات منشور',
         'exam_schedule_desc' => 'تم نشر جدول الامتحانات النهائية. يرجى مراجعة صفحات دوراتك للتواريخ والأوقات المحددة.',
     ],
-
+    
     // Recent Activities
     'recent_activities' => 'الأنشطة الأخيرة',
     'no_recent_activities' => 'لا توجد أنشطة حديثة للعرض',
     'view_all_activities' => 'عرض جميع الأنشطة',
-
+    
     // Activity Types
     'activities' => [
         'completed_quiz' => 'اكتمل الاختبار',
