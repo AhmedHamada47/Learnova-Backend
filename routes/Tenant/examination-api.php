@@ -10,10 +10,29 @@ Route::middleware([
 ])->group(function () {
     // Examination routes with authentication
     Route::prefix('examination')->middleware('auth:sanctum')->group(function () {
-        // GET method (ID in URL)
+        
+        // Get available exams for authenticated student (with pagination and filters)
+        Route::get('available-exams', [OnlineExamController::class, 'getAvailableExams']);
+        
+        // Get available exams grouped by course
+        Route::get('available-exams/by-course', [OnlineExamController::class, 'getAvailableExamsByCourse']);
+        
+        // Get exam statistics for student
+        Route::get('exam-statistics', [OnlineExamController::class, 'getExamStatistics']);
+        
+        // Get completed exams for student
+        Route::get('completed-exams', [OnlineExamController::class, 'getCompletedExams']);
+        
+        // Get detailed results for specific exam attempt
+        Route::get('exam-results/{examId}/{attemptId}', [OnlineExamController::class, 'getExamResults']);
+        
+        // Get student answers for specific exam attempt
+        Route::get('exam-answers/{examId}/{attemptId}', [OnlineExamController::class, 'getExamAnswers']);
+        
+        // GET method (ID in URL) - Get specific exam details
         Route::get('online-exams/{id}', [OnlineExamController::class, 'getExam']);
 
-        // POST method (ID in request body)
+        // POST method (ID in request body) - Get specific exam details
         Route::post('online-exams', [OnlineExamController::class, 'getExamById']);
 
         // Get questions for an online exam

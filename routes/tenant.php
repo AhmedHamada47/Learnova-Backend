@@ -30,6 +30,11 @@ Route::middleware(['api', InitializeTenancyByDomain::class, PreventAccessFromCen
     ->prefix('api')
     ->group(base_path('routes/Tenant/material-api.php'));
 
+// Include Examination API Routes
+Route::middleware(['api', InitializeTenancyByDomain::class, PreventAccessFromCentralDomains::class])
+    ->prefix('api')
+    ->group(base_path('routes/Tenant/examination-api.php'));
+
 /*
 |--------------------------------------------------------------------------
 | Tenant Routes
