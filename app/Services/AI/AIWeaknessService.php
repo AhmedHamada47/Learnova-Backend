@@ -280,6 +280,115 @@ class AIWeaknessService
     }
 
     /**
+     * Get weakness patterns by severity level
+     * 
+     * @param int $tenantId Tenant ID
+     * @param int $severity Severity level (1-10)
+     * @return array Patterns filtered by severity
+     */
+    public function getPatternsBySeverity(int $tenantId, int $severity): array
+    {
+        return $this->getPatterns($tenantId, $severity);
+    }
+
+    /**
+     * Get critical weakness patterns (severity >= 7)
+     * 
+     * @param int $tenantId Tenant ID
+     * @return array Critical weakness patterns
+     */
+    public function getCriticalPatterns(int $tenantId): array
+    {
+        return $this->getPatterns($tenantId, 7, 20);
+    }
+
+    /**
+     * Get weakness patterns for a specific course
+     * 
+     * @param int $tenantId Tenant ID
+     * @param int $courseId Course ID
+     * @return array Course-specific weakness patterns
+     */
+    public function getCourseWeaknessPatterns(int $tenantId, int $courseId): array
+    {
+        $cacheKey = "ai_weakness:course_patterns:{$tenantId}:{$courseId}";
+        
+        return Cache::remember($cacheKey, $this->cacheTimeout, function () use ($tenantId, $courseId) {
+            // Get all patterns and filter by course-related weaknesses
+            $allPatterns = $this->getPatterns($tenantId, null, 50);
+            
+            // Filter patterns that contain course-related weaknesses
+            $coursePatterns = array_filter($allPatterns, function ($pattern) use ($courseId) {
+                // This would need to be enhanced based on actual API response structure
+                // For now, return all patterns as we don't have course filtering in the API
+                return true;
+            });
+            
+            return array_values($coursePatterns);
+        });
+    }
+
+    /**
+     * Get weakness statistics for tenant
+     * 
+     * @param int $tenantId Tenant ID
+     * @return array Weakness statistics summary
+     */
+    public function getWeaknessStatistics(int $tenantId): array
+    {
+        $cacheKey = "ai_weakness:stats:{$tenantId}";
+        
+        return Cache::remember($cacheKey, $this->cacheTimeout, function () use ($tenantId) {
+            $patterns = $this->getPatterns($tenantId, null, 100);
+            
+            $stats = [
+                'total_patterns' => count($patterns),
+                'critical_patterns' => 0,
+                'moderate_patterns' => 0,
+                'low_patterns' => 0,
+                'total_students_affected' => 0,
+                'most_common_weaknesses' => [],
+                'severity_distribution' => [
+                    'critical' => 0,
+                    'moderate' => 0,
+                    'low' => 0
+                ]
+            ];
+            
+            foreach ($patterns as $pattern) {
+                $severity = $pattern['severity'] ?? 1;
+                $studentCount = $pattern['student_count'] ?? 0;
+                
+                $stats['total_students_affected'] += $studentCount;
+                
+                if ($severity >= 7) {
+                    $stats['critical_patterns']++;
+                    $stats['severity_distribution']['critical']++;
+                } elseif ($severity >= 4) {
+                    $stats['moderate_patterns']++;
+                    $stats['severity_distribution']['moderate']++;
+                } else {
+                    $stats['low_patterns']++;
+                    $stats['severity_distribution']['low']++;
+                }
+                
+                // Collect common weaknesses
+                $weakCourseIdeas = $pattern['weak_course_ideas'] ?? [];
+                foreach ($weakCourseIdeas as $weakness) {
+                    if (!in_array($weakness, $stats['most_common_weaknesses'])) {
+                        $stats['most_common_weaknesses'][] = $weakness;
+                    }
+                }
+            }
+            
+            // Limit most common weaknesses to top 10
+            $stats['most_common_weaknesses'] = array_slice($stats['most_common_weaknesses'], 0, 10);
+            
+            return $stats;
+        });
+    }
+
+    /**
      * Clear weakness patterns cache for tenant
      * 
      * @param int $tenantId Tenant ID

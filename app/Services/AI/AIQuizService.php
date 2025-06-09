@@ -258,6 +258,47 @@ class AIQuizService
     }
 
     /**
+     * Get quiz statistics for a tenant
+     */
+    public function getStatistics(
+        int $tenantId,
+        int $courseId = null,
+        string $dateFrom = null,
+        string $dateTo = null
+    ): array {
+        $cacheKey = "ai_quiz:stats:{$tenantId}:" . md5($courseId . $dateFrom . $dateTo);
+        
+        return Cache::remember($cacheKey, $this->cacheTimeout, function () use ($tenantId, $courseId, $dateFrom, $dateTo) {
+            try {
+                $url = "{$this->baseUrl}/api/v1/quiz/statistics/{$tenantId}";
+                $params = [];
+                
+                if ($courseId) $params['course_id'] = $courseId;
+                if ($dateFrom) $params['date_from'] = $dateFrom;
+                if ($dateTo) $params['date_to'] = $dateTo;
+
+                $response = Http::timeout($this->timeout)
+                    ->withHeaders(['accept-language' => app()->getLocale()])
+                    ->get($url, $params);
+
+                if ($response->successful()) {
+                    return $response->json();
+                }
+
+                return $this->getDefaultStatisticsResponse();
+                
+            } catch (Exception $e) {
+                Log::error('AI service connection failed for quiz statistics', [
+                    'error' => $e->getMessage(),
+                    'tenant_id' => $tenantId
+                ]);
+
+                return $this->getDefaultStatisticsResponse();
+            }
+        });
+    }
+
+    /**
      * Clear student recommendation cache
      */
     public function clearStudentRecommendationCache(int $tenantId, int $studentId): void
@@ -285,6 +326,42 @@ class AIQuizService
             'recommendations' => [],
             'total_count' => 0,
             'message' => 'لم يتم العثور على توصيات' // No recommendations found
+        ];
+    }
+
+    private function getDefaultExplanationResponse(): array
+    {
+        return [
+            'explanation' => 'لا يتوفر شرح في الوقت الحالي', // No explanation available
+            'reasoning' => [],
+            'learning_objectives' => [],
+            'personalization_factors' => [],
+            'difficulty_rationale' => '',
+            'topic_selection_logic' => []
+        ];
+    }
+
+    private function getDefaultStatisticsResponse(): array
+    {
+        return [
+            'total_recommendations' => 0,
+            'total_students' => 0,
+            'average_completion_time' => 0,
+            'effectiveness_score' => 0,
+            'pending_recommendations' => 0,
+            'completed_recommendations' => 0,
+            'course_breakdown' => [],
+            'difficulty_distribution' => [
+                'easy' => 0,
+                'medium' => 0,
+                'hard' => 0
+            ],
+            'purpose_distribution' => [
+                'practice' => 0,
+                'assessment' => 0,
+                'review' => 0,
+                'challenge' => 0
+            ]
         ];
     }
 
@@ -406,17 +483,5 @@ class AIQuizService
                 }
             }
         }
-    }
-
-    private function getDefaultExplanationResponse(): array
-    {
-        return [
-            'explanation' => 'لا يتوفر شرح في الوقت الحالي', // No explanation available
-            'reasoning' => [],
-            'learning_objectives' => [],
-            'personalization_factors' => [],
-            'difficulty_rationale' => '',
-            'topic_selection_logic' => []
-        ];
     }
 }
