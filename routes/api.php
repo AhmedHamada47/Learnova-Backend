@@ -21,14 +21,18 @@ Route::get('api/materials/{id}', [MaterialController::class, 'getItem'])->where(
 
 // For Laravel Request Docs discovery of examination endpoints
 use App\Http\Controllers\Api\Tenant\Examination\OnlineExamController;
+use App\Http\Controllers\Api\Tenant\Examination\GetExamsController;
 
 Route::middleware('auth:sanctum')->prefix('examination')->group(function () {
-    Route::get('available-exams', [OnlineExamController::class, 'getAvailableExams']);
-    Route::get('available-exams/by-course', [OnlineExamController::class, 'getAvailableExamsByCourse']);
-    Route::get('exam-statistics', [OnlineExamController::class, 'getExamStatistics']);
-    Route::get('completed-exams', [OnlineExamController::class, 'getCompletedExams']);
-    Route::get('exam-results/{examId}/{attemptId}', [OnlineExamController::class, 'getExamResults']);
-    Route::get('exam-answers/{examId}/{attemptId}', [OnlineExamController::class, 'getExamAnswers']);
+    // Exam listing and statistics endpoints - handled by GetExamsController
+    Route::get('available-exams', [GetExamsController::class, 'getAvailableExams']);
+    Route::get('available-exams/by-course', [GetExamsController::class, 'getAvailableExamsByCourse']);
+    Route::get('exam-statistics', [GetExamsController::class, 'getExamStatistics']);
+    Route::get('completed-exams', [GetExamsController::class, 'getCompletedExams']);
+    Route::get('exam-results/{examId}/{attemptId}', [GetExamsController::class, 'getExamResults']);
+    Route::get('exam-answers/{examId}/{attemptId}', [GetExamsController::class, 'getExamAnswers']);
+    
+    // Exam taking endpoints - handled by OnlineExamController
     Route::get('online-exams/{id}', [OnlineExamController::class, 'getExam']);
     Route::post('online-exams', [OnlineExamController::class, 'getExamById']);
 });

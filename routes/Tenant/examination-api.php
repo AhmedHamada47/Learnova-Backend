@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\Tenant\Examination\OnlineExamController;
+use App\Http\Controllers\Api\Tenant\Examination\GetExamsController;
 use App\Models\Tenant\Examination\OnlineExamStudentAnswer;
 use Illuminate\Support\Facades\Route;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
@@ -21,34 +22,18 @@ Route::middleware([
     // Examination routes with authentication
     Route::prefix('examination')->middleware('auth:sanctum')->group(function () {
         
-        // Get available exams for authenticated student (with pagination and filters)
-        Route::get('available-exams', [OnlineExamController::class, 'getAvailableExams']);
+        // Exam listing and statistics endpoints - handled by GetExamsController
+        Route::get('available-exams', [GetExamsController::class, 'getAvailableExams']);
+        Route::get('available-exams/by-course', [GetExamsController::class, 'getAvailableExamsByCourse']);
+        Route::get('exam-statistics', [GetExamsController::class, 'getExamStatistics']);
+        Route::get('completed-exams', [GetExamsController::class, 'getCompletedExams']);
+        Route::get('exam-results/{examId}/{attemptId}', [GetExamsController::class, 'getExamResults']);
+        Route::get('exam-answers/{examId}/{attemptId}', [GetExamsController::class, 'getExamAnswers']);
         
-        // Get available exams grouped by course
-        Route::get('available-exams/by-course', [OnlineExamController::class, 'getAvailableExamsByCourse']);
-        
-        // Get exam statistics for student
-        Route::get('exam-statistics', [OnlineExamController::class, 'getExamStatistics']);
-        
-        // Get completed exams for student
-        Route::get('completed-exams', [OnlineExamController::class, 'getCompletedExams']);
-        
-        // Get detailed results for specific exam attempt
-        Route::get('exam-results/{examId}/{attemptId}', [OnlineExamController::class, 'getExamResults']);
-        
-        // Get student answers for specific exam attempt
-        Route::get('exam-answers/{examId}/{attemptId}', [OnlineExamController::class, 'getExamAnswers']);
-        
-        // GET method (ID in URL) - Get specific exam details
+        // Exam taking endpoints - handled by OnlineExamController
         Route::get('online-exams/{id}', [OnlineExamController::class, 'getExam']);
-
-        // POST method (ID in request body) - Get specific exam details
         Route::post('online-exams', [OnlineExamController::class, 'getExamById']);
-
-        // Get questions for an online exam
         Route::post('online-exams/{exam}/questions', [OnlineExamController::class, 'getQuestions']);
-
-        // Submit answer for a specific student answer
         Route::post('submit-answer/{studentAnswer}', [OnlineExamController::class, 'submitAnswer'])
             ->where('studentAnswer', '[0-9]+');
     });
