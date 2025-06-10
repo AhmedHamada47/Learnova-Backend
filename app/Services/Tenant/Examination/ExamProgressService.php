@@ -300,24 +300,33 @@ class ExamProgressService
      */
     private function generateQuestionsForNewAttempt(OnlineExam $exam): array
     {
-        // Get exam items with eager loading to prevent N+1 queries
-        $examItems = ExamItem::with([
+        // Get exam items with conditional eager loading based on linkable type
+        $examItems = ExamItem::with('linkable')
+            ->where('examable_type', get_class($exam))
+            ->where('examable_id', $exam->id)
+            ->orderBy('order')
+            ->get();
+            
+        // Load relationships conditionally based on linkable type
+        $examItems->load([
             'linkable' => function ($query) {
-                $query->with([
-                    // For StaticQuestion linkable
-                    'question.choices' => function ($choiceQuery) {
-                        $choiceQuery->orderBy('order');
-                    },
-                    'question.courseIdea:id,name,course_id',
-                    // For RandomQuestionsGroup linkable
-                    'courseIdea:id,name,course_id'
-                ]);
+                // This will load different relationships based on the actual model type
             }
-        ])
-        ->where('examable_type', get_class($exam))
-        ->where('examable_id', $exam->id)
-        ->orderBy('order')
-        ->get();
+        ]);
+        
+        // Load specific relationships for each type
+        foreach ($examItems as $examItem) {
+            if ($examItem->linkable instanceof \App\Models\Tenant\Examination\StaticQuestion) {
+                $examItem->linkable->load([
+                    'question.choices' => function ($query) {
+                        $query->orderBy('order');
+                    },
+                    'question.courseIdea:id,name,course_id'
+                ]);
+            } elseif ($examItem->linkable instanceof \App\Models\Tenant\Examination\RandomQuestionsGroup) {
+                $examItem->linkable->load('courseIdea:id,name,course_id');
+            }
+        }
 
         if ($examItems->isEmpty()) {
             throw new Exception("No exam items found for exam ID: {$exam->id}");

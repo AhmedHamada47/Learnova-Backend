@@ -32,6 +32,8 @@ class OnlineExam extends Model
         'user_id',
         'start_at',
         'end_at',
+        'extra_data',
+        'generated_by_ai',
     ];
 
     protected $casts = [
@@ -41,8 +43,10 @@ class OnlineExam extends Model
         'show_correct_answers_directly' => 'boolean',
         'show_explanation' => 'boolean',
         'random_questions' => 'boolean',
+        'generated_by_ai' => 'boolean',
         'start_at' => 'datetime',
         'end_at' => 'datetime',
+        'extra_data' => 'array',
     ];
 
     public function educationLevel(): BelongsTo

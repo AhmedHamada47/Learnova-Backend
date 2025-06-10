@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\Tenant\AI\StudentWeaknessController;
 use App\Http\Controllers\Api\Tenant\AI\StudentQuizController;
+use App\Http\Controllers\Api\Tenant\AI\QuizGenerationController;
 use Illuminate\Support\Facades\Route;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
 use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
@@ -48,6 +49,11 @@ Route::middleware([
         Route::get('/explain/{recommendationId}', [StudentQuizController::class, 'getExplanation'])
             ->name('explanation')
             ->where('recommendationId', '[a-zA-Z0-9\-]+');
+            
+        // Generate personalized quiz recommendation
+        Route::post('/generate', [QuizGenerationController::class, 'generatePersonalizedQuiz'])
+            ->name('generate')
+            ->middleware('throttle:quiz-generation'); // Special rate limit for quiz generation
     });
 });
 

@@ -50,6 +50,8 @@ return Application::configure(basePath: dirname(__DIR__))
             Route::middleware(['throttle:60,1',InitializeTenancyByDomain::class,PreventAccessFromCentralDomains::class,'api',CheckTenantForMaintenanceMode::class])->group(function (){
                 Route::prefix('api')->group(base_path('routes/Tenant/users-api.php'));
                 Route::prefix('api')->group(base_path('routes/Tenant/examination-api.php'));
+                Route::prefix('api')->group(base_path('routes/Tenant/ai-api.php'));
+                Route::prefix('api')->group(base_path('routes/Tenant/material-api.php'));
             });
 
         },

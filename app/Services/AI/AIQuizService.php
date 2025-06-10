@@ -299,6 +299,74 @@ class AIQuizService
     }
 
     /**
+     * Generate personalized quiz recommendation
+     * 
+     * @param int $courseId Course ID
+     * @param int $studentId Student ID
+     * @param int $tenantId Tenant ID
+     * @param array $options Additional options (num_questions, time_limit_minutes, allow_stretch)
+     * @return array AI service response with quiz recommendation
+     */
+    public function generatePersonalizedQuiz(
+        int $courseId,
+        int $studentId,
+        int $tenantId,
+        array $options = []
+    ): array {
+        try {
+            $url = "{$this->baseUrl}/api/v1/quiz/recommend";
+            
+            // Prepare request body with defaults
+            $requestBody = [
+                'course_id' => (string)$courseId,
+                'student_id' => (string)$studentId,
+                'tenant_id' => (string)$tenantId,
+                'num_questions' => $options['num_questions'] ?? 5,
+                'time_limit_minutes' => $options['time_limit_minutes'] ?? 20,
+                'allow_stretch' => $options['allow_stretch'] ?? true,
+            ];
+            
+            Log::info('Generating personalized quiz recommendation', [
+                'request_body' => $requestBody,
+                'ai_service_url' => $url
+            ]);
+            
+            $response = Http::timeout($this->timeout)
+                ->withHeaders(['accept-language' => app()->getLocale()])
+                ->post($url, $requestBody);
+                
+            if ($response->successful()) {
+                $responseData = $response->json();
+                
+                Log::info('AI quiz recommendation generated successfully', [
+                    'recommendation_id' => $responseData['recommendation_id'] ?? 'unknown',
+                    'questions_count' => count($responseData['questions'] ?? []),
+                    'estimated_time' => $responseData['estimated_completion_time_minutes'] ?? 0
+                ]);
+                
+                return $responseData;
+            }
+            
+            Log::error('AI service returned unsuccessful response for quiz recommendation', [
+                'status_code' => $response->status(),
+                'response_body' => $response->body()
+            ]);
+            
+            return $this->getDefaultQuizRecommendationResponse();
+            
+        } catch (Exception $e) {
+            Log::error('AI service connection failed for quiz recommendation generation', [
+                'error' => $e->getMessage(),
+                'course_id' => $courseId,
+                'student_id' => $studentId,
+                'tenant_id' => $tenantId
+            ]);
+            
+            return $this->getDefaultQuizRecommendationResponse();
+        }
+    }
+
+    /**
      * Clear student recommendation cache
      */
     public function clearStudentRecommendationCache(int $tenantId, int $studentId): void
@@ -326,6 +394,21 @@ class AIQuizService
             'recommendations' => [],
             'total_count' => 0,
             'message' => 'لم يتم العثور على توصيات' // No recommendations found
+        ];
+    }
+    
+    private function getDefaultQuizRecommendationResponse(): array
+    {
+        return [
+            'recommendation_id' => 'error-' . uniqid(),
+            'student_id' => null,
+            'course_id' => null,
+            'questions' => [],
+            'estimated_completion_time_minutes' => 0,
+            'focus_areas' => [],
+            'recommendation_reasoning' => 'Unable to generate quiz recommendation at this time. Please try again later.',
+            'created_at' => now()->toISOString(),
+            'error' => true
         ];
     }
 

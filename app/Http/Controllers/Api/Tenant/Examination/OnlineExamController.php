@@ -101,10 +101,17 @@ class OnlineExamController extends Controller
                     $questionData['question_mark_pairs']
                 );
 
-                // Get the created student answer IDs
-                $studentAnswers = $passedExam->onlineExamStudentAnswers;
+                // Get the created student answers and map them to questions
+                $studentAnswers = $passedExam->onlineExamStudentAnswers()->orderBy('id')->get();
                 $studentAnswerIds = $studentAnswers->pluck('id')->toArray();
                 $passedExamId = $passedExam->id;
+                
+                // Map student answer IDs back to questions
+                $questionData['questions'] = $this->mapStudentAnswerIdsToQuestions(
+                    $questionData['questions'], 
+                    $studentAnswers
+                );
+                
             } else {
                 // For continue/revision, use existing answer IDs
                 $studentAnswerIds = $questionData['student_answer_ids'] ?? [];
@@ -214,6 +221,27 @@ class OnlineExamController extends Controller
         ]);
 
         return $this->retrieveExamDetails($validated['id']);
+    }
+
+    /**
+     * Map student answer IDs to questions based on question IDs.
+     *
+     * @param array $questions
+     * @param \Illuminate\Database\Eloquent\Collection $studentAnswers
+     * @return array
+     */
+    private function mapStudentAnswerIdsToQuestions(array $questions, $studentAnswers): array
+    {
+        // Create a lookup array: question_id => student_answer_id
+        $answerIdsByQuestionId = $studentAnswers->keyBy('question_id')->map(function ($answer) {
+            return $answer->id;
+        })->toArray();
+        
+        // Map student answer IDs to questions
+        return array_map(function ($question) use ($answerIdsByQuestionId) {
+            $question['student_answer_id'] = $answerIdsByQuestionId[$question['id']] ?? null;
+            return $question;
+        }, $questions);
     }
 
     /**

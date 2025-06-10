@@ -164,5 +164,23 @@ class AppServiceProvider extends ServiceProvider
                     ], 429);
                 });
         });
+        
+        // Quiz generation rate limiter - 10 requests per hour for quiz generation
+        RateLimiter::for('quiz-generation', function (Request $request) {
+            return Limit::perHour(10)->by($request->user()?->id ?: $request->ip())
+                ->response(function () {
+                    return response()->json([
+                        'success' => false,
+                        'message' => __('api.quiz_generation_rate_limit_exceeded'),
+                        'error_code' => 'QUIZ_GENERATION_RATE_LIMIT_EXCEEDED',
+                        'retry_after' => 3600,
+                        'limit_info' => [
+                            'max_attempts' => 10,
+                            'time_window' => 'per hour',
+                            'reason' => 'Quiz generation is computationally intensive'
+                        ]
+                    ], 429);
+                });
+        });
     }
 }
