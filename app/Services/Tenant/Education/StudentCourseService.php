@@ -5,6 +5,7 @@ namespace App\Services\Tenant\Education;
 use App\Models\Tenant\Education\Course;
 use App\Models\Tenant\Education\StudentCourseEnrollment;
 use App\Models\Tenant\Education\EducationSemester;
+use App\Models\Tenant\Education\TeacherCourse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
