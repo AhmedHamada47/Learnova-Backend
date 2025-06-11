@@ -45,7 +45,7 @@ class ExamProgressService
 
         // Check if exam is within the valid time range
         $now = now();
-        if (($exam->start_at && $now->lt($exam->start_at)) || 
+        if (($exam->start_at && $now->lt($exam->start_at)) ||
             ($exam->end_at && $now->gt($exam->end_at))) {
             return 'unavailable';
         }
@@ -75,17 +75,17 @@ class ExamProgressService
     private function isInProgress(OnlinePassedExam $passedExam): bool
     {
         $onlineExam = $passedExam->onlineExam;
-        
+
         // If no duration set, check if finished flag is set
         if (!$onlineExam->duration_in_seconds) {
             return !$passedExam->is_finished;
         }
-        
+
         // If explicitly marked as finished, it's not in progress
         if ($passedExam->is_finished) {
             return false;
         }
-        
+
         // Check if the time has expired
         $timePassed = now()->diffInSeconds($passedExam->start_at);
         return $timePassed < $onlineExam->duration_in_seconds;
@@ -118,24 +118,24 @@ class ExamProgressService
     private function determineCompletedStatus(OnlineExam $exam, OnlinePassedExam $latestExam): ?string
     {
         $passedMinPercentage = $latestExam->student_percentage >= $exam->min_percentage;
-        
+
         // Can review answers if the option is enabled and answers are available
         $canShowAnswers = $exam->show_student_answers_after_finish && $latestExam->is_answers_available;
-        
+
         // Check if user has chances left
-        $hasChancesLeft = $exam->allowed_chances === null || 
+        $hasChancesLeft = $exam->allowed_chances === null ||
                           $latestExam->current_student_chance < $exam->allowed_chances;
 
         // If failed and has chances left, can retry
         if (!$passedMinPercentage && $hasChancesLeft) {
             return 'retry';
         }
-        
+
         // If can show answers, can review
         if ($canShowAnswers) {
             return 'revision';
         }
-        
+
         // No action available
         return 'none';
     }
@@ -206,31 +206,31 @@ class ExamProgressService
     {
         try {
             $userId = Auth::id();
-            
+
             // Try to get cached questions first
             $cachedQuestions = $this->questionCacheService->getCachedQuestions($exam->id, $userId, $status);
-            
+
             if ($cachedQuestions && $this->isCacheValid($cachedQuestions, $status)) {
                 Log::info('Using cached questions for exam', [
                     'exam_id' => $exam->id,
                     'user_id' => $userId,
                     'status' => $status
                 ]);
-                
+
                 return $cachedQuestions;
             }
-            
+
             // Generate fresh questions
             $questionData = $this->generateFreshQuestions($exam, $status);
-            
+
             // Cache the results (except for 'continue' status which changes frequently)
             if (in_array($status, ['start', 'retry', 'revision'])) {
                 $ttl = $status === 'revision' ? 7200 : 3600; // 2 hours for revision, 1 hour for others
                 $this->questionCacheService->cacheQuestions($exam->id, $userId, $status, $questionData, $ttl);
             }
-            
+
             return $questionData;
-            
+
         } catch (Exception $e) {
             Log::error('Failed to generate questions for exam', [
                 'exam_id' => $exam->id,
@@ -241,7 +241,7 @@ class ExamProgressService
             throw $e;
         }
     }
-    
+
     /**
      * Check if cached data is still valid.
      *
@@ -255,15 +255,15 @@ class ExamProgressService
         if ($status === 'continue' && empty($cachedData['student_answer_ids'])) {
             return false;
         }
-        
+
         // Check cache version
         if (!isset($cachedData['cache_version']) || $cachedData['cache_version'] !== 'v1') {
             return false;
         }
-        
+
         return true;
     }
-    
+
     /**
      * Generate fresh questions without cache.
      *
@@ -278,13 +278,13 @@ class ExamProgressService
             case 'start':
             case 'retry':
                 return $this->generateQuestionsForNewAttempt($exam);
-            
+
             case 'continue':
                 return $this->generateQuestionsForContinue($exam);
-            
+
             case 'revision':
                 return $this->generateQuestionsForRevision($exam);
-            
+
             default:
                 throw new Exception("Invalid exam status for question generation: {$status}");
         }
@@ -300,44 +300,37 @@ class ExamProgressService
      */
     private function generateQuestionsForNewAttempt(OnlineExam $exam): array
     {
-        // Get exam items with conditional eager loading based on linkable type
+        // Get exam items with different eager loading strategies for different linkable types
         $examItems = ExamItem::with('linkable')
             ->where('examable_type', get_class($exam))
             ->where('examable_id', $exam->id)
             ->orderBy('order')
             ->get();
-            
-        // Load relationships conditionally based on linkable type
-        $examItems->load([
-            'linkable' => function ($query) {
-                // This will load different relationships based on the actual model type
-            }
-        ]);
-        
-        // Load specific relationships for each type
-        foreach ($examItems as $examItem) {
-            if ($examItem->linkable instanceof \App\Models\Tenant\Examination\StaticQuestion) {
-                $examItem->linkable->load([
-                    'question.choices' => function ($query) {
-                        $query->orderBy('order');
-                    },
-                    'question.courseIdea:id,name,course_id'
-                ]);
-            } elseif ($examItem->linkable instanceof \App\Models\Tenant\Examination\RandomQuestionsGroup) {
-                $examItem->linkable->load('courseIdea:id,name,course_id');
-            }
-        }
 
         if ($examItems->isEmpty()) {
             throw new Exception("No exam items found for exam ID: {$exam->id}");
         }
 
+        // Load specific relationships based on linkable type
+        foreach ($examItems as $examItem) {
+            if ($examItem->linkable_type === 'App\\Models\\Tenant\\Examination\\StaticQuestion') {
+                $examItem->linkable->load([
+                    'question.choices' => function ($choiceQuery) {
+                        $choiceQuery->orderBy('order');
+                    },
+                    'question.courseIdea'
+                ]);
+            } elseif ($examItem->linkable_type === 'App\\Models\\Tenant\\Examination\\RandomQuestionsGroup') {
+                $examItem->linkable->load('courseIdea');
+            }
+        }
+
         // Generate questions from exam items
         $result = $this->questionGenerationService->generateFromExamItems($examItems);
-        
+
         // Add student answer placeholders
         $questions = $this->addStudentAnswerPlaceholders($result['questions']);
-        
+
         return [
             'questions' => $questions,
             'question_mark_pairs' => $result['question_mark_pairs'],
@@ -357,7 +350,7 @@ class ExamProgressService
     private function generateQuestionsForContinue(OnlineExam $exam): array
     {
         $latestPassedExam = $this->getLatestPassedExam($exam);
-        
+
         if (!$latestPassedExam) {
             throw new Exception("No existing exam session found for continue mode");
         }
@@ -387,10 +380,10 @@ class ExamProgressService
 
         // Generate questions for continue mode using pre-loaded data
         $result = $this->questionGenerationService->getQuestionsForContinueMode($questionIds);
-        
+
         // Merge with existing student answers using efficient keyBy lookup
         $questions = $this->mergeQuestionsWithStudentAnswers($result['questions'], $studentAnswers);
-        
+
         return [
             'questions' => $questions,
             'question_mark_pairs' => $questionMarkPairs,
@@ -410,7 +403,7 @@ class ExamProgressService
     private function generateQuestionsForRevision(OnlineExam $exam): array
     {
         $latestPassedExam = $this->getLatestPassedExam($exam);
-        
+
         if (!$latestPassedExam) {
             throw new Exception("No existing exam session found for revision mode");
         }
@@ -434,25 +427,25 @@ class ExamProgressService
 
         // Extract question IDs efficiently
         $questionIds = $studentAnswers->pluck('question_id')->toArray();
-        
+
         // Determine what to show based on exam settings
         $showCorrectAnswers = $exam->show_correct_answers_after_finish;
         $showExplanation = $exam->show_explanation;
 
         // Generate questions for revision mode using pre-loaded data
         $result = $this->questionGenerationService->getQuestionsForRevisionMode(
-            $questionIds, 
-            $showCorrectAnswers, 
+            $questionIds,
+            $showCorrectAnswers,
             $showExplanation
         );
-        
+
         // Merge with student answers and add correctness info using efficient lookup
         $questions = $this->mergeQuestionsWithStudentAnswersForRevision(
-            $result['questions'], 
-            $studentAnswers, 
+            $result['questions'],
+            $studentAnswers,
             $showCorrectAnswers
         );
-        
+
         return [
             'questions' => $questions,
             'question_mark_pairs' => $studentAnswers->map(function ($answer) {
@@ -477,13 +470,13 @@ class ExamProgressService
             return DB::transaction(function () use ($exam, $questionMarkPairs) {
                 $semester = $this->educationSemesterRepository->getActive();
                 $userId = Auth::id();
-                
+
                 // Determine current attempt number
                 $currentAttempt = $this->getCurrentAttemptNumber($exam);
-                
+
                 // Calculate total marks
                 $totalMarks = array_sum(array_column($questionMarkPairs, 1));
-                
+
                 // Create the online passed exam record
                 $onlinePassedExam = OnlinePassedExam::create([
                     'user_id' => $userId,
@@ -497,7 +490,7 @@ class ExamProgressService
                     'start_at' => now(),
                     'end_at' => null,
                 ]);
-                
+
                 // Create student answer records for each question
                 $studentAnswerData = [];
                 foreach ($questionMarkPairs as [$questionId, $mark]) {
@@ -514,10 +507,10 @@ class ExamProgressService
                         'updated_at' => now(),
                     ];
                 }
-                
+
                 // Bulk insert student answers
                 OnlineExamStudentAnswer::insert($studentAnswerData);
-                
+
                 Log::info('Student exam session created successfully', [
                     'exam_id' => $exam->id,
                     'user_id' => $userId,
@@ -525,7 +518,7 @@ class ExamProgressService
                     'total_questions' => count($questionMarkPairs),
                     'total_marks' => $totalMarks,
                 ]);
-                
+
                 return $onlinePassedExam;
             });
         } catch (Exception $e) {
@@ -547,13 +540,13 @@ class ExamProgressService
     private function getCurrentAttemptNumber(OnlineExam $exam): int
     {
         $semester = $this->educationSemesterRepository->getActive();
-        
+
         $maxAttempt = OnlinePassedExam::where([
             'user_id' => Auth::id(),
             'online_exam_id' => $exam->id,
             'semester_id' => $semester->id,
         ])->max('current_student_chance');
-        
+
         return ($maxAttempt ?? 0) + 1;
     }
 
@@ -589,10 +582,10 @@ class ExamProgressService
     private function mergeQuestionsWithStudentAnswers(array $questions, $studentAnswers): array
     {
         $answersById = $studentAnswers->keyBy('question_id');
-        
+
         return array_map(function ($question) use ($answersById) {
             $studentAnswer = $answersById->get($question['id']);
-            
+
             $question['student_answer_id'] = $studentAnswer?->id;
             $question['student_answer'] = [
                 'answer' => $studentAnswer?->answer,
@@ -600,7 +593,7 @@ class ExamProgressService
                 'time_taken_to_answer' => $studentAnswer?->time_taken_to_answer,
                 'student_awarded_mark' => $studentAnswer?->student_awarded_mark,
             ];
-            
+
             return $question;
         }, $questions);
     }
@@ -615,15 +608,15 @@ class ExamProgressService
      * @return array
      */
     private function mergeQuestionsWithStudentAnswersForRevision(
-        array $questions, 
-        $studentAnswers, 
+        array $questions,
+        $studentAnswers,
         bool $showCorrectAnswers
     ): array {
         $answersById = $studentAnswers->keyBy('question_id');
-        
+
         return array_map(function ($question) use ($answersById, $showCorrectAnswers) {
             $studentAnswer = $answersById->get($question['id']);
-            
+
             $question['student_answer_id'] = $studentAnswer?->id;
             $question['student_answer'] = [
                 'answer' => $studentAnswer?->answer,
@@ -631,7 +624,7 @@ class ExamProgressService
                 'time_taken_to_answer' => $studentAnswer?->time_taken_to_answer,
                 'student_awarded_mark' => $studentAnswer?->student_awarded_mark,
             ];
-            
+
             return $question;
         }, $questions);
     }

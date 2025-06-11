@@ -61,7 +61,7 @@ class AnswerSubmissionService
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString()
             ]);
-            
+
             throw $e;
         }
     }
@@ -76,7 +76,7 @@ class AnswerSubmissionService
     protected function validateAnswerFormat(OnlineExamStudentAnswer $studentAnswer, array $answerData): void
     {
         $questionType = $studentAnswer->question->type;
-        
+
         try {
             AnswerValidatorFactory::validateAnswer($questionType, $answerData);
         } catch (Exception $e) {
@@ -86,7 +86,7 @@ class AnswerSubmissionService
                 'answer_data' => $answerData,
                 'error' => $e->getMessage()
             ]);
-            
+
             throw new Exception(__('examination.api.submit_answer.validation_failed') . ': ' . $e->getMessage());
         }
     }
@@ -113,7 +113,7 @@ class AnswerSubmissionService
                 'question_type' => $studentAnswer->question->type,
                 'error' => $e->getMessage()
             ]);
-            
+
             throw new Exception(__('examination.api.submit_answer.marking_failed') . ': ' . $e->getMessage());
         }
     }
@@ -126,26 +126,116 @@ class AnswerSubmissionService
      */
     protected function calculateTimeTaken(OnlineExamStudentAnswer $studentAnswer): int
     {
-        $now = now();
+        $currentTime = Carbon::now();
         $passedExam = $studentAnswer->onlinePassedExam;
-        
-        // Get the last answered question for this exam session
+
+        // Get the most recently answered question for this exam session
+        // Look for questions that have been actually answered (not just created)
+        // Use created_at instead of updated_at to avoid timestamp ordering issues
         $lastAnsweredQuestion = OnlineExamStudentAnswer::where('online_passed_exam_id', $passedExam->id)
             ->where('id', '!=', $studentAnswer->id)
             ->whereNotNull('answer')
-            ->orderBy('updated_at', 'desc')
+            ->whereRaw("answer::text != '[]'")
+            ->whereRaw("answer::text != '{}'")
+            ->whereRaw("answer::text != 'null'")
+            ->whereRaw("answer::text != ''")
+            ->orderBy('created_at', 'desc')
             ->first();
 
         if ($lastAnsweredQuestion) {
-            // Calculate time since last answered question
-            $timeTaken = $now->diffInSeconds($lastAnsweredQuestion->updated_at);
+            // This is NOT the first question - calculate time since last answer
+            // Use created_at as it's more reliable for chronological ordering
+            $lastAnswerTime = Carbon::parse($lastAnsweredQuestion->created_at);
+            $timeTaken = $currentTime->diffInSeconds($lastAnswerTime);
+            $referenceTime = $lastAnswerTime;
+            $isFirstQuestion = false;
+
+            // If we get negative time, there's a timestamp issue - fall back to exam start
+            if ($timeTaken < 0) {
+                Log::warning('Negative time detected, falling back to exam start time', [
+                    'student_answer_id' => $studentAnswer->id,
+                    'current_time' => $currentTime->toDateTimeString(),
+                    'last_question_created' => $lastAnswerTime->toDateTimeString(),
+                    'negative_time' => $timeTaken
+                ]);
+
+                $examStartTime = Carbon::parse($passedExam->start_at);
+                $timeTaken = $currentTime->diffInSeconds($examStartTime);
+                $referenceTime = $examStartTime;
+                $isFirstQuestion = true; // Treat as first question due to timestamp issue
+            }
+
+            // If the time difference is still 0 or very small, set a reasonable minimum
+            if ($timeTaken <= 1) {
+                // Get count of answered questions to determine a reasonable minimum
+                $answeredCount = OnlineExamStudentAnswer::where('online_passed_exam_id', $passedExam->id)
+                    ->whereNotNull('answer')
+                    ->whereRaw("answer::text != '[]'")
+                    ->whereRaw("answer::text != '{}'")
+                    ->count();
+
+                $timeTaken = max(2, $answeredCount + 1); // At least 2 seconds, progressive for later questions
+            }
         } else {
-            // This is the first question, calculate time since exam started
-            $timeTaken = $now->diffInSeconds($passedExam->start_at);
+            // This IS the first question - calculate time since exam started
+            $examStartTime = Carbon::parse($passedExam->start_at);
+            $timeTaken = $currentTime->diffInSeconds($examStartTime);
+            $referenceTime = $examStartTime;
+            $isFirstQuestion = true;
+
+            // Handle negative time for first question (timezone/clock issues)
+            if ($timeTaken < 0) {
+                Log::warning('Negative time for first question, using default', [
+                    'student_answer_id' => $studentAnswer->id,
+                    'current_time' => $currentTime->toDateTimeString(),
+                    'exam_start' => $examStartTime->toDateTimeString(),
+                    'negative_time' => $timeTaken
+                ]);
+                $timeTaken = 10; // Default 10 seconds for first question
+            }
+
+            // For first question, ensure minimum reasonable time
+            if ($timeTaken < 5) {
+                $timeTaken = 5; // Minimum 5 seconds for first question (time to read and think)
+            }
         }
 
-        // Ensure reasonable bounds (between 1 second and 1 hour)
-        return max(1, min(3600, $timeTaken));
+        // Add detailed logging for debugging
+        Log::info('Time calculation details', [
+            'student_answer_id' => $studentAnswer->id,
+            'user_id' => $studentAnswer->user_id,
+            'question_id' => $studentAnswer->question_id,
+            'online_passed_exam_id' => $passedExam->id,
+            'current_time' => $currentTime->toDateTimeString(),
+            'current_timestamp' => $currentTime->timestamp,
+            'reference_time' => $referenceTime->toDateTimeString(),
+            'reference_timestamp' => $referenceTime->timestamp,
+            'is_first_question' => $isFirstQuestion,
+            'calculated_time_seconds' => $timeTaken,
+            'last_question_id' => $lastAnsweredQuestion?->question_id,
+            'last_question_created' => $lastAnsweredQuestion?->created_at?->toDateTimeString(),
+            'exam_start_time' => Carbon::parse($passedExam->start_at)->toDateTimeString(),
+            'time_difference_raw' => $isFirstQuestion ?
+                $currentTime->diffInSeconds(Carbon::parse($passedExam->start_at)) :
+                ($lastAnsweredQuestion ? $currentTime->diffInSeconds(Carbon::parse($lastAnsweredQuestion->created_at)) : 0),
+            'time_calculation_human_readable' => $isFirstQuestion
+                ? $currentTime->diffForHumans(Carbon::parse($passedExam->start_at), true)
+                : ($lastAnsweredQuestion ? $currentTime->diffForHumans(Carbon::parse($lastAnsweredQuestion->created_at), true) : 'N/A')
+        ]);
+
+        // Ensure positive time and cap at reasonable maximum (2 hours)
+        $finalTime = max(1, min(7200, abs($timeTaken)));
+
+        Log::info('Final time calculation', [
+            'student_answer_id' => $studentAnswer->id,
+            'raw_calculated_time' => $timeTaken,
+            'final_time_used' => $finalTime,
+            'final_time_human_readable' => Carbon::now()->subSeconds($finalTime)->diffForHumans(Carbon::now(), true),
+            'was_adjusted' => $finalTime !== $timeTaken,
+            'was_negative' => $timeTaken < 0
+        ]);
+
+        return $finalTime;
     }
 
     /**
@@ -216,7 +306,7 @@ class AnswerSubmissionService
     protected function invalidateCache(OnlineExamStudentAnswer $studentAnswer): void
     {
         $passedExam = $studentAnswer->onlinePassedExam;
-        
+
         try {
             // Invalidate continue mode cache since answer state has changed
             $this->questionCacheService->invalidateExamCache(
@@ -249,7 +339,7 @@ class AnswerSubmissionService
     protected function formatResponse(OnlineExamStudentAnswer $studentAnswer, array $markingResult): array
     {
         $exam = $studentAnswer->onlinePassedExam->onlineExam;
-        
+
         $response = [
             'success' => true,
             'question_id' => $studentAnswer->question_id,
@@ -262,12 +352,12 @@ class AnswerSubmissionService
         // Add feedback if exam allows showing correct answers directly
         if ($exam->show_correct_answers_directly) {
             $response['feedback'] = $markingResult['feedback'];
-            
+
             // Add additional marking details based on question type
             if (isset($markingResult['selected_choice'])) {
                 $response['selected_choice'] = $markingResult['selected_choice'];
             }
-            
+
             if (isset($markingResult['keywords_matched'])) {
                 $response['keywords_analysis'] = [
                     'matched_keywords' => $markingResult['keywords_matched'],
@@ -281,9 +371,9 @@ class AnswerSubmissionService
         $totalAnswered = $studentAnswer->onlinePassedExam->onlineExamStudentAnswers()
             ->whereNotNull('answer')
             ->count();
-        
+
         $totalQuestions = $studentAnswer->onlinePassedExam->onlineExamStudentAnswers()->count();
-        
+
         $response['progress'] = [
             'answered' => $totalAnswered,
             'total' => $totalQuestions,

@@ -355,4 +355,50 @@ class StudentExamPolicy
 
         return true;
     }
+
+    /**
+     * Determine whether the user can finish an online passed exam.
+     *
+     * @param User $user
+     * @param OnlinePassedExam $passedExam
+     * @return bool
+     */
+    public function finishExam(User $user, OnlinePassedExam $passedExam): bool
+    {
+        // User must own this exam attempt
+        if ($passedExam->user_id !== $user->id) {
+            return false;
+        }
+
+        // Only students can finish their exams
+//        if ($user->type !== UserType::STUDENT->value) {
+//            return false;
+//        }
+
+        // Exam must not be already finished
+        if ($passedExam->is_finished) {
+            return false;
+        }
+
+        // Get the exam to check additional constraints
+        $exam = $passedExam->onlineExam;
+        if (!$exam) {
+            return false;
+        }
+
+        // Exam must be published
+        if (!$exam->is_published) {
+            return false;
+        }
+
+        // Check time restrictions
+        $now = now();
+
+        // If exam has end time and it has already ended
+        if ($exam->end_at && $now->gt($exam->end_at)) {
+            return false;
+        }
+
+        return true;
+    }
 }
