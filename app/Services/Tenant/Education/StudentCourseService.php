@@ -80,15 +80,14 @@ class StudentCourseService
     {
         // Validate student education level
         $studentLevelId = $student->extra_info['education_level_id'] ?? null;
-        if (!$studentLevelId) {
-            throw new \Exception('Student education level is not set');
-        }
 
         // Get or validate semester
         $semester = $this->getValidSemester($semesterId);
 
         // Validate courses for student's education level
-        $this->validateCoursesForStudentLevel($courseIds, $studentLevelId);
+        if ($studentLevelId)
+            $this->validateCoursesForStudentLevel($courseIds, $studentLevelId);
+
 
         // Validate course availability in semester
         $this->validateCourseAvailability($courseIds, $semester->id);
