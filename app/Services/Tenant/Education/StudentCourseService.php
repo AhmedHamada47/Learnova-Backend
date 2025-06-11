@@ -85,22 +85,22 @@ class StudentCourseService
 
         // Get or validate semester
         $semester = $this->getValidSemester($semesterId);
-        
+
         // Validate courses for student's education level
         $this->validateCoursesForStudentLevel($courseIds, $studentLevelId);
-        
+
         // Validate course availability in semester
         $this->validateCourseAvailability($courseIds, $semester->id);
-        
+
         // Check for existing enrollments
         $this->checkExistingEnrollments($student->id, $courseIds, $semester->id);
-        
+
         // Check if student has already passed courses
         $this->checkPassedCourses($student, $courseIds);
-        
+
         // Check prerequisites
         $this->validatePrerequisites($student, $courseIds);
-        
+
         // Create enrollments
         return $this->createEnrollments($student->id, $courseIds, $semester->id);
     }
@@ -159,9 +159,6 @@ class StudentCourseService
     {
         // Get student's education level
         $studentEducationLevelId = $student->extra_info['education_level_id'] ?? null;
-        if (!$studentEducationLevelId) {
-            throw new \Exception('Student education level is not set');
-        }
 
         // Get active semester
         $semester = EducationSemester::where('active', true)->first();
@@ -175,7 +172,9 @@ class StudentCourseService
         $availableCourseIds = $this->getAvailableCourseIds($semester->id);
 
         // Build query for student's level courses
-        $query = Course::where('educational_level_id', $studentEducationLevelId)
+        $query = Course::when($studentEducationLevelId, function ($q) use ($studentEducationLevelId) {
+                return $q->where('educational_level_id', $studentEducationLevelId);
+            })
             ->whereIn('id', $availableCourseIds)
             ->whereNotIn('id', $registeredCourseIds)
             ->whereNotIn('id', $passedCourseIds)
