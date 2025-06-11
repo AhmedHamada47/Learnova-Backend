@@ -1,0 +1,127 @@
+erDiagram
+    Student {
+        string tenant_id PK
+        string user_id PK
+        string name
+        string email
+        datetime created_at
+        datetime updated_at
+        int _id "Neo4j Internal ID"
+    }
+    
+    Question {
+        string tenant_id PK
+        string question_id PK
+        string name
+        string type
+        string hardness
+        string course_idea_id FK
+        datetime updated_at
+        int _id "Neo4j Internal ID"
+    }
+    
+    CourseIdea {
+        string tenant_id PK
+        string course_idea_id PK
+        string name
+        string course_id
+        int order
+        datetime updated_at
+        int _id "Neo4j Internal ID"
+    }
+    
+    Choice {
+        string tenant_id
+        string choice_id PK
+        string question_id FK
+        string text
+        boolean is_correct
+        int order
+        datetime updated_at
+        int _id "Neo4j Internal ID"
+    }
+    
+    Performance {
+        string tenant_id PK
+        string student_id PK
+        string exam_id PK
+        float percentage
+        boolean is_finished
+        datetime start_at
+        datetime end_at
+        datetime updated_at
+        int _id "Neo4j Internal ID"
+    }
+    
+    StudentAnswer {
+        string tenant_id
+        string answer_id PK
+        string student_id FK
+        string question_id FK
+        string exam_session_id
+        boolean is_correct
+        float student_awarded_mark
+        float max_question_mark
+        string answer_content
+        int time_taken
+        datetime created_at
+        datetime updated_at
+        int _id "Neo4j Internal ID"
+    }
+    
+    WeaknessPattern {
+        string pattern_id PK
+        string cluster
+        int student_count
+        float severity
+        string description
+        string weak_course_ideas "JSON Array"
+        string recommendations "JSON Array"
+        datetime updated_at
+        int _id "Neo4j Internal ID"
+    }
+    
+    QuizRecommendation {
+        string recommendation_id PK
+        string tenant_id
+        string student_id FK
+        string course_id
+        string data "JSON"
+        datetime created_at
+        int _id "Neo4j Internal ID"
+    }
+    
+    Event {
+        string tenant_id PK
+        string entity_id PK
+        string entity_type PK
+        string operation
+        string data "JSON"
+        datetime updated_at
+        int _id "Neo4j Internal ID"
+    }
+
+    %% Relationships with cardinality
+    Student ||--o{ Performance : "TOOK_EXAM"
+    Student ||--o{ StudentAnswer : "owns"
+    Student ||--o{ WeaknessPattern : "HAS_WEAKNESS"
+    Student ||--o{ Question : "ANSWERED"
+    
+    Question ||--o{ Choice : "CHOICE_FOR"
+    Question }o--|| CourseIdea : "BELONGS_TO"
+    Question ||--o{ StudentAnswer : "answered_by"
+    
+    Performance ||--o{ StudentAnswer : "PART_OF"
+    
+    %% Additional relationships implied by foreign keys
+    QuizRecommendation }o--|| Student : "recommended_for"
+    Choice }o--|| Question : "belongs_to"
+    
+    %% Note: Constraints and Indexes
+    %% Student: UNIQUE(tenant_id, user_id)
+    %% Question: UNIQUE(tenant_id, question_id)  
+    %% CourseIdea: UNIQUE(tenant_id, course_idea_id)
+    %% Performance: UNIQUE(tenant_id, student_id, exam_id)
+    %% WeaknessPattern: UNIQUE(pattern_id)
+    %% QuizRecommendation: UNIQUE(recommendation_id)
+    %% Event: UNIQUE(tenant_id, entity_id, entity_type)
