@@ -29,9 +29,15 @@ class QuizGenerationController extends Controller
 
     /**
      * Generate personalized quiz recommendation and create online exam
-     * 
+     *
      * @param Request $request
      * @return JsonResponse
+     * @lrd:start
+     * @LRDparam course_id required|integer|exists:courses,id
+     * @LRDparam num_questions nullable|integer|min:1|max:50
+     * @LRDparam time_limit_minutes nullable|integer|min:1|max:300
+     * @LRDparam allow_stretch nullable|boolean
+     * @lrd:end
      */
     public function generatePersonalizedQuiz(Request $request): JsonResponse
     {
@@ -55,7 +61,7 @@ class QuizGenerationController extends Controller
             $courseId = $request->input('course_id');
             $studentId = Auth::id();
             $tenantId = tenant()->id;
-            
+
             // Prepare options for AI service
             $options = [
                 'num_questions' => $request->input('num_questions', 5),
@@ -88,16 +94,16 @@ class QuizGenerationController extends Controller
 
             // Start database transaction
             return DB::transaction(function () use ($aiResponse, $courseId, $studentId, $options) {
-                
+
                 // Create OnlineExam with AI data
                 $onlineExam = $this->createOnlineExamFromAI($aiResponse, $courseId, $studentId, $options);
-                
+
                 // Create StaticQuestions and ExamItems from AI response
                 $this->createExamItemsFromAI($onlineExam, $aiResponse);
-                
+
                 // Clear student cache
                 $this->aiQuizService->clearStudentRecommendationCache(tenant()->id, $studentId);
-                
+
                 Log::info('Personalized quiz created successfully', [
                     'online_exam_id' => $onlineExam->id,
                     'recommendation_id' => $aiResponse['recommendation_id'],
@@ -147,18 +153,18 @@ class QuizGenerationController extends Controller
         // Get default education level and exam category
         $educationLevel = EducationLevel::first();
         $examCategory = ExamCategory::first();
-        
+
         if (!$educationLevel || !$examCategory) {
             throw new Exception('Required education level or exam category not found');
         }
 
         // Generate exam name from AI reasoning
         $examName = 'AI Quiz: ' . substr($aiResponse['recommendation_reasoning'] ?? 'Personalized Quiz', 0, 100);
-        
+
         // Determine duration from AI response or options
         $durationMinutes = $aiResponse['estimated_completion_time_minutes'] ?? $options['time_limit_minutes'];
         $durationSeconds = $durationMinutes * 60;
-        
+
         // Create exam data
         $examData = [
             'name' => $examName,
@@ -192,14 +198,14 @@ class QuizGenerationController extends Controller
     private function createExamItemsFromAI(OnlineExam $onlineExam, array $aiResponse): void
     {
         $questions = $aiResponse['questions'] ?? [];
-        
+
         if (empty($questions)) {
             throw new Exception('No questions provided in AI response');
         }
 
         foreach ($questions as $index => $questionData) {
             $questionId = $questionData['question_id'] ?? null;
-            
+
             if (!$questionId) {
                 Log::warning('Question ID missing in AI response', ['question_data' => $questionData]);
                 continue;
