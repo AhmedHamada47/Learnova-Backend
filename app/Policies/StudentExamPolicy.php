@@ -122,9 +122,9 @@ class StudentExamPolicy
         }
 
         // Only students can view their answers
-        if ($user->type !== UserType::STUDENT->value) {
-            return false;
-        }
+//        if ($user->type !== UserType::STUDENT->value) {
+//            return false;
+//        }
 
         // Exam must be finished
         if (!$passedExam->is_finished) {
