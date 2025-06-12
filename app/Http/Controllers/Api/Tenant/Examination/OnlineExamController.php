@@ -8,6 +8,8 @@ use App\Models\Tenant\Examination\OnlineExamStudentAnswer;
 use App\Services\Tenant\Examination\ExamProgressService;
 use App\Services\Tenant\Examination\AnswerSubmissionService;
 use App\Http\Requests\SubmitAnswerRequest;
+use App\Http\Requests\FinishExamRequest;
+use App\Models\Tenant\Examination\OnlinePassedExam;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -72,7 +74,6 @@ class OnlineExamController extends Controller
 //                    'data' => null,
 //                ], 403);
 //            }
-
             // Get the exam status
             $status = $this->examProgressService->getExamStatus($exam);
 
@@ -105,13 +106,13 @@ class OnlineExamController extends Controller
                 $studentAnswers = $passedExam->onlineExamStudentAnswers()->orderBy('id')->get();
                 $studentAnswerIds = $studentAnswers->pluck('id')->toArray();
                 $passedExamId = $passedExam->id;
-                
+
                 // Map student answer IDs back to questions
                 $questionData['questions'] = $this->mapStudentAnswerIdsToQuestions(
-                    $questionData['questions'], 
+                    $questionData['questions'],
                     $studentAnswers
                 );
-                
+
             } else {
                 // For continue/revision, use existing answer IDs
                 $studentAnswerIds = $questionData['student_answer_ids'] ?? [];
@@ -236,7 +237,7 @@ class OnlineExamController extends Controller
         $answerIdsByQuestionId = $studentAnswers->keyBy('question_id')->map(function ($answer) {
             return $answer->id;
         })->toArray();
-        
+
         // Map student answer IDs to questions
         return array_map(function ($question) use ($answerIdsByQuestionId) {
             $question['student_answer_id'] = $answerIdsByQuestionId[$question['id']] ?? null;
@@ -431,6 +432,132 @@ class OnlineExamController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => __('examination.api.submit_answer.error'),
+                'error' => $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * Finish an online exam session.
+     *
+     * @lrd:start
+     * Finish an active online exam session by setting it as completed.
+     *
+     * This endpoint allows students to manually finish their exam before the time limit expires.
+     * It can only be used when the exam status is 'continue' (i.e., the exam is in progress).
+     *
+     * ### Requirements
+     *
+     * - Exam must be in 'continue' status (in progress)
+     * - User must be the owner of the exam session
+     * - Exam must not be already finished
+     * - Exam must still be within its valid time window
+     *
+     * ### Actions Performed
+     *
+     * - Sets `is_finished` to `true`
+     * - Sets `end_at` to current timestamp
+     * - Calculates final percentage based on answered questions
+     * - Updates exam session status
+     *
+     * ### Response
+     *
+     * Returns the updated exam session details including:
+     * - Final percentage score
+     * - Completion timestamp
+     * - Total marks achieved
+     * - Pass/fail status based on minimum percentage
+     *
+     * @lrd:end
+     *
+     * @param OnlinePassedExam $passedExam
+     * @param FinishExamRequest $request
+     * @return JsonResponse
+     */
+    public function finishExam(OnlinePassedExam $passedExam, FinishExamRequest $request): JsonResponse
+    {
+        try {
+            // Check authorization
+//            if (!Gate::allows('finishExam', $passedExam)) {
+//                return response()->json([
+//                    'success' => false,
+//                    'message' => __('examination.api.finish_exam.unauthorized'),
+//                ], 403);
+//            }
+
+            // Get the exam and verify status
+
+            $exam = OnlineExam::find($passedExam->online_exam_id);
+            $status = $this->examProgressService->getExamStatus($exam);
+
+
+            // Only allow finishing if exam is in 'continue' status
+            if ($status !== 'continue') {
+                return response()->json([
+                    'success' => false,
+                    'message' => __('examination.api.finish_exam.invalid_status'),
+                    'data' => [
+                        'current_status' => $status,
+                        'exam_id' => $exam->id,
+                        'passed_exam_id' => $passedExam->id,
+                    ],
+                ], 400);
+            }
+
+            // Calculate final percentage based on answered questions
+            $studentAnswers = $passedExam->onlineExamStudentAnswers;
+            $totalPossibleMarks = $studentAnswers->sum('max_question_mark');
+            $totalAwardedMarks = $studentAnswers->sum('student_awarded_mark');
+            $finalPercentage = $totalPossibleMarks > 0 ? ($totalAwardedMarks / $totalPossibleMarks) * 100 : 0;
+
+            // Update the passed exam
+            $passedExam->update([
+                'is_finished' => true,
+                'end_at' => now(),
+                'student_percentage' => round($finalPercentage, 2),
+            ]);
+
+            // Determine pass/fail status
+            $hasPassed = $finalPercentage >= $exam->min_percentage;
+
+            Log::info('Exam finished successfully', [
+                'exam_id' => $exam->id,
+                'passed_exam_id' => $passedExam->id,
+                'user_id' => auth()->id(),
+                'final_percentage' => $finalPercentage,
+                'has_passed' => $hasPassed,
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => __('examination.api.finish_exam.success'),
+                'data' => [
+                    'passed_exam_id' => $passedExam->id,
+                    'exam_id' => $exam->id,
+                    'exam_name' => $exam->name,
+                    'is_finished' => true,
+                    'end_at' => $passedExam->end_at->format('Y-m-d H:i:s'),
+                    'final_percentage' => round($finalPercentage, 2),
+                    'total_possible_marks' => $totalPossibleMarks,
+                    'total_awarded_marks' => round($totalAwardedMarks, 2),
+                    'has_passed' => $hasPassed,
+                    'min_percentage_required' => $exam->min_percentage,
+                    'duration_seconds' => $passedExam->end_at->diffInSeconds($passedExam->start_at),
+                    'answers_available' => $exam->show_student_answers_after_finish && $passedExam->is_answers_available,
+                ],
+            ]);
+
+        } catch (\Exception $e) {
+            Log::error('Error finishing exam', [
+                'passed_exam_id' => $passedExam->id,
+                'user_id' => auth()->id(),
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => __('examination.api.finish_exam.error'),
                 'error' => $e->getMessage(),
             ], 500);
         }

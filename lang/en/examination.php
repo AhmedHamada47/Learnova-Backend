@@ -109,5 +109,12 @@ return [
                 'text' => 'answer text',
             ],
         ],
+        'finish_exam' => [
+            'success' => 'Exam finished successfully',
+            'unauthorized' => 'You are not authorized to finish this exam',
+            'invalid_status' => 'Cannot finish exam at this time. Exam is not in progress',
+            'already_finished' => 'This exam has already been finished',
+            'error' => 'An error occurred while finishing the exam',
+        ],
     ],
 ];
