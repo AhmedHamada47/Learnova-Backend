@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Exception;
+use Carbon\Carbon;
 
 class ExamProgressService
 {
@@ -109,12 +110,108 @@ class ExamProgressService
     }
 
     /**
-     * Determine the status for a completed exam.
+     * Calculate remaining exam duration based on elapsed time.
      *
      * @param OnlineExam $exam
-     * @param OnlinePassedExam $latestExam
-     * @return string|null
+     * @param OnlinePassedExam $passedExam
+     * @return int|null Returns remaining seconds, 0 if expired, or null if no duration limit
      */
+    public function getRemainingDuration(OnlineExam $exam, OnlinePassedExam $passedExam): ?int
+    {
+        try {
+            // If exam has no duration limit, return null
+            if (!$exam->duration_in_seconds) {
+                Log::debug('Exam has no duration limit', [
+                    'exam_id' => $exam->id,
+                    'user_id' => Auth::id()
+                ]);
+                return null;
+            }
+
+            // If no start time recorded, return full duration
+            if (!$passedExam->start_at) {
+                Log::warning('No start time recorded for exam session', [
+                    'exam_id' => $exam->id,
+                    'passed_exam_id' => $passedExam->id,
+                    'user_id' => Auth::id()
+                ]);
+                return $exam->duration_in_seconds;
+            }
+
+            $currentTime = Carbon::now();
+            $startTime = Carbon::parse($passedExam->start_at);
+
+            // Debug: Log raw timestamps before calculation
+            Log::debug('Raw timestamp debug', [
+                'exam_id' => $exam->id,
+                'start_at_raw' => $passedExam->start_at,
+                'start_timestamp' => $startTime->timestamp,
+                'current_timestamp' => $currentTime->timestamp,
+                'timestamp_diff' => $currentTime->timestamp - $startTime->timestamp
+            ]);
+
+            // Calculate elapsed time since exam started
+            // Method 1: Using timestamp difference (most reliable)
+            $elapsedSeconds = $currentTime->timestamp - $startTime->timestamp;
+            
+            // Ensure elapsed time is not negative (shouldn't happen in normal flow)
+            if ($elapsedSeconds < 0) {
+                Log::warning('Negative elapsed time detected', [
+                    'exam_id' => $exam->id,
+                    'start_time' => $startTime->format('Y-m-d H:i:s'),
+                    'current_time' => $currentTime->format('Y-m-d H:i:s'),
+                    'elapsed_seconds' => $elapsedSeconds
+                ]);
+                $elapsedSeconds = 0;
+            }
+
+            // Calculate remaining time
+            $remainingSeconds = $exam->duration_in_seconds - $elapsedSeconds;
+
+            // Ensure non-negative result
+            $remainingSeconds = max(0, $remainingSeconds);
+
+            Log::debug('Duration calculation completed', [
+                'exam_id' => $exam->id,
+                'passed_exam_id' => $passedExam->id,
+                'user_id' => Auth::id(),
+                'start_time' => $startTime->format('Y-m-d H:i:s'),
+                'current_time' => $currentTime->format('Y-m-d H:i:s'),
+                'start_timestamp' => $startTime->timestamp,
+                'current_timestamp' => $currentTime->timestamp,
+                'elapsed_seconds' => $elapsedSeconds,
+                'total_duration' => $exam->duration_in_seconds,
+                'remaining_seconds' => $remainingSeconds,
+                'time_expired' => $remainingSeconds === 0,
+                'calculation_method' => 'timestamp_subtraction'
+            ]);
+
+            if ($remainingSeconds === 0) {
+                Log::info('Exam time has expired', [
+                    'exam_id' => $exam->id,
+                    'passed_exam_id' => $passedExam->id,
+                    'user_id' => Auth::id(),
+                    'elapsed_seconds' => $elapsedSeconds,
+                    'total_duration' => $exam->duration_in_seconds
+                ]);
+            }
+
+            return $remainingSeconds;
+
+        } catch (Exception $e) {
+            Log::error('Error calculating remaining duration', [
+                'exam_id' => $exam->id,
+                'passed_exam_id' => $passedExam->id,
+                'user_id' => Auth::id(),
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+
+            // Return original duration as fallback
+            return $exam->duration_in_seconds;
+        }
+    }
+
     private function determineCompletedStatus(OnlineExam $exam, OnlinePassedExam $latestExam): ?string
     {
         $passedMinPercentage = $latestExam->student_percentage >= $exam->min_percentage;

@@ -7,6 +7,7 @@ use App\Models\Tenant\Examination\OnlineExam;
 use App\Models\Tenant\Examination\OnlineExamStudentAnswer;
 use App\Services\Tenant\Examination\ExamProgressService;
 use App\Services\Tenant\Examination\AnswerSubmissionService;
+use Carbon\Carbon;
 use App\Http\Requests\SubmitAnswerRequest;
 use App\Http\Requests\FinishExamRequest;
 use App\Models\Tenant\Examination\OnlinePassedExam;
@@ -126,6 +127,41 @@ class OnlineExamController extends Controller
                 $passedExamId = $latestPassedExam?->id;
             }
 
+            // Calculate duration based on exam status
+            $duration = $exam->duration_in_seconds; // Default to full duration
+            
+            try {
+                if ($status === 'continue') {
+                    // For continue status, calculate remaining time
+                    $latestPassedExam = OnlinePassedExam::where([
+                        'user_id' => auth()->id(),
+                        'online_exam_id' => $exam->id,
+                    ])->latest('id')->first();
+                    
+                    if ($latestPassedExam) {
+                        $remainingDuration = $this->examProgressService->getRemainingDuration($exam, $latestPassedExam);
+                        if ($remainingDuration !== null) {
+                            $duration = $remainingDuration;
+                        }
+                        
+                        Log::debug('Duration calculation for continue status', [
+                            'exam_id' => $exam->id,
+                            'user_id' => auth()->id(),
+                            'original_duration' => $exam->duration_in_seconds,
+                            'calculated_duration' => $remainingDuration,
+                            'final_duration' => $duration
+                        ]);
+                    }
+                }
+            } catch (\Exception $e) {
+                Log::error('Error calculating dynamic duration, using original', [
+                    'exam_id' => $exam->id,
+                    'user_id' => auth()->id(),
+                    'error' => $e->getMessage()
+                ]);
+                // Keep original duration as fallback
+            }
+
             // Prepare response data with embedded student answer IDs
             $responseData = [
                 'exam_id' => $exam->id,
@@ -133,7 +169,7 @@ class OnlineExamController extends Controller
                 'status' => $status,
                 'passed_exam_id' => $passedExamId,
                 'total_marks' => $questionData['total_marks'],
-                'duration_in_seconds' => $exam->duration_in_seconds,
+                'duration_in_seconds' => $duration,
                 'questions' => $questionData['questions'], // Student answer IDs now embedded within each question
                 'question_mark_pairs' => $questionData['question_mark_pairs'],
                 'exam_settings' => [
