@@ -30,7 +30,7 @@ Route::middleware([
     PreventAccessFromCentralDomains::class,
     'auth:sanctum',
     'throttle:student-ai-api', // Custom rate limiter for AI endpoints
-])->prefix('api/student/ai')->name('api.student.ai.')->group(function () {
+])->prefix('student/ai')->name('api.student.ai.')->group(function () {
 
     // Student Weakness Analysis Endpoint
     Route::prefix('weakness')->name('weakness.')->group(function () {

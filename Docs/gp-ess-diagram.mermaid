@@ -1,0 +1,91 @@
+graph TB
+    classDef presentation fill:#326ce5,stroke:#fff,stroke-width:2px,color:white
+    classDef api fill:#43a047,stroke:#fff,stroke-width:2px,color:white
+    classDef app fill:#6741d9,stroke:#fff,stroke-width:2px,color:white
+    classDef data fill:#f9a825,stroke:#fff,stroke-width:2px,color:white
+    classDef ml fill:#1e88e5,stroke:#fff,stroke-width:2px,color:white
+    classDef infra fill:#ff6d00,stroke:#fff,stroke-width:2px,color:white
+    classDef monitoring fill:#e91e63,stroke:#fff,stroke-width:2px,color:white
+
+%% Presentation Layer
+    subgraph PresentationLayer["📱 Presentation Layer"]
+        direction LR
+        ReactPortal["React Student Portal"]:::presentation
+        FilamentAdmin["Filament Admin Panels<br/>(Central & Tenant)"]:::presentation
+    end
+
+%% API Layer
+    subgraph APILayer["🔌 API Layer"]
+        direction LR
+        LaravelAPI["Laravel API Gateway<br/>(Sanctum Auth)"]:::api
+        AIAPI["AI Insights API<br/>(FastAPI :8001)"]:::api
+    end
+
+%% Application Layer
+    subgraph ApplicationLayer["⚙️ Application Layer"]
+        direction LR
+        LaravelApp["Laravel 12 Application<br/>(Multi-tenant)"]:::app
+        TenancyManager["Tenancy Manager<br/>(stancl/tenancy)"]:::app
+    end
+
+%% Data Layer
+    subgraph DataLayer["💾 Data Layer"]
+        direction LR
+        CentralDB["Central PostgreSQL<br/>(essCentral)"]:::data
+        TenantDBs["Tenant Databases<br/>(tenant{id}_ess)"]:::data
+        Redis["Redis Cache<br/>(In Memory cache)"]:::data
+        MinIO["MinIO Storage<br/>(Object Storage)"]:::data
+    end
+
+%% Real-time Processing Layer
+    subgraph ProcessingLayer["🔄 Real-time Processing Layer"]
+        direction LR
+        Kafka["Apache Kafka<br/>(CDC Events)"]:::ml
+        Debezium["Debezium Connect<br/>(Database CDC)"]:::ml
+        Neo4j["Neo4j<br/>(ML Results)"]:::ml
+        Spark["Apache Spark<br/>(Analytics)"]:::ml
+    end
+
+%% Infrastructure Layer
+    subgraph InfrastructureLayer["🐳 Infrastructure & Deployment"]
+        direction LR
+        Docker["Docker Infrastructure<br/>(gp-ess-network)"]:::infra
+        Coolify["Coolify<br/>(Green/Blue Deploy)"]:::infra
+        Traefik["Traefik<br/>(Reverse Proxy)"]:::infra
+        GitHub["GitHub<br/>(CI/CD Source)"]:::infra
+    end
+
+%% Monitoring Layer
+    subgraph MonitoringLayer["📊 Monitoring & Observability"]
+        direction LR
+        Prometheus["Prometheus<br/>(Metrics Collection)"]:::monitoring
+        Grafana["Grafana<br/>(Visualization Dashboard)"]:::monitoring
+    end
+
+%% Data Flow Connections
+    PresentationLayer --> APILayer
+    APILayer --> ApplicationLayer
+    ApplicationLayer --> DataLayer
+
+%% Real-time Data Flow
+    TenantDBs -.->|"Database Changes"| Debezium
+    Debezium -.->|"CDC Events"| Kafka
+    Kafka -.->|"Stream Processing"| AIAPI
+    AIAPI -.->|"ML Results"| Neo4j
+
+%% Infrastructure Connections
+    InfrastructureLayer -.->|"Orchestrates"| ApplicationLayer
+    InfrastructureLayer -.->|"Manages"| DataLayer
+    InfrastructureLayer -.->|"Deploys"| ProcessingLayer
+
+%% Monitoring Connections
+    MonitoringLayer -.->|"Monitors"| ApplicationLayer
+    MonitoringLayer -.->|"Monitors"| ProcessingLayer
+    MonitoringLayer -.->|"Monitors"| APILayer
+    AIAPI -.->|"Metrics"| Prometheus
+
+%% Cross-layer Integrations
+    LaravelAPI <-.->|"AI Service Calls"| AIAPI
+    AIAPI <-.->|"Query Data"| Spark
+    ApplicationLayer <-.->|"Cache"| Redis
+    ApplicationLayer <-.->|"File Storage"| MinIO

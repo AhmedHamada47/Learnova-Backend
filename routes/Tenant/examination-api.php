@@ -29,15 +29,15 @@ Route::middleware([
 ])->group(function () {
     // Examination routes with authentication
     Route::prefix('examination')->middleware('auth:sanctum')->group(function () {
-        
+
         // Exam listing and statistics endpoints - handled by GetExamsController
         Route::get('available-exams', [GetExamsController::class, 'getAvailableExams']);
         Route::get('available-exams/by-course', [GetExamsController::class, 'getAvailableExamsByCourse']);
         Route::get('exam-statistics', [GetExamsController::class, 'getExamStatistics']);
         Route::get('completed-exams', [GetExamsController::class, 'getCompletedExams']);
-        Route::get('exam-results/{examId}/{attemptId}', [GetExamsController::class, 'getExamResults']);
-        Route::get('exam-answers/{examId}/{attemptId}', [GetExamsController::class, 'getExamAnswers']);
-        
+//        Route::get('exam-results/{examId}/{attemptId}', [GetExamsController::class, 'getExamResults']);
+//        Route::get('exam-answers/{examId}/{attemptId}', [GetExamsController::class, 'getExamAnswers']);
+
         // Exam taking endpoints - handled by OnlineExamController
         Route::get('online-exams/{id}', [OnlineExamController::class, 'getExam']);
         Route::post('online-exams', [OnlineExamController::class, 'getExamById']);

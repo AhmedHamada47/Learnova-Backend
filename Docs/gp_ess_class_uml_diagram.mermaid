@@ -1,0 +1,465 @@
+classDiagram
+    %% Central Models (Multi-tenant Architecture)
+    class Tenant {
+        +int id
+        +string data
+        +timestamps
+        +hasDatabase()
+        +hasDomains()
+        +maintenanceMode()
+    }
+    
+    class CentralUser {
+        +int id
+        +string name
+        +string email
+        +string password
+        +string role
+        +canAccessPanel(Panel) bool
+    }
+    
+    class Domain {
+        +int id
+        +string domain
+        +int tenant_id
+        +belongsTo() Tenant
+    }
+    
+    %% Tenant Models - Education System
+    class TenantUser {
+        +int id
+        +string name
+        +string email
+        +string phone
+        +string password
+        +string type
+        +array extra_info
+        +getAvatarAttribute() string
+        +registerMediaCollections()
+        +canAccessPanel(Panel) bool
+    }
+    
+    class Course {
+        +int id
+        +string name
+        +string code
+        +string color
+        +int educational_level_id
+        +int educational_department_id
+        +getImageAttribute() string
+        +department() BelongsTo
+        +educationLevel() BelongsTo
+        +materials() HasMany
+        +ideas() HasMany
+        +onlineExams() HasMany
+        +offlineExams() HasMany
+    }
+    
+    class CourseIdea {
+        +int id
+        +string name
+        +int order
+        +int user_id
+        +datetime explained_at
+        +int explained_by
+        +int explained_in_semester_id
+        +int course_id
+        +course() BelongsTo
+        +user() BelongsTo
+        +explainedBy() BelongsTo
+        +semester() BelongsTo
+        +questions() HasMany
+    }
+    
+    class EducationLevel {
+        +int id
+        +string name
+        +string description
+        +courses() HasMany
+    }
+    
+    class EducationDepartment {
+        +int id
+        +string name
+        +string description
+        +courses() HasMany
+    }
+    
+    class EducationSemester {
+        +int id
+        +string name
+        +datetime start_date
+        +datetime end_date
+        +bool is_active
+        +courseIdeas() HasMany
+    }
+    
+    %% Examination Models
+    class OnlineExam {
+        +int id
+        +string name
+        +string description
+        +int allowed_chances
+        +int duration_in_seconds
+        +float min_percentage
+        +bool is_published
+        +bool show_student_answers_after_finish
+        +bool show_correct_answers_after_finish
+        +bool show_correct_answers_directly
+        +bool show_explanation
+        +int question_number
+        +bool random_questions
+        +bool generated_by_ai
+        +array extra_data
+        +datetime start_at
+        +datetime end_at
+        +educationLevel() BelongsTo
+        +examCategory() BelongsTo
+        +course() BelongsTo
+        +creator() BelongsTo
+        +passedExams() HasMany
+        +examItems() MorphMany
+    }
+    
+    class Question {
+        +int id
+        +string name
+        +string text
+        +string type
+        +int hardness
+        +int course_idea_id
+        +string explanation_text
+        +int user_id
+        +array extra_info
+        +getImageAttribute() string
+        +user() BelongsTo
+        +choices() HasMany
+        +courseIdea() BelongsTo
+        +onlineExamStudentAnswers() HasMany
+        +offlineExamStudentAnswers() HasMany
+    }
+    
+    class Choice {
+        +int id
+        +string text
+        +bool is_correct
+        +int question_id
+        +int order
+        +question() BelongsTo
+    }
+    
+    class OnlinePassedExam {
+        +int id
+        +int current_student_chance
+        +int student_total_chance
+        +float student_percentage
+        +bool is_finished
+        +bool is_answers_available
+        +int user_id
+        +int online_exam_id
+        +int semester_id
+        +datetime start_at
+        +datetime end_at
+        +user() BelongsTo
+        +onlineExam() BelongsTo
+        +semester() BelongsTo
+        +onlineExamStudentAnswers() HasMany
+    }
+    
+    class OnlineExamStudentAnswer {
+        +int id
+        +array answer
+        +bool is_correct
+        +int time_taken_to_answer
+        +float student_awarded_mark
+        +int max_question_mark
+        +int user_id
+        +int question_id
+        +int online_passed_exam_id
+        +question() BelongsTo
+        +onlinePassedExam() BelongsTo
+        +user() BelongsTo
+    }
+    
+    class ExamItem {
+        +int id
+        +int order
+        +string examable_type
+        +int examable_id
+        +string linkable_type
+        +int linkable_id
+        +examable() MorphTo
+        +linkable() MorphTo
+    }
+    
+    class StaticQuestion {
+        +int id
+        +int question_id
+        +int question_mark
+        +question() BelongsTo
+    }
+    
+    class ExamCategory {
+        +int id
+        +string name
+        +string description
+        +onlineExams() HasMany
+    }
+    
+    %% AI Services
+    class AIQuizService {
+        -string baseUrl
+        -int timeout
+        -int cacheTimeout
+        +getRecommendationHistoryWithNames(int, int, int) array
+        +getRecommendationExplanationWithNames(string) array
+        +getRecommendationHistory(int, int, int) array
+        +getRecommendationExplanation(string) array
+        +getStatistics(int, int, string, string) array
+        +generatePersonalizedQuiz(int, int, int, array) array
+        +clearStudentRecommendationCache(int, int) void
+        -getDefaultHistoryResponse() array
+        -getDefaultExplanationResponse() array
+        -transformExplanationResponse(array) array
+        -extractCourseIdeaIds(array) array
+    }
+    
+    class AIWeaknessService {
+        -string baseUrl
+        -int timeout
+        -int cacheTimeout
+        +getStudentWeaknessesWithNames(int, int, int) array
+        +getWeaknessPatterns(int, int, string) array
+        +getCriticalPatterns(int) array
+        +getPatternsBySeverity(int, float) array
+        +getCourseWeaknessPatterns(int, int) array
+        +getWeaknessStatistics(int) array
+        +clearWeaknessCache(int, int) void
+    }
+    
+    class AITrainingService {
+        -string baseUrl
+        -int timeout
+        +trainModel(int, array) array
+        +getTrainingStatus(int) array
+        +getModelMetrics(int) array
+        +clearModelCache(int) void
+    }
+    
+    class AnalyticsService {
+        -string baseUrl
+        -int timeout
+        +getInsights(int, array) array
+        +getPerformanceMetrics(int, int) array
+        +generateReport(int, string, array) array
+    }
+    
+    %% Examination Services
+    class ExamProgressService {
+        -EducationSemesterRepository educationSemesterRepository
+        -QuestionGenerationService questionGenerationService
+        -QuestionCacheService questionCacheService
+        +getExamStatus(OnlineExam) string
+        +generateQuestionsForExam(OnlineExam, string) array
+        +createStudentExamSession(OnlineExam, array) OnlinePassedExam
+        +getActionPreferences() array
+        -isInProgress(OnlinePassedExam) bool
+        -getLatestPassedExam(OnlineExam) OnlinePassedExam
+        -determineCompletedStatus(OnlineExam, OnlinePassedExam) string
+        -generateQuestionsForNewAttempt(OnlineExam) array
+        -generateQuestionsForContinue(OnlineExam) array
+        -generateQuestionsForRevision(OnlineExam) array
+    }
+    
+    class AnswerSubmissionService {
+        -QuestionCacheService questionCacheService
+        +submitAnswer(OnlineExamStudentAnswer, array) array
+        #validateAnswerFormat(OnlineExamStudentAnswer, array) void
+        #markAnswer(OnlineExamStudentAnswer, array) array
+        #calculateTimeTaken(OnlineExamStudentAnswer) int
+        #updateStudentAnswer(OnlineExamStudentAnswer, array, array, int) void
+        #updateExamScore(OnlinePassedExam) void
+        #invalidateCache(OnlineExamStudentAnswer) void
+        #formatResponse(OnlineExamStudentAnswer, array) array
+    }
+    
+    class QuestionGenerationService {
+        +generateFromExamItems(Collection) array
+        +getQuestionsForContinueMode(array) array
+        +getQuestionsForRevisionMode(array, bool, bool) array
+    }
+    
+    class QuestionCacheService {
+        +getCachedQuestions(int, int, string) array
+        +cacheQuestions(int, int, string, array, int) void
+        +invalidateExamCache(int, int, string) void
+    }
+    
+    %% Answer Processing Strategy Pattern
+    class AnswerMarkerFactory {
+        +markAnswer(Question, array, int) array
+    }
+    
+    class AnswerMarker {
+        <<abstract>>
+        +markAnswer(Question, array, int) array
+    }
+    
+    class MultipleChoiceAnswerMarker {
+        +markAnswer(Question, array, int) array
+    }
+    
+    class TrueFalseAnswerMarker {
+        +markAnswer(Question, array, int) array
+    }
+    
+    class KeywordsEssayAnswerMarker {
+        +markAnswer(Question, array, int) array
+    }
+    
+    class AnswerValidatorFactory {
+        +validateAnswer(string, array) void
+    }
+    
+    class AnswerValidator {
+        <<abstract>>
+        +validate(array) void
+    }
+    
+    class MultipleChoiceAnswerValidator {
+        +validate(array) void
+    }
+    
+    class TrueFalseAnswerValidator {
+        +validate(array) void
+    }
+    
+    class KeywordsEssayAnswerValidator {
+        +validate(array) void
+    }
+    
+    %% Controllers
+    class StudentQuizController {
+        -AIQuizService quizService
+        +getHistory(Request) JsonResponse
+        +getExplanation(Request, string) JsonResponse
+    }
+    
+    class QuizGenerationController {
+        -AIQuizService aiQuizService
+        +generatePersonalizedQuiz(Request) JsonResponse
+        -createOnlineExamFromAI(array, int, int, array) OnlineExam
+        -createExamItemsFromAI(OnlineExam, array) void
+        -calculateQuestionMark(float) int
+    }
+    
+    class OnlineExamController {
+        -ExamProgressService examProgressService
+        -AnswerSubmissionService answerSubmissionService
+        +getQuestions(Request, OnlineExam) JsonResponse
+        +submitAnswer(Request, OnlineExamStudentAnswer) JsonResponse
+        +finishExam(Request, OnlinePassedExam) JsonResponse
+    }
+    
+    %% Filament Resources
+    class QuizRecommendationsResource {
+        +table(Table) Table
+        +getPages() array
+        +getNavigationBadge() string
+    }
+    
+    class WeaknessPatternsResource {
+        +getPages() array
+        +getNavigationBadge() string
+    }
+    
+    class TrainingManagementResource {
+        +getPages() array
+        +getNavigationBadge() string
+    }
+    
+    %% Relationships
+    
+    %% Central Relationships
+    Tenant "1" --o "many" Domain : has
+    Tenant "1" --o "many" TenantUser : contains
+    
+    %% Education Relationships
+    Course "many" --o "1" EducationLevel : belongs_to
+    Course "many" --o "1" EducationDepartment : belongs_to
+    Course "1" --o "many" CourseIdea : has
+    Course "1" --o "many" OnlineExam : has
+    
+    CourseIdea "many" --o "1" Course : belongs_to
+    CourseIdea "many" --o "1" TenantUser : created_by
+    CourseIdea "many" --o "1" EducationSemester : explained_in
+    CourseIdea "1" --o "many" Question : has
+    
+    %% Examination Relationships
+    OnlineExam "many" --o "1" Course : tests
+    OnlineExam "many" --o "1" TenantUser : created_by
+    OnlineExam "many" --o "1" ExamCategory : categorized_as
+    OnlineExam "many" --o "1" EducationLevel : for_level
+    OnlineExam "1" --o "many" OnlinePassedExam : generates
+    OnlineExam "1" --o "many" ExamItem : contains
+    
+    Question "many" --o "1" CourseIdea : tests
+    Question "many" --o "1" TenantUser : created_by
+    Question "1" --o "many" Choice : has
+    Question "1" --o "many" OnlineExamStudentAnswer : answered_by
+    
+    OnlinePassedExam "many" --o "1" OnlineExam : session_of
+    OnlinePassedExam "many" --o "1" TenantUser : taken_by
+    OnlinePassedExam "many" --o "1" EducationSemester : in_semester
+    OnlinePassedExam "1" --o "many" OnlineExamStudentAnswer : contains
+    
+    OnlineExamStudentAnswer "many" --o "1" OnlinePassedExam : belongs_to
+    OnlineExamStudentAnswer "many" --o "1" Question : answers
+    OnlineExamStudentAnswer "many" --o "1" TenantUser : submitted_by
+    
+    ExamItem "many" --o "1" OnlineExam : belongs_to
+    ExamItem "many" --o "1" StaticQuestion : links_to
+    
+    StaticQuestion "many" --o "1" Question : references
+    
+    Choice "many" --o "1" Question : belongs_to
+    
+    %% Service Dependencies
+    AIQuizService --> Course : "uses"
+    AIQuizService --> CourseIdea : "resolves names"
+    
+    ExamProgressService --> OnlineExam : "processes"
+    ExamProgressService --> OnlinePassedExam : "creates"
+    ExamProgressService --> QuestionGenerationService : "uses"
+    ExamProgressService --> QuestionCacheService : "uses"
+    
+    AnswerSubmissionService --> OnlineExamStudentAnswer : "processes"
+    AnswerSubmissionService --> AnswerMarkerFactory : "uses"
+    AnswerSubmissionService --> AnswerValidatorFactory : "uses"
+    AnswerSubmissionService --> QuestionCacheService : "invalidates"
+    
+    %% Strategy Pattern Relationships
+    AnswerMarkerFactory --> AnswerMarker : "creates"
+    AnswerMarker <|-- MultipleChoiceAnswerMarker : "implements"
+    AnswerMarker <|-- TrueFalseAnswerMarker : "implements"
+    AnswerMarker <|-- KeywordsEssayAnswerMarker : "implements"
+    
+    AnswerValidatorFactory --> AnswerValidator : "creates"
+    AnswerValidator <|-- MultipleChoiceAnswerValidator : "implements"
+    AnswerValidator <|-- TrueFalseAnswerValidator : "implements"
+    AnswerValidator <|-- KeywordsEssayAnswerValidator : "implements"
+    
+    %% Controller Dependencies
+    StudentQuizController --> AIQuizService : "uses"
+    QuizGenerationController --> AIQuizService : "uses"
+    QuizGenerationController --> OnlineExam : "creates"
+    QuizGenerationController --> ExamItem : "creates"
+    QuizGenerationController --> StaticQuestion : "creates"
+    
+    OnlineExamController --> ExamProgressService : "uses"
+    OnlineExamController --> AnswerSubmissionService : "uses"
+    
+    %% Filament Resource Dependencies
+    QuizRecommendationsResource --> AIQuizService : "displays data"
+    WeaknessPatternsResource --> AIWeaknessService : "displays data"
+    TrainingManagementResource --> AITrainingService : "manages"
