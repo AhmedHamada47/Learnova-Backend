@@ -58,9 +58,26 @@ class ExamProgressService
             return 'start';
         }
 
-        // If exam is in progress, return 'continue'
+        // Check if exam is in progress (this now includes time expiration check)
         if ($this->isInProgress($latestPassedExam)) {
             return 'continue';
+        }
+
+        // If exam is not in progress, check if it's because time expired
+        if (!$latestPassedExam->is_finished && $exam->duration_in_seconds) {
+            $remainingDuration = $this->getRemainingDuration($exam, $latestPassedExam);
+            
+            if ($remainingDuration !== null && $remainingDuration <= 0) {
+                // Time has expired - auto-finish the exam
+                $this->autoFinishExpiredExam($latestPassedExam);
+                
+                Log::info('Auto-finished expired exam', [
+                    'exam_id' => $exam->id,
+                    'passed_exam_id' => $latestPassedExam->id,
+                    'user_id' => Auth::id(),
+                    'remaining_duration' => $remainingDuration
+                ]);
+            }
         }
 
         // For completed exams, determine status
@@ -77,19 +94,37 @@ class ExamProgressService
     {
         $onlineExam = $passedExam->onlineExam;
 
-        // If no duration set, check if finished flag is set
-        if (!$onlineExam->duration_in_seconds) {
-            return !$passedExam->is_finished;
-        }
-
         // If explicitly marked as finished, it's not in progress
         if ($passedExam->is_finished) {
             return false;
         }
 
-        // Check if the time has expired
-        $timePassed = now()->diffInSeconds($passedExam->start_at);
-        return $timePassed < $onlineExam->duration_in_seconds;
+        // If no duration set, only check if finished flag is set
+        if (!$onlineExam->duration_in_seconds) {
+            return true; // Unlimited time exam is in progress if not finished
+        }
+
+        // Check if the time has expired using the same calculation as getRemainingDuration
+        $remainingDuration = $this->getRemainingDuration($onlineExam, $passedExam);
+        
+        // If we can't calculate remaining time or it's null (unlimited), consider it in progress
+        if ($remainingDuration === null) {
+            return true;
+        }
+        
+        // Exam is in progress if there's still time remaining
+        $isInProgress = $remainingDuration > 0;
+        
+        Log::debug('Exam progress check', [
+            'exam_id' => $onlineExam->id,
+            'passed_exam_id' => $passedExam->id,
+            'user_id' => Auth::id(),
+            'remaining_duration' => $remainingDuration,
+            'is_in_progress' => $isInProgress,
+            'is_finished' => $passedExam->is_finished
+        ]);
+        
+        return $isInProgress;
     }
 
     /**
@@ -209,6 +244,46 @@ class ExamProgressService
 
             // Return original duration as fallback
             return $exam->duration_in_seconds;
+        }
+    }
+
+    /**
+     * Automatically finish an expired exam.
+     *
+     * @param OnlinePassedExam $passedExam
+     * @return void
+     */
+    private function autoFinishExpiredExam(OnlinePassedExam $passedExam): void
+    {
+        try {
+            // Calculate final percentage based on answered questions
+            $studentAnswers = $passedExam->onlineExamStudentAnswers;
+            $totalPossibleMarks = $studentAnswers->sum('max_question_mark');
+            $totalAwardedMarks = $studentAnswers->sum('student_awarded_mark');
+            $finalPercentage = $totalPossibleMarks > 0 ? ($totalAwardedMarks / $totalPossibleMarks) * 100 : 0;
+
+            // Update the passed exam to mark it as finished
+            $passedExam->update([
+                'is_finished' => true,
+                'end_at' => Carbon::now(),
+                'student_percentage' => round($finalPercentage, 2),
+            ]);
+
+            Log::info('Exam auto-finished due to time expiration', [
+                'passed_exam_id' => $passedExam->id,
+                'user_id' => $passedExam->user_id,
+                'exam_id' => $passedExam->online_exam_id,
+                'final_percentage' => round($finalPercentage, 2),
+                'total_possible_marks' => $totalPossibleMarks,
+                'total_awarded_marks' => $totalAwardedMarks
+            ]);
+            
+        } catch (Exception $e) {
+            Log::error('Failed to auto-finish expired exam', [
+                'passed_exam_id' => $passedExam->id,
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
         }
     }
 
@@ -431,7 +506,8 @@ class ExamProgressService
         return [
             'questions' => $questions,
             'question_mark_pairs' => $result['question_mark_pairs'],
-            'total_marks' => $result['total_marks'],
+            'total_marks' => 0, // No marks achieved yet for new attempts
+            'max_possible_marks' => $result['total_marks'], // Total possible marks
             'student_answer_ids' => [], // Will be filled after creating student session
         ];
     }
@@ -484,7 +560,8 @@ class ExamProgressService
         return [
             'questions' => $questions,
             'question_mark_pairs' => $questionMarkPairs,
-            'total_marks' => $studentAnswers->sum('max_question_mark'),
+            'total_marks' => $studentAnswers->sum('student_awarded_mark'), // Current achieved marks
+            'max_possible_marks' => $studentAnswers->sum('max_question_mark'), // Total possible marks
             'student_answer_ids' => $studentAnswers->pluck('id')->toArray(),
         ];
     }
@@ -548,7 +625,8 @@ class ExamProgressService
             'question_mark_pairs' => $studentAnswers->map(function ($answer) {
                 return [$answer->question_id, $answer->max_question_mark];
             })->toArray(),
-            'total_marks' => $studentAnswers->sum('max_question_mark'),
+            'total_marks' => $studentAnswers->sum('student_awarded_mark'), // Current achieved marks
+            'max_possible_marks' => $studentAnswers->sum('max_question_mark'), // Total possible marks
             'student_answer_ids' => $studentAnswers->pluck('id')->toArray(),
         ];
     }

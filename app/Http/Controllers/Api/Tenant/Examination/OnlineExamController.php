@@ -168,7 +168,8 @@ class OnlineExamController extends Controller
                 'exam_name' => $exam->name,
                 'status' => $status,
                 'passed_exam_id' => $passedExamId,
-                'total_marks' => $questionData['total_marks'],
+                'total_marks' => $questionData['total_marks'], // Current achieved marks
+                'max_possible_marks' => $questionData['max_possible_marks'] ?? $questionData['total_marks'], // Total possible marks
                 'duration_in_seconds' => $duration,
                 'questions' => $questionData['questions'], // Student answer IDs now embedded within each question
                 'question_mark_pairs' => $questionData['question_mark_pairs'],
