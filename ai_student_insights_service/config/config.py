@@ -25,13 +25,24 @@ class KafkaConfig(BaseSettings):
 
 
 class SparkConfig(BaseSettings):
-    """Spark configuration settings"""
+    """Spark configuration settings - OPTIMIZED FOR PERFORMANCE"""
     master_url: str = "spark://spark-master:7077"
     app_name: str = "AIStudentInsights"
-    executor_memory: str = "2g"
-    executor_cores: int = 2
+    executor_memory: str = "4g"  # Increased from 2g
+    executor_cores: int = 4  # Increased from 2
+    driver_memory: str = "2g"  # Added driver memory
+    max_result_size: str = "1g"  # Added result size limit
     checkpoint_dir: str = "/tmp/spark-checkpoints"
-    batch_duration_seconds: int = 10
+    batch_duration_seconds: int = 30  # Increased for better throughput
+    
+    # Performance optimizations
+    sql_adaptive_enabled: bool = True
+    sql_adaptive_coalesce_partitions_enabled: bool = True
+    serializer: str = "org.apache.spark.serializer.KryoSerializer"
+    
+    # Memory optimizations
+    executor_memory_fraction: float = 0.8
+    storage_memory_fraction: float = 0.5
     
     model_config = SettingsConfigDict(
         env_prefix="SPARK_",
@@ -110,10 +121,16 @@ class ServiceConfig(BaseSettings):
     enable_batch_processing: bool = True
     enable_incremental_learning: bool = True
     
-    # Model parameters (renamed to avoid conflicts)
+    # Model parameters (renamed to avoid conflicts) - PERFORMANCE OPTIMIZED
     ml_model_update_interval_hours: int = 24  # Renamed from model_update_interval_hours
-    min_students_for_clustering: int = 5
-    max_clusters: int = 10
+    min_students_for_clustering: int = 10  # Increased for better clustering
+    max_clusters: int = 8  # Reduced to limit computation
+    
+    # Performance tuning parameters
+    max_students_per_batch: int = 500  # Limit batch size for memory
+    enable_performance_caching: bool = True
+    cache_ttl_minutes: int = 30
+    max_clustering_iterations: int = 5  # Limit iterations
     
     # Supported languages
     supported_languages: str = "en,ar"  # Changed to string to avoid JSON parsing
