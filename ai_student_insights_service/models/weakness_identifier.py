@@ -172,6 +172,13 @@ class StudentWeaknessIdentifier:
         self.feature_df_ = features_df
         self.student_ids_ = features_df.index.tolist()
         
+        # Calculate clustering quality metrics
+        self.clustering_metrics_ = {
+            "silhouette_score": silhouette_score(X_pca, self.labels_),
+            "n_clusters": self.n_clusters,
+            "n_samples": len(self.labels_)
+        }
+        
         self.is_fitted = True
         logger.info(f"Model fitted with {self.n_clusters} clusters")
     

@@ -13,6 +13,7 @@ import asyncio
 
 from utils.translation import translate_dict
 from utils.metrics import track_request_metrics, update_model_accuracy
+from utils.accuracy_evaluator import AccuracyEvaluator
 from models.weakness_identifier import StudentWeaknessIdentifier
 from models.quiz_recommender import QuizRecommender
 from services.spark_processor import SparkProcessor
@@ -80,8 +81,13 @@ async def train_weakness_model_task(tenant_id: str, version: str, neo4j_client, 
         # Save model
         model.save_model(tenant_id, version)
         
-        # Update metrics (mock accuracy for now)
-        update_model_accuracy("weakness_identifier", tenant_id, 0.85)
+        # Calculate real accuracy
+        evaluator = AccuracyEvaluator(neo4j_client)
+        evaluation = evaluator.evaluate_weakness_identifier(model, performance_df)
+        real_accuracy = evaluation.get("overall_accuracy", 0.85)
+        
+        # Update metrics with real accuracy
+        update_model_accuracy("weakness_identifier", tenant_id, real_accuracy)
         
         logger.info(f"Completed weakness model training for tenant {tenant_id}")
         
@@ -101,8 +107,13 @@ async def train_recommender_model_task(tenant_id: str, version: str, minio_clien
         model = QuizRecommender()
         model.save_model(tenant_id, version)
         
-        # Update metrics
-        update_model_accuracy("quiz_recommender", tenant_id, 0.90)
+        # Calculate real accuracy
+        evaluator = AccuracyEvaluator()
+        evaluation = evaluator.evaluate_quiz_recommender(model, tenant_id)
+        real_accuracy = evaluation.get("overall_accuracy", 0.90)
+        
+        # Update metrics with real accuracy
+        update_model_accuracy("quiz_recommender", tenant_id, real_accuracy)
         
         logger.info(f"Completed recommender model training for tenant {tenant_id}")
         

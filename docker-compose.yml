@@ -416,7 +416,7 @@ services:
         entrypoint: >
             /bin/sh -c "
             sleep 5 &&
-            /usr/bin/mc config host add myminio http://minio:9000 ${MINIO_ROOT_USER:-minioadmin} ${MINIO_ROOT_PASSWORD:-minioadmin} &&
+            /usr/bin/mc alias set myminio http://minio:9000 ${MINIO_ROOT_USER:-minioadmin} ${MINIO_ROOT_PASSWORD:-minioadmin} &&
             /usr/bin/mc mb --ignore-existing myminio/tenant-uploads &&
             /usr/bin/mc mb --ignore-existing myminio/central-uploads &&
             /usr/bin/mc mb --ignore-existing myminio/ml-data &&

@@ -98,75 +98,75 @@ services:
       SPARK_MASTER_URL: https://gp-spark-master.example.com
       ZOOKEEPER_URL: https://gp-zookeeper.example.com
 
-#  learning-analytics:
-#    build:
-#      context: ./ai_student_insights_service
-#      dockerfile: Dockerfile
-#    image: gp-ess-learning-analytics
-#    container_name: gp-ess-learning-analytics
-#    restart: unless-stopped
-#    volumes:
-#      - ./learning-analytics/src:/app/src:cached
-#      - ./learning-analytics/data:/app/data:cached
-#      - learning-analytics-deps:/app/deps
-#    ports:
-#      - "8001:8001"  # Expose FastAPI port
-#    environment:
-#      # FastAPI settings
-#      FASTAPI_HOST: 0.0.0.0
-#      FASTAPI_PORT: 8001
-#      FASTAPI_DEBUG: "true"
-#      FASTAPI_BASE_URL: https://gp-learning.example.com
-#      PYTHONPATH: /app
-#
-#      # Kafka connection
-#      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
-#      KAFKA_EXTERNAL_URL: https://gp-kafka.example.com
-#
-#      # Spark connection
-#      SPARK_MASTER_URL: spark://spark-master:7077
-#      SPARK_MASTER_EXTERNAL_URL: https://gp-spark-master.example.com
-#
-#      # Neo4j connection
-#      NEO4J_URI: bolt://neo4j:7687
-#      NEO4J_USERNAME: neo4j
-#      NEO4J_PASSWORD: password
-#      NEO4J_DATABASE: neo4j
-#
-#      # MinIO connection (external)
-#      MINIO_ENDPOINT: storage.example.com
-#      MINIO_PORT: 443
-#      MINIO_ACCESS_KEY: CHANGE_ME
-#      MINIO_SECRET_KEY: CHANGE_ME
-#      MINIO_USE_SSL: "true"
-#      MINIO_MODEL_BUCKET: ml-data
-#
-#      # Other settings
-#      SAVE_RAW_DATA: "true"
-#      BATCH_PROCESSING_INTERVAL: 604800  # 7 days in seconds
-#      BATCH_PROCESSING_MAX_RECORDS: 1000
-#      JAVA_HOME: /usr/lib/jvm/default-java
-#
-#      # App URL for callbacks
-#      APP_URL: https://gp-ess.example.com
-#    depends_on:
-#      - neo4j
-#      - spark-master
-#      - kafka
-#      - debezium
-#    networks:
-#      - gp-ess-network
-#    healthcheck:
-#      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
-#      interval: 30s
-#      timeout: 10s
-#      retries: 3
-#    labels:
-#      - "traefik.enable=true"
-#      - "traefik.http.routers.learning-analytics.rule=Host(`gp-learning.example.com`)"
-#      - "traefik.http.routers.learning-analytics.entrypoints=websecure"
-#      - "traefik.http.routers.learning-analytics.tls=true"
-#      - "traefik.http.services.learning-analytics.loadbalancer.server.port=8001"
+  #  learning-analytics:
+  #    build:
+  #      context: ./ai_student_insights_service
+  #      dockerfile: Dockerfile
+  #    image: gp-ess-learning-analytics
+  #    container_name: gp-ess-learning-analytics
+  #    restart: unless-stopped
+  #    volumes:
+  #      - ./learning-analytics/src:/app/src:cached
+  #      - ./learning-analytics/data:/app/data:cached
+  #      - learning-analytics-deps:/app/deps
+  #    ports:
+  #      - "8001:8001"  # Expose FastAPI port
+  #    environment:
+  #      # FastAPI settings
+  #      FASTAPI_HOST: 0.0.0.0
+  #      FASTAPI_PORT: 8001
+  #      FASTAPI_DEBUG: "true"
+  #      FASTAPI_BASE_URL: https://gp-learning.example.com
+  #      PYTHONPATH: /app
+  #
+  #      # Kafka connection
+  #      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+  #      KAFKA_EXTERNAL_URL: https://gp-kafka.example.com
+  #
+  #      # Spark connection
+  #      SPARK_MASTER_URL: spark://spark-master:7077
+  #      SPARK_MASTER_EXTERNAL_URL: https://gp-spark-master.example.com
+  #
+  #      # Neo4j connection
+  #      NEO4J_URI: bolt://neo4j:7687
+  #      NEO4J_USERNAME: neo4j
+  #      NEO4J_PASSWORD: password
+  #      NEO4J_DATABASE: neo4j
+  #
+  #      # MinIO connection (external)
+  #      MINIO_ENDPOINT: storage.example.com
+  #      MINIO_PORT: 443
+  #      MINIO_ACCESS_KEY: CHANGE_ME
+  #      MINIO_SECRET_KEY: CHANGE_ME
+  #      MINIO_USE_SSL: "true"
+  #      MINIO_MODEL_BUCKET: ml-data
+  #
+  #      # Other settings
+  #      SAVE_RAW_DATA: "true"
+  #      BATCH_PROCESSING_INTERVAL: 604800  # 7 days in seconds
+  #      BATCH_PROCESSING_MAX_RECORDS: 1000
+  #      JAVA_HOME: /usr/lib/jvm/default-java
+  #
+  #      # App URL for callbacks
+  #      APP_URL: https://gp-ess.example.com
+  #    depends_on:
+  #      - neo4j
+  #      - spark-master
+  #      - kafka
+  #      - debezium
+  #    networks:
+  #      - gp-ess-network
+  #    healthcheck:
+  #      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+  #      interval: 30s
+  #      timeout: 10s
+  #      retries: 3
+  #    labels:
+  #      - "traefik.enable=true"
+  #      - "traefik.http.routers.learning-analytics.rule=Host(`gp-learning.example.com`)"
+  #      - "traefik.http.routers.learning-analytics.entrypoints=websecure"
+  #      - "traefik.http.routers.learning-analytics.tls=true"
+  #      - "traefik.http.services.learning-analytics.loadbalancer.server.port=8001"
 
   neo4j:
     image: neo4j:5.11

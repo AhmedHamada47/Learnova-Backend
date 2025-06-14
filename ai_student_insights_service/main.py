@@ -24,7 +24,8 @@ from api.endpoints import (
     weakness_endpoints,
     quiz_endpoints,
     training_endpoints,
-    health_endpoints
+    health_endpoints,
+    matrix_endpoints
 )
 from services.kafka_consumer import DebeziumKafkaConsumer
 from services.neo4j_client import Neo4jClient
@@ -203,6 +204,12 @@ app.include_router(
     tags=["health"]
 )
 
+app.include_router(
+    matrix_endpoints.router,
+    prefix="/api/v1",
+    tags=["matrix"]
+)
+
 
 # Root endpoint
 @app.get("/")
@@ -218,6 +225,7 @@ async def root(language: str = Depends(get_language)):
             "quiz": "/api/v1/quiz",
             "training": "/api/v1/training",
             "health": "/api/v1/health",
+            "matrix": "/api/v1/matrix",
             "metrics": "/metrics",
             "docs": "/docs"
         }
