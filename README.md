@@ -71,6 +71,7 @@ The application is served on `http://localhost:8002`.
 | Abdulrahman Yasser | Backend | [@abdofahd](https://github.com/abdofahd) |
 | Ahmed Hamada | Backend | [@AhmedHamada47](https://github.com/AhmedHamada47) |
 | Nada | Frontend (student portal) | [@NadaA58](https://github.com/NadaA58) |
+| Mai Hany | Frontend (student portal) | [@mai104](https://github.com/mai104) |
 
 The student portal (React) is in a separate repository: [GP4-Team/front-user](https://github.com/GP4-Team/front-user).
 
